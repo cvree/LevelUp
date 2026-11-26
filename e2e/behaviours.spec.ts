@@ -72,6 +72,27 @@ test('game links: web links are refused with a clear reason, launcher links are 
   }
 })
 
+test('one-click games: a preset adds its launcher link, becomes the default, and leaves the list', async () => {
+  const { app, win, userData } = await launch()
+  try {
+    await toLobby(win)
+    await win.getByRole('button', { name: 'Settings', exact: true }).click()
+    const presets = win.getByRole('group', { name: 'Add a game in one click' })
+    await presets.getByRole('button', { name: /Marvel Rivals\s*Steam/ }).click()
+    await expect(win.getByText(/Added Marvel Rivals\./)).toBeVisible()
+    await expect(presets.getByRole('button', { name: /Marvel Rivals/ })).toHaveCount(0)
+    await presets.getByRole('button', { name: /Overwatch 2\s*Battle\.net/ }).click()
+    await expect(win.getByText(/Battle\.net opens on Overwatch 2/)).toBeVisible()
+    await presets.getByRole('button', { name: /Overwatch 2\s*Steam/ }).click()
+    await expect(win.locator('.game-list').getByText('Overwatch 2 (Steam)', { exact: true })).toBeVisible()
+  } finally {
+    await app.close()
+  }
+  const settings = JSON.parse(readFileSync(join(userData, 'settings.json'), 'utf8'))
+  expect(settings.games.map((g: { target: string }) => g.target)).toEqual(['steam://rungameid/2767030', 'battlenet://Pro', 'steam://rungameid/2357570'])
+  expect(settings.routine.gameId).toBe(settings.games[0].id)
+})
+
 test('Delete everything clears history and settings and returns to first-run setup', async () => {
   const { app, win, userData } = await launch()
   try {

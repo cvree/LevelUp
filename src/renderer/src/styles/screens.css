@@ -282,3 +282,11 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; box-sh
 /* App rows read left to right; only Diagnostics panel rows spread out. */
 .page .row { justify-content: flex-start; }
 .page .panel .row { justify-content: space-between; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn.preset { display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px 10px 10px; text-align: left; }
+.btn.preset .plus { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink-2); border: 1px solid var(--line); font-weight: 700; }
+.btn.preset span:last-child { display: flex; flex-direction: column; line-height: 1.2; }
+.btn.preset small { color: var(--mist); font-weight: 500; font-size: 12px; }
+.btn.preset:hover .plus { border-color: var(--mist); }
+.games { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.games > .game-list { align-self: stretch; }

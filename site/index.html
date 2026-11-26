@@ -215,6 +215,16 @@ h1, h2, h3 { margin: 0; font-family: var(--display); text-wrap: balance; }
 .ms.next .k { color: var(--ember); }
 .ms.goal { background: var(--gold); } .ms.goal .k, .ms.goal .v { color: var(--gold-ink); }
 @media (max-width: 960px) { .track { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.btn.dl-btn { padding: 19px 26px; font-size: 18px; }
+.dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px 48px; align-items: start; }
+.dl-main { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.dl-main .fine { margin: 0; color: var(--mist); font-size: 15px; line-height: 1.55; max-width: 52ch; }
+.dl-main .fine a, .faq a { color: var(--gold); }
+.dl-steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 14px; }
+.dl-steps li { counter-increment: s; position: relative; padding-left: 44px; line-height: 1.5; color: var(--mist); }
+.dl-steps li b { color: var(--paper); }
+.dl-steps li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 600 14px/1 var(--mono); background: var(--slate); color: var(--gold); border: 1px solid var(--line); }
+@media (max-width: 860px) { .dl { grid-template-columns: minmax(0, 1fr); } }
 .cta-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
 
 /* ---------- faq ---------- */
@@ -241,6 +251,7 @@ footer a { color: var(--paper); }
       <li><a href="#how">How it works</a></li>
       <li><a href="#honest">Honest by design</a></li>
       <li><a href="#privacy">Privacy</a></li>
+      <li><a href="#download">Download</a></li>
       <li><a href="#status">Build status</a></li>
       <li><a href="#faq">FAQ</a></li>
     </ul>
@@ -261,11 +272,11 @@ footer a { color: var(--paper); }
       <h1 class="headline">Earn your <em>game.</em></h1>
       <p class="lead">Ready Up turns the moment before you play into a ready check. Focus on your study, do ten push-ups counted by your webcam, and your game's Launch button lights up.</p>
       <div class="ctas">
-        <a class="btn primary" href="#status">Get the early preview</a>
+        <a class="btn primary" href="https://github.com/cvree/ReadyUp/releases/latest/download/Ready-Up-Setup-x64.exe"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.1 10.4 4v7.3H3zm0 13.8 7.4 1.1v-7.2H3zm8.3 1.2L21 21.5v-8.6h-9.7zm0-16.2v7.4H21V2.5z"/></svg>Download for Windows</a>
         <a class="btn" href="#how">See how it works</a>
       </div>
       <div class="status-line">
-        <span class="chip live">Push-up counting in testing</span>
+        <span class="chip live">Early preview · free</span>
         <span class="chip">Runs fully offline</span>
         <span class="chip">No account</span>
       </div>
@@ -452,13 +463,35 @@ footer a { color: var(--paper); }
   </div>
 </section>
 
+<!-- ================= DOWNLOAD ================= -->
+<section class="band" id="download">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Download</div>
+      <h2 class="h2">Ready in under a minute.</h2>
+      <p class="lead muted">Free early preview for Windows 10 and 11. No account, no admin rights, nothing to configure.</p>
+    </div>
+    <div class="dl">
+      <div class="dl-main">
+        <a class="btn primary dl-btn" href="https://github.com/cvree/ReadyUp/releases/latest/download/Ready-Up-Setup-x64.exe"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.1 10.4 4v7.3H3zm0 13.8 7.4 1.1v-7.2H3zm8.3 1.2L21 21.5v-8.6h-9.7zm0-16.2v7.4H21V2.5z"/></svg>Download Ready Up for Windows</a>
+        <p class="fine">For Intel and AMD PCs (x64). On an ARM laptop like a Snapdragon or Copilot+ PC? <a href="https://github.com/cvree/ReadyUp/releases/latest/download/Ready-Up-Setup-arm64.exe">Get the arm64 installer</a>. All versions and notes are on the <a href="https://github.com/cvree/ReadyUp/releases/latest" target="_blank" rel="noopener">releases page</a>.</p>
+      </div>
+      <ol class="dl-steps">
+        <li><b>Open the installer.</b> It isn't code-signed yet, so Windows SmartScreen asks first: choose <em>More info</em>, then <em>Run anyway</em>.</li>
+        <li><b>It installs in seconds</b> and opens by itself, with Start menu and desktop shortcuts.</li>
+        <li><b>Add your game in one click</b>, allow the camera when Windows asks, and start your first ready check.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
 <!-- ================= STATUS ================= -->
 <section class="band" id="status">
   <div class="wrap">
     <div class="sec-head">
       <div class="eyebrow">Build status</div>
       <h2 class="h2">Built in the open, one milestone at a time.</h2>
-      <p class="lead muted">The app is built end to end. Rep counting now needs testing with real people and real cameras, so downloads open once that's done. Until then, you can follow every step on GitHub.</p>
+      <p class="lead muted">The app is built end to end and the early preview is out. Rep counting is now being measured with real people and real cameras; the results go up here before it's called dependable.</p>
     </div>
     <div class="track" role="list" aria-label="Milestones">
       <div class="ms done" role="listitem"><span class="k">1 · done</span><span class="v">Tracking proof of concept</span></div>
@@ -467,10 +500,11 @@ footer a { color: var(--paper); }
       <div class="ms done" role="listitem"><span class="k">4 · built</span><span class="v">Timer, games, history</span></div>
       <div class="ms next" role="listitem"><span class="k">5 · testing</span><span class="v">More exercises</span></div>
       <div class="ms done" role="listitem"><span class="k">6 · built</span><span class="v">Diagnostics and polish</span></div>
-      <div class="ms goal" role="listitem"><span class="k">7 · goal</span><span class="v">Public Windows installer</span></div>
+      <div class="ms goal" role="listitem"><span class="k">7 · preview out</span><span class="v">Windows installer</span></div>
     </div>
     <div class="cta-row">
-      <a class="btn primary" href="https://github.com/cvree/ReadyUp" target="_blank" rel="noopener">Follow on GitHub</a>
+      <a class="btn primary" href="#download">Download the preview</a>
+      <a class="btn" href="https://github.com/cvree/ReadyUp" target="_blank" rel="noopener">Follow on GitHub</a>
       <a class="btn" href="https://github.com/cvree/ReadyUp/blob/main/docs/milestones/M1.md" target="_blank" rel="noopener">Read the milestone 1 report</a>
     </div>
   </div>
@@ -489,7 +523,9 @@ footer a { color: var(--paper); }
       <details><summary>Can I use my phone as the camera?</summary><p>Yes, if Windows lists it as a webcam. With an iPhone that means a webcam app on the phone and PC. Some Android phones can act as a USB webcam with no extra app.</p></details>
       <details><summary>What if I'm injured or can't do push-ups today?</summary><p>Use the override and pick a reason. You can do a different exercise, enter your own count, or skip the movement for today. It's recorded as an override, and Launch still unlocks.</p></details>
       <details><summary>How accurate is the push-up counter?</summary><p>It's in testing. The counting logic passes a suite of simulated movements, including half reps and arm curls that must not count, but accuracy on real people is being measured now. We'll publish the results before calling it dependable.</p></details>
-      <details><summary>When can I download it?</summary><p>After real-camera testing of push-ups and the core screens are done. Follow the project on GitHub to see each milestone as it lands.</p></details>
+      <details><summary>Can I download it now?</summary><p>Yes: the early preview is free and up on <a href="https://github.com/cvree/ReadyUp/releases/latest" target="_blank" rel="noopener">GitHub Releases</a>. Rep counting is still being measured on real people, so if a rep is missed, the override lets you finish your ready check honestly.</p></details>
+      <details><summary>Why does Windows warn me about the installer?</summary><p>The preview isn't code-signed yet, so SmartScreen shows "Windows protected your PC". Choose <em>More info</em>, then <em>Run anyway</em>. Signing comes before the full release.</p></details>
+      <details><summary>How do I uninstall it?</summary><p>Settings → Apps → Installed apps → Ready Up. Your history stays on your PC unless you choose Delete everything in Ready Up's Settings first.</p></details>
     </div>
   </div>
 </section>

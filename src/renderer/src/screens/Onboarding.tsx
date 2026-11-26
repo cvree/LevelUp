@@ -58,7 +58,7 @@ export function Onboarding(): React.JSX.Element {
           <section className="onb-card">
             <p className="eyebrow">Your games</p>
             <h1 className="h1">Which game do you play?</h1>
-            <p className="lead">Choose the shortcut you already use, like the Overwatch 2 or Marvel Rivals shortcut on your desktop, or paste a launcher link.</p>
+            <p className="lead">Pick it here and your Launch button will open it the moment you're ready.</p>
             <GamesEditor />
             <p className="fine honest">Ready Up unlocks its own Launch button. It can't stop you opening your game another way. It's a promise you make to yourself.</p>
           </section>

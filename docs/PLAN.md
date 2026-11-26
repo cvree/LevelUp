@@ -19,7 +19,7 @@ Visual direction (approved): `docs/design/visual-direction.html`.
 | 8 | Visual | "The Ready Check" direction and mockups approved, including Diagnostics and error states. Dark theme only for v1. |
 | 9 | Sound | Completion sound off by default, optional setting to enable it. |
 | 10 | Signing | No certificate. Unsigned installer for development; signing never blocks the prototype. Public-release requirements are listed in §11. |
-| 11 | Review | A commit at each completed milestone on the dedicated project branch. No pull requests, no merges, no releases. You review each milestone before the next starts. |
+| 11 | Review | A commit at each completed milestone on the dedicated project branch. No pull requests, no merges, no releases. You review each milestone before the next starts. **Update 26 Nov 2026:** you approved a public early-preview build; `v0.3.0` is published as a GitHub Release and the landing page links to it. |
 
 **Branch note.** The project branch is `claude/friendly-galileo-0oqqd3`. My build environment is a temporary cloud container that is deleted when idle, so a commit that exists only inside it would be lost. I therefore **push each milestone commit to that branch** so you can review it. That is a branch push only: no pull request, merge, tag, or release. If you'd rather I keep commits unpushed, tell me and I'll stop pushing, with the risk that work can be lost.
 

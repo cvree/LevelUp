@@ -2,13 +2,23 @@
 
 Study, move, then play. A Windows desktop app that turns a study session and a short camera-counted exercise set into a "ready check" before gaming. Everything runs locally; video never leaves the computer and is never written to disk.
 
+### [⬇ Download Ready Up for Windows](https://github.com/cvree/ReadyUp/releases/latest/download/Ready-Up-Setup-x64.exe)
+
+Free early preview for Windows 10 and 11 · [arm64 version](https://github.com/cvree/ReadyUp/releases/latest/download/Ready-Up-Setup-arm64.exe) for Snapdragon / Copilot+ PCs · [all releases](https://github.com/cvree/ReadyUp/releases)
+
+1. Open `Ready-Up-Setup-x64.exe`. It isn't code-signed yet, so SmartScreen asks first: **More info → Run anyway**.
+2. It installs in seconds (no admin rights), opens by itself and adds Start menu and desktop shortcuts.
+3. Add your game in one click, allow the camera when Windows asks, and start your first ready check.
+
+Uninstall from **Settings → Apps → Installed apps → Ready Up**. Installing a newer version keeps your settings and history.
+
 **Status: full app built, in real-camera testing.** First-run setup, the ready check (focus → move → play), camera setup, push-ups, knee push-ups, squats and sit-ups (Beta), overrides, game launching, history and Diagnostics are built and covered by 130 unit tests and 21 end-to-end tests. Rep counting is tested on synthetic movement only; accuracy on real people is being measured now. See [docs/PLAN.md](docs/PLAN.md), [docs/milestones/M1.md](docs/milestones/M1.md) and [docs/milestones/M2-M7.md](docs/milestones/M2-M7.md).
 
-**Installers:** every push runs CI on GitHub; the unsigned Windows installers are attached to each run as the `ready-up-windows-installers` artifact (Actions → CI → latest run).
+**Installers:** pushing a version tag (`v0.3.0`) runs `.github/workflows/release.yml`, which tests, builds and publishes the unsigned installers as a GitHub Release with fixed file names, so the download links above always get the newest version. Every push also attaches installers to its CI run as the `ready-up-windows-installers` artifact (kept 30 days).
 
 ## Run it on your PC
 
-**Easiest: the installer.** Open the latest CI run on GitHub (Actions → CI), download the `ready-up-windows-installers` artifact and run `Ready-Up-Setup-…-x64.exe`. It is unsigned for now, so Windows SmartScreen asks once: choose **More info → Run anyway**. Pushing a version tag (`v0.3.0`) also publishes the installers as a GitHub Release.
+**Easiest: the installer.** [Download it](https://github.com/cvree/ReadyUp/releases/latest/download/Ready-Up-Setup-x64.exe) and follow the three steps at the top of this page.
 
 **From this folder:**
 
