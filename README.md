@@ -4,6 +4,8 @@ Study, move, then play. A Windows desktop app that turns a study session and a s
 
 ### [⬇ Download Ready Up for Windows](https://github.com/cvree/ReadyUp/releases/latest/download/Ready-Up-Setup-x64.exe)
 
+> **Not published yet.** No release has been tagged, so the download links below start working with the first release. Until then, get the installers from the latest CI run (GitHub → Actions → CI → Artifacts → `ready-up-windows-installers`) or run from source.
+
 Free early preview for Windows 10 and 11 · [arm64 version](https://github.com/cvree/ReadyUp/releases/latest/download/Ready-Up-Setup-arm64.exe) for Snapdragon / Copilot+ PCs · [all releases](https://github.com/cvree/ReadyUp/releases)
 
 1. Open `Ready-Up-Setup-x64.exe`. It isn't code-signed yet, so SmartScreen asks first: **More info → Run anyway**.
@@ -12,7 +14,7 @@ Free early preview for Windows 10 and 11 · [arm64 version](https://github.com/c
 
 Uninstall from **Settings → Apps → Installed apps → Ready Up**. Installing a newer version keeps your settings and history.
 
-**Status: full app built, in real-camera testing.** First-run setup, the ready check (focus → move → play), camera setup, push-ups, knee push-ups, squats and sit-ups (Beta), overrides, game launching, history and Diagnostics are built and covered by 130 unit tests and 21 end-to-end tests. Rep counting is tested on synthetic movement only; accuracy on real people is being measured now. See [docs/PLAN.md](docs/PLAN.md), [docs/milestones/M1.md](docs/milestones/M1.md) and [docs/milestones/M2-M7.md](docs/milestones/M2-M7.md).
+**Status: full app built, in real-camera testing.** First-run setup, the ready check (focus → move → play), camera setup, push-ups, knee push-ups, squats and sit-ups (Beta), overrides, game launching, history and Diagnostics are built and covered by 132 unit tests and 21 end-to-end tests. Rep counting is tested on synthetic movement only; accuracy on real people is being measured now. See [docs/PLAN.md](docs/PLAN.md), [docs/milestones/M1.md](docs/milestones/M1.md) and [docs/milestones/M2-M7.md](docs/milestones/M2-M7.md).
 
 **Installers:** pushing a version tag (`v0.3.0`) runs `.github/workflows/release.yml`, which tests, builds and publishes the unsigned installers as a GitHub Release with fixed file names, so the download links above always get the newest version. Every push also attaches installers to its CI run as the `ready-up-windows-installers` artifact (kept 30 days).
 

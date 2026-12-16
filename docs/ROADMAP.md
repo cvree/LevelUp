@@ -2,6 +2,9 @@
 
 What happens next, in order. The improvement agent takes the **first unchecked item without `needs-cv`**
 in the earliest phase that has one, builds it in one PR, and marks it `[~]` with the PR link.
+
+**Sprint until Thursday 17 Dec 2026:** an hourly run adds one item per commit to PR 1 instead of opening a
+new PR per item, so the queue doesn't stall on review.
 The owner moves items, adds items and ticks `[x]` when a PR merges.
 
 Legend: `[ ]` to do · `[~]` in review (PR link) · `[x]` done · `needs-cv` = needs the owner's hands (agent skips it)
@@ -11,7 +14,7 @@ Full reasoning: the "LevelUp roadmap and improvement agent" plan (December 2026)
 
 ## Phase 0: Real and renamed
 
-- [ ] **Fix stale docs.** `docs/PLAN.md` says v0.3.0 is published as a GitHub Release; no release or tag exists
+- [~] **Fix stale docs.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) `docs/PLAN.md` says v0.3.0 is published as a GitHub Release; no release or tag exists
   yet. Correct the wording and the README status line. (S)
   _Done when:_ no doc claims a release that doesn't exist.
 - [ ] **Rename to LevelUp: user-facing.** Product name, window title, wordmark, onboarding and screen copy,
