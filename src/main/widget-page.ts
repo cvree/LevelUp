@@ -47,6 +47,7 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
 .xp i { display: block; height: 100%; background: var(--hype); box-shadow: 0 0 10px var(--hype); transition: width .5s ease; }
 .streak { display: flex; align-items: center; gap: 6px; font-size: 26px; } .streak svg path { fill: var(--line); } .streak.lit svg path { fill: var(--ember); }
 .quota { font: 600 13px/1.2 var(--mono); color: var(--mist); letter-spacing: .06em; } .quota.met { color: var(--hype); }
+.quota.chal { color: var(--hype); text-shadow: 0 0 10px var(--hype); }
 .fighter { width: 170px; height: 200px; }
 .fighter .bones { fill: none; stroke: var(--accent); stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px var(--accent)); }
 .fighter .fist { fill: var(--accent); stroke: none; }
@@ -122,8 +123,14 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
     $('lv').textContent = 'LV ' + s.level;
     $('xp').style.width = Math.round(100 * s.xpIntoLevel / Math.max(1, s.xpForNextLevel)) + '%';
     $('sn').textContent = s.streak; $('streak').className = 'streak' + (s.streak > 0 ? ' lit' : '');
-    $('quota').textContent = s.quotaReps + '/' + s.quota + ' REPS TODAY' + (s.quotaReps >= s.quota ? ' · QUOTA DONE' : '');
-    $('quota').className = 'quota' + (s.quotaReps >= s.quota ? ' met' : '');
+    if (s.challenge) {
+      // Viewer names are plain text (textContent), never markup.
+      $('quota').textContent = 'CHALLENGE · ' + s.challenge.viewer.toUpperCase() + ' · ' + s.challenge.reps + ' ' + s.challenge.exercise.toUpperCase() + (s.challenge.waiting ? ' · +' + s.challenge.waiting : '');
+      $('quota').className = 'quota chal';
+    } else {
+      $('quota').textContent = s.quotaReps + '/' + s.quota + ' REPS TODAY' + (s.quotaReps >= s.quota ? ' · QUOTA DONE' : '');
+      $('quota').className = 'quota' + (s.quotaReps >= s.quota ? ' met' : '');
+    }
     ellipses.forEach(function (e, i) {
       var m = MUSCLES[i], g = s.fighter[m[0]] || 0;
       e.style.rx = (m[3] + (m[4] - m[3]) * g) + 'px'; e.style.ry = (m[5] + (m[6] - m[5]) * g) + 'px'; e.style.opacity = 0.3 + 0.6 * g;
@@ -134,6 +141,7 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
       else if (s.level < last.level) alertNow('LEVEL DOWN', 'down', 'LV ' + s.level);
       else if (s.quotaReps >= s.quota && last.quotaReps < last.quota) alertNow('SMASHED', '', s.quotaReps + ' REPS');
       else if (s.phase === 'ready' && last.phase !== 'ready') alertNow('READY', '');
+      else if (s.challenge && (!last.challenge || last.challenge.id !== s.challenge.id)) alertNow('CHALLENGED', 'hype', s.challenge.reps + '');
     }
     last = s;
   }

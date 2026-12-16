@@ -5,7 +5,7 @@ import { WidgetServer } from './widget'
 
 const STATE: WidgetState = {
   phase: 'move', focusRemainingMs: 0, focusTotalMs: 1_500_000, count: 4, target: 10, unit: 'push-ups', exercise: 'Push-ups',
-  level: 3, xpIntoLevel: 20, xpForNextLevel: 120, streak: 2, quotaReps: 14, quota: 30, fighter: { legs: 0.1, arms: 0.2, chest: 0.2, core: 0 }
+  level: 3, xpIntoLevel: 20, xpForNextLevel: 120, streak: 2, quotaReps: 14, quota: 30, fighter: { legs: 0.1, arms: 0.2, chest: 0.2, core: 0 }, challenge: null
 }
 
 function get(port: number, path: string, opts: { host?: string; method?: string } = {}): Promise<{ status: number; type: string; body: string; headers: Record<string, unknown> }> {

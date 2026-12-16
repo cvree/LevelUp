@@ -40,6 +40,9 @@ export const IPC = {
   twitchOpenActivate: 'twitch:open-activate',
   challengeState: 'challenges:state',
   challengeSkip: 'challenges:skip',
+  challengeComplete: 'challenges:complete',
   challengeReset: 'challenges:reset',
-  challengeEvent: 'challenges:event'
+  challengeEvent: 'challenges:event',
+  fpsLockStatus: 'fpslock:status',
+  fpsLockEvent: 'fpslock:event'
 } as const

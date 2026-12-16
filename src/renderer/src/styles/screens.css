@@ -392,3 +392,4 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; box-sh
 .twitch-code p { margin: 0; }
 .twitch-code .code { font: 700 38px/1 var(--display); letter-spacing: .14em; color: var(--hype); text-shadow: var(--glow); }
 .challenge-set { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+.fps-lock { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }

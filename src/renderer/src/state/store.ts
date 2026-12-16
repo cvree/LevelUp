@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { ActiveSession, SessionRecord } from '@readyup/session'
-import { DEFAULT_SETTINGS, type RuntimeConfig, type Settings } from '@shared/ipc'
+import { DEFAULT_SETTINGS, type ChallengeView, type RuntimeConfig, type Settings } from '@shared/ipc'
 
 export type Screen =
   | 'boot' | 'onboarding' | 'lobby' | 'focus' | 'review' | 'setup' | 'move' | 'ready' | 'history' | 'settings' | 'diagnostics' | 'flex'
@@ -21,6 +21,8 @@ export interface AppStore {
   reducedMotion: boolean
   /** Flex check: whether this PC can encrypt photos, and when photos were taken. Loaded only when the feature is on. */
   flex: { available: boolean; taken: number[] } | null
+  /** Twitch viewer challenges (queue and connection), kept fresh by the main process. */
+  challenges: ChallengeView | null
 }
 
 export const useStore = create<AppStore>(() => ({
@@ -34,5 +36,6 @@ export const useStore = create<AppStore>(() => ({
   history: [],
   toast: null,
   reducedMotion: false,
-  flex: null
+  flex: null,
+  challenges: null
 }))

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_ROUTINE, answerTask, endFocus, markReady, newSession, toRecord } from '@readyup/session'
 import { ActiveSessionStore, HistoryStore, SettingsStore } from './storage'
-import { DEFAULT_SETTINGS } from '../shared/ipc'
+import { DEFAULT_SETTINGS, SettingsPatchSchema } from '../shared/ipc'
 
 const dir = (): string => mkdtempSync(join(tmpdir(), 'readyup-store-'))
 const T0 = Date.UTC(2026, 9, 14, 9)
@@ -21,6 +21,13 @@ describe('settings storage', () => {
     expect(b.onboarded).toBe(true)
     expect(readdirSync(d).filter((f) => f.endsWith('.tmp'))).toEqual([])
   })
+  it('an unrelated change never resets switches that have defaults (viewer challenges, FPS lock)', () => {
+    const s = new SettingsStore(dir())
+    s.update(SettingsPatchSchema.parse({ fpsLock: { overwatch: true, fps: 15 }, challenges: { ...DEFAULT_SETTINGS.challenges, enabled: true } }))
+    const next = s.update(SettingsPatchSchema.parse({ dailyQuota: 50 }))
+    expect(next.fpsLock).toEqual({ overwatch: true, fps: 15 })
+    expect(next.challenges.enabled).toBe(true)
+  })
   it('migrates version 2 settings to 4, keeping every choice and adding the default daily quota', () => {
     const d = dir()
     const v2 = { version: 2, camera: { deviceId: 'x', label: 'Cam' }, mirror: false, onboarded: true,
@@ -28,7 +35,7 @@ describe('settings storage', () => {
       games: [{ id: 'g1', name: 'Overwatch 2', kind: 'url', target: 'battlenet://Pro' }], motion: 'reduced', sound: true, lastSetupOkAt: 5 }
     writeFileSync(join(d, 'settings.json'), JSON.stringify(v2))
     const s = new SettingsStore(d).get()
-    expect(s).toEqual({ ...v2, version: 4, dailyQuota: 30, streamWidget: { enabled: false, port: 47820 }, discordPresence: false, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 }, challenges: DEFAULT_SETTINGS.challenges })
+    expect(s).toEqual({ ...v2, version: 4, dailyQuota: 30, streamWidget: { enabled: false, port: 47820 }, discordPresence: false, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 }, challenges: DEFAULT_SETTINGS.challenges, fpsLock: { overwatch: false, fps: 20 } })
     expect(JSON.parse(readFileSync(join(d, 'settings.json'), 'utf8')).dailyQuota).toBe(30)
   })
   it('migrates version 3 settings to 4 with flex check off', () => {
@@ -36,7 +43,7 @@ describe('settings storage', () => {
     const v3 = { version: 3, camera: null, mirror: true, onboarded: true, routine: { focusMinutes: 25, exerciseId: 'squat', reps: 10, gameId: null },
       games: [], motion: 'system', sound: false, lastSetupOkAt: null, dailyQuota: 50, streamWidget: { enabled: true, port: 47821 }, discordPresence: true }
     writeFileSync(join(d, 'settings.json'), JSON.stringify(v3))
-    expect(new SettingsStore(d).get()).toEqual({ ...v3, version: 4, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 }, challenges: DEFAULT_SETTINGS.challenges })
+    expect(new SettingsStore(d).get()).toEqual({ ...v3, version: 4, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 }, challenges: DEFAULT_SETTINGS.challenges, fpsLock: { overwatch: false, fps: 20 } })
   })
   it('fills in viewer challenges, switched off, for a version 4 file written before they existed', () => {
     const d = dir()
