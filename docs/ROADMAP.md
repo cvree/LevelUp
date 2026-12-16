@@ -41,7 +41,7 @@ The phases below are ordered for that.
 
 ## Phase 1: Make it feel like a game
 
-- [ ] **Growing avatar, model ("your fighter").** cv asked for it directly. Pure model in `packages/session`
+- [~] **Growing avatar, model ("your fighter").** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); fade: 1.5% of effective reps per day with no camera-counted reps, floor 25% of best) cv asked for it directly. Pure model in `packages/session`
   with unit tests. Each muscle group grows from its own camera-counted reps:
   `growth = min(1, ln(1 + reps/1200) / ln(1 + 8000/1200))`, group level `1 + floor(growth × 20)`.
   Squats → legs (quads, glutes, calves); push-ups and knee push-ups → arms and chest; sit-ups, and plank later
