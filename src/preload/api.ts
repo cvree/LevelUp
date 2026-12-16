@@ -1,6 +1,6 @@
 import type { ActiveSession, SessionRecord } from '@readyup/session'
 import type {
-  ExportPayload, ExportResult, Game, LaunchResult, PickedShortcut, PowerEvent, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo
+  ExportPayload, ExportResult, Game, LaunchResult, PickedShortcut, PowerEvent, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, WidgetState
 } from '../shared/ipc'
 
 export interface ReadyUpApi {
@@ -31,4 +31,10 @@ export interface ReadyUpApi {
   pickShortcut(): Promise<PickedShortcut | null>
   validateGame(game: Game): Promise<LaunchResult>
   launchGame(gameId: string, sessionId: string | null): Promise<LaunchResult>
+
+  /** Sends the latest state to the stream widget (ignored while it's off). */
+  pushWidgetState(state: WidgetState): void
+  widgetStatus(): Promise<{ running: boolean; url: string | null; error: string | null }>
+  /** Copies short text (a link) to the clipboard. */
+  copyText(text: string): Promise<boolean>
 }

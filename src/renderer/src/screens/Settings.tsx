@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { EXERCISE_LIST } from '@readyup/exercise'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
@@ -53,6 +53,8 @@ export function Settings(): React.JSX.Element {
           <p className="fine">The camera only turns on during camera setup, Move and Diagnostics. Video stays on this computer and is never saved.</p>
         </div>
 
+        <StreamWidgetSettings />
+
         <div className="set-group" aria-labelledby="set-a11y">
           <h2 id="set-a11y" className="h2">Motion and sound</h2>
           <fieldset className="radios">
@@ -94,5 +96,40 @@ export function Settings(): React.JSX.Element {
         <p>This removes your history, the session in progress, your games and your settings from this PC. It can't be undone.</p>
       </Sheet>
     </Shell>
+  )
+}
+
+/** Streamlabs / OBS widget: off until switched on, served only on this PC. */
+function StreamWidgetSettings(): React.JSX.Element {
+  const settings = useStore((s) => s.settings)
+  const w = settings.streamWidget
+  const [status, setStatus] = useState<{ running: boolean; url: string | null; error: string | null } | null>(null)
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    let live = true
+    void window.readyup.widgetStatus().then((st) => { if (live) setStatus(st) })
+    return () => { live = false }
+  }, [w.enabled, w.port])
+  const url = status?.url ?? `http://127.0.0.1:${w.port}/widget`
+  return (
+    <div className="set-group" aria-labelledby="set-stream">
+      <h2 id="set-stream" className="h2">Stream widget</h2>
+      <label className="check">
+        <input type="checkbox" checked={w.enabled} onChange={(e) => void C.updateSettings({ streamWidget: { ...w, enabled: e.target.checked } })} />
+        Show your ready check on stream (Streamlabs Desktop or OBS)
+      </label>
+      {w.enabled && (
+        <div className="widget-setup">
+          <p className="fine">Add a <strong>Browser Source</strong> with this address, 960 × 240, and leave the background transparent:</p>
+          <div className="row tight">
+            <code className="widget-url" data-testid="widget-url">{url}</code>
+            <button className="btn small" onClick={() => { void window.readyup.copyText(url).then(() => setCopied(true)) }}>{copied ? 'Copied' : 'Copy'}</button>
+          </div>
+          {status?.error && <p className="fine warn" role="alert">{status.error}</p>}
+          {status?.running && <p className="fine ok" role="status">Widget is live on this PC.</p>}
+        </div>
+      )}
+      <p className="fine">It shows your phase, rep count, level, streak, quota and fighter. It's only reachable from this PC (127.0.0.1) and never includes video.</p>
+    </div>
   )
 }

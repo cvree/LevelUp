@@ -341,3 +341,6 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; box-sh
 .xp-text { margin: 0; font: 500 12px/1 var(--mono); color: var(--mist); }
 .xp-gain { margin: 0; font: 800 22px/1 var(--display); font-stretch: 120%; color: var(--hype); text-shadow: 0 0 12px color-mix(in srgb, var(--hype) 60%, transparent); }
 .ready.animate .xp-gain { animation: fade 300ms 800ms both; }
+
+.widget-setup { display: flex; flex-direction: column; gap: 8px; }
+.widget-url { font: 500 13px/1 var(--mono); padding: 9px 12px; border-radius: var(--radius); background: var(--ink); border: 1px solid var(--line); color: var(--gold); user-select: all; }

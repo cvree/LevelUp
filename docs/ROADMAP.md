@@ -74,7 +74,7 @@ The phases below are ordered for that.
 
 ## Phase 2: Integrations first (Streamlabs/OBS, Discord)
 
-- [ ] **Stream widget.** Local browser source on `127.0.0.1` for Streamlabs Desktop and OBS: ready-check bar,
+- [~] **Stream widget.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Local browser source on `127.0.0.1` for Streamlabs Desktop and OBS: ready-check bar,
   live count, XP, fighter, hype alerts in magenta. Opt-in, off by default. (M)
 - [ ] **Discord Rich Presence.** Opt-in; phase, count, level and fighter via the local Discord app. (M)
 - [ ] **Discord bot spike.** A bot needs to be online, so it needs a small hosted service. Design doc: hosting,

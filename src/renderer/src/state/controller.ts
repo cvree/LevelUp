@@ -8,6 +8,7 @@ import { engine, type TallyView } from '../engine/engine'
 import { useApp } from '../engine/store'
 import { playReadyChord } from './sound'
 import { useStore, type Screen } from './store'
+import { startWidgetFeed } from './widget-feed'
 
 const SETUP_VALID_MS = 7 * 24 * 3600_000
 const SAVE_EVERY_MS = 5000
@@ -45,6 +46,7 @@ export async function boot(): Promise<void> {
   // Featherweight when idle: the pose model loads only once a ready check is under way (during Focus there is
   // plenty of time), so LevelUp sitting on the Lobby or in the tray stays light. Camera screens load it too.
   if (active && active.phase !== 'ready') warmSoon()
+  startWidgetFeed(now)
   if (runtime.e2e) Object.assign(window, { __readyup: { engine, store: useStore, engineStore: useApp, controller: exported } })
 }
 

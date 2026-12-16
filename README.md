@@ -39,6 +39,13 @@ The window reopens where you left it, and **F11** switches full screen.
 - **Hands-free start.** During a ready check, once every setup check is green, hold the position for 3 seconds and the set starts by itself.
 - **Keys on the picture:** `F` fills the window (count and coaching line enlarge), `M` mirrors, `C` switches camera, `Esc` goes back.
 
+## Stream widget (Streamlabs / OBS)
+
+Settings → **Stream widget** → switch it on, then add a **Browser Source** in Streamlabs Desktop or OBS with
+the address it shows (`http://127.0.0.1:47820/widget`), 960 × 240, transparent background. It shows your phase,
+rep count with a glowing ring, level and XP, streak, today's quota and your fighter, with hype alerts for
+level-ups, smashed quotas and READY. It's served only on this PC and never carries video.
+
 ## Landing page
 
 The public site lives in `site/` (plain HTML, self-hosted fonts, no trackers) and deploys to GitHub Pages at https://cvree.github.io/ReadyUp/ through `.github/workflows/pages.yml` whenever `site/` changes on `main`.

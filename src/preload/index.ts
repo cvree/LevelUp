@@ -29,7 +29,10 @@ const api: ReadyUpApi = {
   clearActiveSession: () => ipcRenderer.invoke(IPC.activeClear),
   pickShortcut: () => ipcRenderer.invoke(IPC.gamesPick),
   validateGame: (game) => ipcRenderer.invoke(IPC.gamesValidate, game),
-  launchGame: (gameId, sessionId) => ipcRenderer.invoke(IPC.gamesLaunch, gameId, sessionId)
+  launchGame: (gameId, sessionId) => ipcRenderer.invoke(IPC.gamesLaunch, gameId, sessionId),
+  pushWidgetState: (state) => ipcRenderer.send(IPC.widgetState, state),
+  widgetStatus: () => ipcRenderer.invoke(IPC.widgetStatus),
+  copyText: (text) => ipcRenderer.invoke(IPC.copyText, text)
 }
 
 contextBridge.exposeInMainWorld('readyup', api)

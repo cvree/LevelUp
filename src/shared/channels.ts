@@ -20,5 +20,8 @@ export const IPC = {
   activeClear: 'session:clear-active',
   gamesPick: 'games:pick',
   gamesValidate: 'games:validate',
-  gamesLaunch: 'games:launch'
+  gamesLaunch: 'games:launch',
+  widgetState: 'widget:state',
+  widgetStatus: 'widget:status',
+  copyText: 'platform:copy-text'
 } as const

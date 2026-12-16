@@ -45,13 +45,16 @@ export const SettingsSchema = z.object({
   /** When the camera setup checks last all passed (epoch ms). */
   lastSetupOkAt: z.number().nullable(),
   /** Camera-counted reps per day (any exercise). Missing it breaks the streak and costs XP. */
-  dailyQuota: z.number().int().min(1).max(1000)
+  dailyQuota: z.number().int().min(1).max(1000),
+  /** Stream widget for Streamlabs/OBS, served on 127.0.0.1 only. Off by default. */
+  streamWidget: z.object({ enabled: z.boolean(), port: z.number().int().min(1024).max(65535) })
 })
 export type Settings = z.infer<typeof SettingsSchema>
 
 export const DEFAULT_SETTINGS: Settings = {
   version: 3, camera: null, mirror: true, onboarded: false, routine: { ...DEFAULT_ROUTINE }, games: [], motion: 'system', sound: false, lastSetupOkAt: null,
-  dailyQuota: DEFAULT_DAILY_QUOTA
+  dailyQuota: DEFAULT_DAILY_QUOTA,
+  streamWidget: { enabled: false, port: 47820 }
 }
 
 /** Upgrades older settings files without losing choices. */
@@ -59,7 +62,7 @@ export function migrateSettings(raw: unknown): Settings | null {
   const v3 = SettingsSchema.safeParse(raw)
   if (v3.success) return v3.data
   const v2 = SettingsV2Schema.safeParse(raw)
-  if (v2.success) return { ...v2.data, version: 3, dailyQuota: DEFAULT_DAILY_QUOTA }
+  if (v2.success) return { ...v2.data, version: 3, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget } }
   const v1 = SettingsV1Schema.safeParse(raw)
   if (v1.success) return { ...DEFAULT_SETTINGS, camera: v1.data.camera, mirror: v1.data.mirror }
   return null
@@ -134,3 +137,22 @@ export const ExportPayloadSchema = z.object({
 export type ExportPayload = z.infer<typeof ExportPayloadSchema>
 
 export type ExportResult = { ok: true; path: string; bytes: number } | { ok: false; reason: 'cancelled' | 'error'; message?: string }
+
+/** What the stream widget shows. Text and numbers only. */
+export const WidgetStateSchema = z.object({
+  phase: z.enum(['idle', 'focus', 'review', 'move', 'ready']),
+  focusRemainingMs: z.number().min(0).nullable(),
+  focusTotalMs: z.number().min(0).nullable(),
+  count: z.number().int(),
+  target: z.number().int().min(0),
+  unit: z.string().max(40),
+  exercise: z.string().max(40),
+  level: z.number().int().min(1),
+  xpIntoLevel: z.number().min(0),
+  xpForNextLevel: z.number().min(1),
+  streak: z.number().int().min(0),
+  quotaReps: z.number().int().min(0),
+  quota: z.number().int().min(1),
+  fighter: z.object({ legs: z.number().min(0).max(1), arms: z.number().min(0).max(1), chest: z.number().min(0).max(1), core: z.number().min(0).max(1) })
+}).strict()
+export type WidgetState = z.infer<typeof WidgetStateSchema>

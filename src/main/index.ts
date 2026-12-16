@@ -1,11 +1,11 @@
-import { BrowserWindow, Menu, Notification, app, dialog, ipcMain, powerMonitor, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, powerMonitor, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { IPC } from '../shared/channels'
 import { z } from 'zod'
 import { MatchSchema, SessionRecordSchema } from '@readyup/session'
 import {
-  ExportPayloadSchema, GameSchema, LogEventSchema, SettingsPatchSchema,
+  ExportPayloadSchema, GameSchema, LogEventSchema, SettingsPatchSchema, WidgetStateSchema,
   type ExportResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
 } from '../shared/ipc'
 import { launchGame, pickShortcut, testLaunches, validateGame } from './launcher'
@@ -14,6 +14,7 @@ import { handleAppProtocol, registerAppScheme } from './protocol'
 import { APP_ORIGIN, DEV_CSP, isLocalUrl, isTrustedOrigin } from './security'
 import { ActiveSessionStore, HistoryStore, SettingsStore, writeFileAtomic } from './storage'
 import { resolveUserData, type MigrationResult } from './migrate'
+import { WidgetServer } from './widget'
 import { getSystemInfo } from './system'
 import { MIN_SIZE, placeWindow, readWindowState, type WindowState } from './window-state'
 
@@ -67,6 +68,15 @@ let store: SettingsStore
 let history: HistoryStore
 let active: ActiveSessionStore
 let mainWindow: BrowserWindow | null = null
+const widget = new WidgetServer(join(__dirname, '../renderer'), (type, data) => log.add({ type, data }))
+
+/** Starts or stops the stream widget to match settings. Tests can force a free port with READYUP_E2E_WIDGET_PORT. */
+async function syncWidget(): Promise<void> {
+  const w = store.get().streamWidget
+  if (!w.enabled) return widget.stop()
+  const port = E2E && process.env.READYUP_E2E_WIDGET_PORT ? Number(process.env.READYUP_E2E_WIDGET_PORT) : w.port
+  await widget.start(port)
+}
 const startup: StartupMetrics = { windowReadyMs: null }
 let systemInfo: Promise<SystemInfo> | null = null
 
@@ -146,7 +156,21 @@ function registerIpc(): void {
   handle(IPC.systemInfo, () => (systemInfo ??= getSystemInfo()))
   handle(IPC.startupMetrics, () => startup)
   handle(IPC.getSettings, () => store.get())
-  handle(IPC.updateSettings, (_e, patch) => store.update(SettingsPatchSchema.parse(patch)))
+  handle(IPC.updateSettings, async (_e, patch) => {
+    const next = store.update(SettingsPatchSchema.parse(patch))
+    await syncWidget()
+    return next
+  })
+  handle(IPC.widgetStatus, () => widget.status())
+  handle(IPC.copyText, (_e, text) => {
+    clipboard.writeText(z.string().max(500).parse(text))
+    return true
+  })
+  ipcMain.on(IPC.widgetState, (e, raw) => {
+    if (!trustedSender(e) || !widget.status().running) return
+    const parsed = WidgetStateSchema.safeParse(raw)
+    if (parsed.success) widget.push(parsed.data)
+  })
 
   ipcMain.on(IPC.log, (e, raw) => {
     if (!trustedSender(e)) return
@@ -332,6 +356,7 @@ app.whenReady().then(() => {
   powerMonitor.on('suspend', sendPower('suspend'))
   powerMonitor.on('resume', sendPower('resume'))
   registerIpc()
+  void syncWidget()
   log.add({ type: 'app.start', data: { version: app.getVersion(), packaged: app.isPackaged } })
   createWindow()
 })
@@ -340,6 +365,7 @@ app.on('window-all-closed', () => app.quit())
 
 // A clean quit pauses a running focus timer, so time while the app was closed is never counted.
 app.on('before-quit', () => {
+  void widget.stop()
   try {
     active?.pauseForQuit(Date.now())
   } catch (e) {
