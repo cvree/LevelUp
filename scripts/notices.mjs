@@ -20,7 +20,7 @@ const bundled = [
   { name: 'scheduler', use: 'User interface (React dependency)', file: 'LICENSE' },
   { name: 'zustand', use: 'User interface state', file: 'LICENSE' },
   { name: 'zod', use: 'Input validation in the main process', file: 'LICENSE' },
-  { name: '@fontsource-variable/anybody', use: 'Display typeface (Anybody)', file: 'LICENSE' },
+  { name: '@fontsource/chakra-petch', use: 'Display typeface (Chakra Petch)', file: 'LICENSE' },
   { name: '@fontsource-variable/instrument-sans', use: 'Interface typeface (Instrument Sans)', file: 'LICENSE' },
   { name: '@fontsource/ibm-plex-mono', use: 'Diagnostics typeface (IBM Plex Mono)', file: 'LICENSE' }
 ]
