@@ -11,7 +11,9 @@ function walk(dir: string): string[] {
   })
 }
 const isImage = (f: string): boolean => {
-  const h = readFileSync(f).subarray(0, 4)
+  let h: Buffer
+  // Chromium keeps some of its own files locked on Windows while the app runs; those aren't ours to check.
+  try { h = readFileSync(f).subarray(0, 4) } catch { return /\.(png|jpe?g|gif|bmp|webp)$/i.test(f) }
   return /\.(png|jpe?g|gif|bmp|webp)$/i.test(f) || (h[0] === 0xff && h[1] === 0xd8 && h[2] === 0xff) || (h[0] === 0x89 && h[1] === 0x50)
 }
 
