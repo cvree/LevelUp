@@ -69,7 +69,7 @@ The phases below are ordered for that.
   Check contrast with axe. (M)
 - [ ] **Street layer for marketing.** Landing page, share cards and stream alerts in the Street style
   (Sedgwick Ave Display bundled, spray texture). Never on core app screens. (M)
-- [ ] **Idle budget.** Measure idle CPU and RAM of the app in the tray; add a check that fails if idle CPU or
+- [~] **Idle budget.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Measure idle CPU and RAM of the app in the tray; add a check that fails if idle CPU or
   memory grows past the budget in `docs/TASTE.md`. (S)
 
 ## Phase 2: Integrations first (Streamlabs/OBS, Discord)

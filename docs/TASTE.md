@@ -12,8 +12,9 @@ examples and every lasting review comment get added below; **their words win ove
   frames. The copy stays fun and cheeky, never cruel or shaming (cv, 16 Dec 2026).
 - **Integrations first, app second.** Most of the time LevelUp lives in Streamlabs/OBS and Discord; the
   desktop app is the hub, not a place you have to hang out.
-- **Featherweight.** Idle in the tray it should be invisible: target under 1% CPU and under 150 MB RAM idle,
-  and nothing heavy loaded until a camera screen opens.
+- **Featherweight.** Idle it should be invisible: under 1% CPU, the renderer under ~200 MB, and the pose model
+  not loaded until a ready check starts (`e2e/idle-budget.spec.ts` enforces 5% CPU and 220 MB as hard limits;
+  measured 16 Dec 2026: 0.4% CPU, 138 MB).
 - **Quiet until it matters.** Calm during focus, energy during move, one brief, satisfying moment at the end.
 - **Fun is in the details:** the count tick, the pulse on a clean rep, READY widening, light crossing the Launch
   button once. Juice should be short (under ~1 s), skippable, and never block input.

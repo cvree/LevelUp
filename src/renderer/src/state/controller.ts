@@ -42,9 +42,9 @@ export async function boot(): Promise<void> {
   engine.onTally(onTally)
   if (active && active.phase === 'move') engine.setExercise(active.move.exerciseId, { cameraCounted: active.move.cameraCounted, corrections: active.move.corrections })
   set({ screen: settings.onboarded ? 'lobby' : 'onboarding' })
-  // Warm the tracker quietly so Move starts instantly. The camera stays off.
-  const idle = (cb: () => void): void => void ('requestIdleCallback' in window ? requestIdleCallback(cb, { timeout: 3000 }) : setTimeout(cb, 1500))
-  idle(() => engine.warmModel())
+  // Featherweight when idle: the pose model loads only once a ready check is under way (during Focus there is
+  // plenty of time), so LevelUp sitting on the Lobby or in the tray stays light. Camera screens load it too.
+  if (active && active.phase !== 'ready') warmSoon()
   if (runtime.e2e) Object.assign(window, { __readyup: { engine, store: useStore, engineStore: useApp, controller: exported } })
 }
 
@@ -75,7 +75,12 @@ export async function updateSettings(patch: SettingsPatch): Promise<Settings> {
 export async function finishOnboarding(): Promise<void> {
   await updateSettings({ onboarded: true })
   go('lobby')
-  engine.warmModel()
+}
+
+/** Loads the tracker quietly in the background so Move starts instantly. The camera stays off. */
+function warmSoon(): void {
+  const idle = (cb: () => void): void => void ('requestIdleCallback' in window ? requestIdleCallback(cb, { timeout: 3000 }) : setTimeout(cb, 1500))
+  idle(() => engine.warmModel())
 }
 
 // ---------------------------------------------------------------- persistence
@@ -102,6 +107,7 @@ export async function startFocus(task: string): Promise<void> {
   set({ recovered: false, sleptDuringFocus: false })
   await persist(s)
   api().log('session.focus_started', { focusMinutes: settings.routine.focusMinutes })
+  warmSoon()
   go('focus')
 }
 
@@ -242,6 +248,7 @@ export function continueActive(): void {
   const a = get().active
   if (!a) return
   set({ recovered: false })
+  warmSoon()
   if (a.phase === 'move') engine.setExercise(a.move.exerciseId, { cameraCounted: a.move.cameraCounted, corrections: a.move.corrections })
   go(a.phase === 'focus' ? 'focus' : a.phase)
 }
