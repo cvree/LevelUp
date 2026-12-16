@@ -97,7 +97,13 @@ The phases below are ordered for that.
   frame target, then RTSS profiles if installed. Driver and limiter settings only, never game memory, so
   anti-cheat isn't touched. Read and save the original value first; restore on completion, on app exit and at
   startup after a crash. Opt-in per game with a clear warning. (S)
-- [ ] **FPS lock, first route.** Built from the spike. (L, split after the spike)
+- [ ] **One game per ready check.** cv (2026-12-16): "after you play a game you should have to unlock the next
+  game." When the launched game closes, the ready check resets: the next launch needs a new Focus + Move.
+  LevelUp notices the game exiting (process watch, no admin) and shows "Game over. Earn the next one." Skipping
+  the set still lets you play, with the FPS cap once it exists. (M)
+- [ ] **FPS lock, first route.** Built from the spike. cv prefers no admin: start with routes that run as the
+  normal user (per-game config file limits such as CS2 `fps_max` or Fortnite `FrameRateLimit`, AMD Chill if it
+  allows it) and keep driver-wide routes that need admin for later. (L, split after the spike)
 - [ ] `needs-cv` Test on cv's GPU with each game.
 
 ## Phase 4: Twitch
