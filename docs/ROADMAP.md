@@ -69,7 +69,7 @@ The phases below are ordered for that.
   cyan hype accent, green-tinted ink, Chakra Petch display (bundle the font, OFL, add to notices), 6px corners,
   3° slot slant, glow and grain. Move screen: glowing skeleton over the live camera with a giant pulsing count.
   Check contrast with axe. (M)
-- [~] **Street layer for marketing.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); share cards done, landing page and stream alerts still to do) Landing page, share cards and stream alerts in the Street style
+- [~] **Street layer for marketing.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); share cards, stream alerts and the new landing page in `site/` done) Landing page, share cards and stream alerts in the Street style
   (Sedgwick Ave Display bundled, spray texture). Never on core app screens. Sedgwick's numerals read badly, so
   numbers stay in Chakra Petch and the Street font is for words only. (M)
 - [~] **Idle budget.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Measure idle CPU and RAM of the app in the tray; add a check that fails if idle CPU or
