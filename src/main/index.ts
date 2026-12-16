@@ -22,6 +22,9 @@ const devServer = !app.isPackaged && process.env.ELECTRON_RENDERER_URL ? process
 
 // Test isolation: end-to-end tests get their own profile folder.
 if (E2E && process.env.READYUP_USER_DATA) app.setPath('userData', process.env.READYUP_USER_DATA)
+// Renamed from "Ready Up": keep reading and writing the existing data folder (%APPDATA%\Ready Up) so
+// nobody loses settings or history. The roadmap's data-migration item moves it to %APPDATA%\LevelUp.
+else app.setPath('userData', join(app.getPath('appData'), 'Ready Up'))
 
 if (E2E) {
   // Chromium's synthetic camera, so tests run without hardware. Never enabled in normal use.
@@ -39,7 +42,7 @@ const denyCameraForTest = E2E && process.env.READYUP_E2E_DENY_CAMERA === '1'
 // MediaPipe needs WebGL to read camera frames, even when inference runs on the CPU. On machines
 // whose GPU is blocklisted or broken, Chromium no longer falls back to its software renderer
 // (SwiftShader) unless this flag is set. The flag is named "unsafe" because it widens attack
-// surface for untrusted web content; Ready Up loads only its own bundled code under a strict CSP
+// surface for untrusted web content; LevelUp loads only its own bundled code under a strict CSP
 // with no remote content, so the trade-off favours a working tracker.
 app.commandLine.appendSwitch('enable-unsafe-swiftshader')
 
@@ -263,7 +266,7 @@ function createWindow(): void {
     minHeight: Math.min(MIN_SIZE.height, place.height),
     show: false,
     backgroundColor: '#0C0F15',
-    title: 'Ready Up',
+    title: 'LevelUp',
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.cjs'),

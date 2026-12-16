@@ -1,12 +1,12 @@
 @echo off
-rem Double-click to run Ready Up from this folder. Installs and builds on the first run.
+rem Double-click to run LevelUp from this folder. Installs and builds on the first run.
 setlocal
-title Ready Up
+title LevelUp
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (
   echo.
-  echo   Ready Up needs Node.js 22 or newer to run from source.
+  echo   LevelUp needs Node.js 22 or newer to run from source.
   echo   Install the LTS version from https://nodejs.org , then double-click this file again.
   echo.
   pause

@@ -76,7 +76,7 @@ export function Review(): React.JSX.Element {
           <button className="btn choice" onClick={() => void C.answer('partly')}><Kbd>2</Kbd> Partly</button>
           <button className="btn choice" onClick={() => void C.answer('not_yet')}><Kbd>3</Kbd> Not this time</button>
         </div>
-        <p className="fine">Your answer is what's recorded. Ready Up can measure the time, not the studying.</p>
+        <p className="fine">Your answer is what's recorded. LevelUp can measure the time, not the studying.</p>
       </section>
     </Shell>
   )

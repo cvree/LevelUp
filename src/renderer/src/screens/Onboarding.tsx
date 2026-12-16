@@ -15,14 +15,14 @@ export function Onboarding(): React.JSX.Element {
   const next = (): void => (step < STEPS.length - 1 ? setStep(step + 1) : void C.finishOnboarding())
   useKeys({ Enter: next })
   useEffect(() => {
-    document.title = `${STEPS[step]} · Ready Up`
+    document.title = `${STEPS[step]} · LevelUp`
     document.getElementById('onb-primary')?.focus()
   }, [step])
 
   return (
     <div className="onboarding">
       <header className="onb-top">
-        <span className="wordmark static">READY<span>UP</span></span>
+        <span className="wordmark static">LEVEL<span>UP</span></span>
         <ol className="onb-steps" aria-label="Setup steps">
           {STEPS.map((s, i) => <li key={s} className={i === step ? 'on' : i < step ? 'done' : ''} aria-current={i === step ? 'step' : undefined}>{s}</li>)}
         </ol>
@@ -60,7 +60,7 @@ export function Onboarding(): React.JSX.Element {
             <h1 className="h1">Which game do you play?</h1>
             <p className="lead">Pick it here and your Launch button will open it the moment you're ready.</p>
             <GamesEditor />
-            <p className="fine honest">Ready Up unlocks its own Launch button. It can't stop you opening your game another way. It's a promise you make to yourself.</p>
+            <p className="fine honest">LevelUp unlocks its own Launch button. It can't stop you opening your game another way. It's a promise you make to yourself.</p>
           </section>
         )}
         {step === 3 && (

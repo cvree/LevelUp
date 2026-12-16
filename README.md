@@ -1,18 +1,18 @@
-# Ready Up
+# LevelUp
 
 Study, move, then play. A Windows desktop app that turns a study session and a short camera-counted exercise set into a "ready check" before gaming. Everything runs locally; video never leaves the computer and is never written to disk.
 
-### [⬇ Download Ready Up for Windows](https://github.com/cvree/ReadyUp/releases/latest/download/Ready-Up-Setup-x64.exe)
+### [⬇ Download LevelUp for Windows](https://github.com/cvree/ReadyUp/releases/latest/download/LevelUp-Setup-x64.exe)
 
 > **Not published yet.** No release has been tagged, so the download links below start working with the first release. Until then, get the installers from the latest CI run (GitHub → Actions → CI → Artifacts → `ready-up-windows-installers`) or run from source.
 
-Free early preview for Windows 10 and 11 · [arm64 version](https://github.com/cvree/ReadyUp/releases/latest/download/Ready-Up-Setup-arm64.exe) for Snapdragon / Copilot+ PCs · [all releases](https://github.com/cvree/ReadyUp/releases)
+Free early preview for Windows 10 and 11 · [arm64 version](https://github.com/cvree/ReadyUp/releases/latest/download/LevelUp-Setup-arm64.exe) for Snapdragon / Copilot+ PCs · [all releases](https://github.com/cvree/ReadyUp/releases)
 
-1. Open `Ready-Up-Setup-x64.exe`. It isn't code-signed yet, so SmartScreen asks first: **More info → Run anyway**.
+1. Open `LevelUp-Setup-x64.exe`. It isn't code-signed yet, so SmartScreen asks first: **More info → Run anyway**.
 2. It installs in seconds (no admin rights), opens by itself and adds Start menu and desktop shortcuts.
 3. Add your game in one click, allow the camera when Windows asks, and start your first ready check.
 
-Uninstall from **Settings → Apps → Installed apps → Ready Up**. Installing a newer version keeps your settings and history.
+Uninstall from **Settings → Apps → Installed apps → LevelUp**. Installing a newer version keeps your settings and history.
 
 **Status: full app built, in real-camera testing.** First-run setup, the ready check (focus → move → play), camera setup, push-ups, knee push-ups, squats and sit-ups (Beta), overrides, game launching, history and Diagnostics are built and covered by 132 unit tests and 21 end-to-end tests. Rep counting is tested on synthetic movement only; accuracy on real people is being measured now. See [docs/PLAN.md](docs/PLAN.md), [docs/milestones/M1.md](docs/milestones/M1.md) and [docs/milestones/M2-M7.md](docs/milestones/M2-M7.md).
 
@@ -20,12 +20,12 @@ Uninstall from **Settings → Apps → Installed apps → Ready Up**. Installing
 
 ## Run it on your PC
 
-**Easiest: the installer.** [Download it](https://github.com/cvree/ReadyUp/releases/latest/download/Ready-Up-Setup-x64.exe) and follow the three steps at the top of this page.
+**Easiest: the installer.** [Download it](https://github.com/cvree/ReadyUp/releases/latest/download/LevelUp-Setup-x64.exe) and follow the three steps at the top of this page.
 
 **From this folder:**
 
 1. Install [Node.js 22 or newer](https://nodejs.org) (the LTS installer, default options).
-2. Double-click **`Start Ready Up.cmd`**.
+2. Double-click **`Start LevelUp.cmd`**.
 
 The first run installs and builds for a few minutes; after that it opens in seconds, and rebuilds by itself whenever the source changed. From a terminal the same thing is `npm start`.
 
@@ -53,7 +53,7 @@ The public site lives in `site/` (plain HTML, self-hosted fonts, no trackers) an
 | Command | What it does |
 |---|---|
 | `npm ci` | Install dependencies. Electron 44 downloads its binary the first time it runs |
-| `npm start` | Install if needed, build if stale, open the app (what `Start Ready Up.cmd` runs) |
+| `npm start` | Install if needed, build if stale, open the app (what `Start LevelUp.cmd` runs) |
 | `npm run dev` | Run the app with hot reload |
 | `npm run typecheck` | Strict TypeScript checks. Pure packages compile with no DOM or Node types |
 | `npm run lint` | ESLint, including the pure-package import boundary |

@@ -17,7 +17,7 @@ Full reasoning: the "LevelUp roadmap and improvement agent" plan (December 2026)
 - [~] **Fix stale docs.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) `docs/PLAN.md` says v0.3.0 is published as a GitHub Release; no release or tag exists
   yet. Correct the wording and the README status line. (S)
   _Done when:_ no doc claims a release that doesn't exist.
-- [ ] **Rename to LevelUp: user-facing.** Product name, window title, wordmark, onboarding and screen copy,
+- [~] **Rename to LevelUp: user-facing.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); data still read from `%APPDATA%\Ready Up` until the migration item) Product name, window title, wordmark, onboarding and screen copy,
   README, landing page (`site/`), installer artifact names (`LevelUp-Setup-x64.exe`, `-arm64.exe`), download
   links. Keep "ready check" as the name of the core mechanic. (M)
   _Done when:_ `grep -ri "ready up"` only finds historical docs and the migration code.

@@ -61,7 +61,7 @@ test('game links: web links are refused with a clear reason, launcher links are 
     await win.getByLabel('Name').fill('Marvel Rivals')
     await win.getByLabel('Launcher link').fill('https://example.com/game')
     await win.getByRole('button', { name: 'Save game' }).click()
-    await expect(win.getByRole('alert')).toContainText('Ready Up only opens links for known game launchers')
+    await expect(win.getByRole('alert')).toContainText('LevelUp only opens links for known game launchers')
     await win.getByLabel('Launcher link').fill('steam://rungameid/2767030')
     await win.getByRole('button', { name: 'Save game' }).click()
     await expect(win.getByText('Added Marvel Rivals.')).toBeVisible()

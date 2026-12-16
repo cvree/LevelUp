@@ -1,6 +1,6 @@
 /**
- * One-click launcher links for the games Ready Up is built around. These are the public links the
- * launchers themselves register; Ready Up doesn't scan the PC or guess where anything is installed.
+ * One-click launcher links for the games LevelUp is built around. These are the public links the
+ * launchers themselves register; LevelUp doesn't scan the PC or guess where anything is installed.
  * The person chooses one, sees the exact link, and can test it before relying on it.
  */
 export interface GamePreset {

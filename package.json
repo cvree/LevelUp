@@ -1,10 +1,10 @@
 {
   "name": "ready-up",
-  "productName": "Ready Up",
+  "productName": "LevelUp",
   "version": "0.3.0",
   "private": true,
   "description": "Study, move, then play.",
-  "author": "Ready Up",
+  "author": "LevelUp",
   "license": "UNLICENSED",
   "main": "./out/main/index.js",
   "engines": {

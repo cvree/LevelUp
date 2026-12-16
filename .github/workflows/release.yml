@@ -1,10 +1,10 @@
 # Push a tag like v0.3.0 to publish the unsigned Windows installers as a GitHub Release, so
-# people can download and run Ready Up without building it.
+# people can download and run LevelUp without building it.
 #
 # The installers keep the same file names in every release, so these links always point at the
 # newest version (the landing page and README use them):
-#   https://github.com/cvree/ReadyUp/releases/latest/download/Ready-Up-Setup-x64.exe
-#   https://github.com/cvree/ReadyUp/releases/latest/download/Ready-Up-Setup-arm64.exe
+#   https://github.com/cvree/ReadyUp/releases/latest/download/LevelUp-Setup-x64.exe
+#   https://github.com/cvree/ReadyUp/releases/latest/download/LevelUp-Setup-arm64.exe
 name: Release
 
 on:
@@ -51,13 +51,13 @@ jobs:
           cat > notes.md <<'EOF'
           ## Install
 
-          1. Download **[Ready-Up-Setup-x64.exe](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/Ready-Up-Setup-x64.exe)**. That's the right one for almost every PC (Intel or AMD).
-             On an ARM laptop (Snapdragon, Surface Pro X, Copilot+ PC), take **Ready-Up-Setup-arm64.exe** instead.
+          1. Download **[LevelUp-Setup-x64.exe](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/LevelUp-Setup-x64.exe)**. That's the right one for almost every PC (Intel or AMD).
+             On an ARM laptop (Snapdragon, Surface Pro X, Copilot+ PC), take **LevelUp-Setup-arm64.exe** instead.
           2. Open it. The installer isn't code-signed yet, so Windows SmartScreen asks first: choose **More info → Run anyway**.
-          3. Ready Up installs in a few seconds, opens by itself and adds Start menu and desktop shortcuts. No admin rights needed.
+          3. LevelUp installs in a few seconds, opens by itself and adds Start menu and desktop shortcuts. No admin rights needed.
           4. If Windows asks about the camera, choose **Allow**. Video stays in memory on your PC and is never saved or uploaded.
 
-          To uninstall: **Settings → Apps → Installed apps → Ready Up**. Installing a newer version over this one keeps your settings and history.
+          To uninstall: **Settings → Apps → Installed apps → LevelUp**. Installing a newer version over this one keeps your settings and history.
 
           ## What's inside
 
@@ -68,5 +68,5 @@ jobs:
 
           This is an early preview: rep counting is tested on simulated movement and is being measured on real people now. If a rep is missed, the override lets you finish the check honestly.
           EOF
-          gh release create "$GITHUB_REF_NAME" release/Ready-Up-Setup-x64.exe release/Ready-Up-Setup-arm64.exe \
-            --title "Ready Up ${GITHUB_REF_NAME#v} (early preview)" --notes-file notes.md --latest
+          gh release create "$GITHUB_REF_NAME" release/LevelUp-Setup-x64.exe release/LevelUp-Setup-arm64.exe \
+            --title "LevelUp ${GITHUB_REF_NAME#v} (early preview)" --notes-file notes.md --latest

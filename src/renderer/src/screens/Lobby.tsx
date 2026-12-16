@@ -50,7 +50,7 @@ export function Lobby(): React.JSX.Element {
             <ReadyCheck {...slots} />
             <div className="card resume" role="region" aria-label="Session in progress">
               {active.phase === 'focus' ? (
-                <p><strong>{formatClock(remainingMs(active.focus, t))}</strong> left on {active.task ? <em>{active.task}</em> : 'your focus session'}. {formatClock(elapsedMs(active.focus, t))} measured so far.{recovered && active.focus.pauses.at(-1)?.reason === 'crash' ? ' Ready Up closed unexpectedly, so only time up to its last save was counted.' : ''}</p>
+                <p><strong>{formatClock(remainingMs(active.focus, t))}</strong> left on {active.task ? <em>{active.task}</em> : 'your focus session'}. {formatClock(elapsedMs(active.focus, t))} measured so far.{recovered && active.focus.pauses.at(-1)?.reason === 'crash' ? ' LevelUp closed unexpectedly, so only time up to its last save was counted.' : ''}</p>
               ) : (
                 <p>Your focus is done{active.task ? <> for <em>{active.task}</em></> : ''}. Next: {active.phase === 'review' ? 'a quick question' : active.phase === 'move' ? 'move' : 'play'}.</p>
               )}

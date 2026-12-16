@@ -35,7 +35,7 @@ export function Ready(): React.JSX.Element {
           <button ref={launchRef} className="btn gold big launch" onClick={() => void C.launch()}>{game ? `Launch ${game.name}` : 'Add a game to launch'} <Kbd>Enter</Kbd></button>
           <button className="btn ghost" onClick={() => C.notNow()}>Not now</button>
         </div>
-        <p className="fine">Ready Up opens your game's shortcut. It doesn't block your game any other way.</p>
+        <p className="fine">LevelUp opens your game's shortcut. It doesn't block your game any other way.</p>
       </section>
     </Shell>
   )

@@ -38,7 +38,7 @@ export function Settings(): React.JSX.Element {
 
         <div className="set-group" aria-labelledby="set-games">
           <h2 id="set-games" className="h2">Games</h2>
-          <p className="fine">The selected game is what the Launch button opens. Ready Up opens your shortcut the same way a double-click does; it doesn't block your game any other way, and it never touches the game itself.</p>
+          <p className="fine">The selected game is what the Launch button opens. LevelUp opens your shortcut the same way a double-click does; it doesn't block your game any other way, and it never touches the game itself.</p>
           <GamesEditor />
         </div>
 

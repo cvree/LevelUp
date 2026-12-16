@@ -41,7 +41,7 @@ export function App(): React.JSX.Element {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      {screen === 'boot' && <div className="boot" aria-busy="true"><span className="wordmark static">READY<span>UP</span></span></div>}
+      {screen === 'boot' && <div className="boot" aria-busy="true"><span className="wordmark static">LEVEL<span>UP</span></span></div>}
       {screen === 'onboarding' && <Onboarding />}
       {screen === 'lobby' && <Lobby />}
       {screen === 'focus' && <Focus />}

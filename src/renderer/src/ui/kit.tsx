@@ -72,12 +72,12 @@ const NAV: Array<[Screen, string]> = [['lobby', 'Home'], ['history', 'History'],
 export function Shell({ children, bar, quiet = false, title }: { children: ReactNode; bar?: ReactNode; quiet?: boolean; title: string }): React.JSX.Element {
   const screen = useStore((s) => s.screen)
   useEffect(() => {
-    document.title = `${title} · Ready Up`
+    document.title = `${title} · LevelUp`
   }, [title])
   return (
     <div className={`shell ${quiet ? 'quiet' : ''}`}>
       <header className="topbar">
-        <button className="wordmark" onClick={() => C.go('lobby')} aria-label="Ready Up, go to home">READY<span>UP</span></button>
+        <button className="wordmark" onClick={() => C.go('lobby')} aria-label="LevelUp, go to home">LEVEL<span>UP</span></button>
         {bar && <div className="topbar-bar">{bar}</div>}
         <nav aria-label="Main">
           {NAV.map(([id, label]) => (
