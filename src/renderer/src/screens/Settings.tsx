@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { TwitchStatusView } from '@shared/ipc'
 import { EXERCISE_LIST } from '@readyup/exercise'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
@@ -70,6 +71,7 @@ export function Settings(): React.JSX.Element {
 
         <StreamWidgetSettings />
         <DiscordSettings />
+        <TwitchSettings />
         <FlexSettings />
 
         <div className="set-group" aria-labelledby="set-a11y">
@@ -198,6 +200,53 @@ function FlexSettings(): React.JSX.Element {
         A daily surprise body photo, BeReal-style
       </label>
       <p className="fine">Photos are encrypted and stay on this PC. Turning this off keeps the photos you have; delete them from the <button className="linkish" onClick={() => C.go('flex')}>flex timeline</button>.</p>
+    </div>
+  )
+}
+
+function TwitchSettings(): React.JSX.Element {
+  const [st, setSt] = useState<TwitchStatusView | null>(null)
+  useEffect(() => {
+    let live = true
+    const poll = (): void => void window.readyup.twitchStatus().then((v) => { if (live) setSt(v) })
+    poll()
+    const id = window.setInterval(poll, 1500)
+    return () => { live = false; window.clearInterval(id) }
+  }, [])
+  const act = (p: Promise<TwitchStatusView>): void => void p.then(setSt)
+  if (!st) return <div className="set-group" aria-labelledby="set-twitch"><h2 id="set-twitch" className="h2">Twitch</h2></div>
+  return (
+    <div className="set-group" aria-labelledby="set-twitch">
+      <h2 id="set-twitch" className="h2">Twitch</h2>
+      {st.state === 'not_configured' && <p className="fine" data-testid="twitch-status">Twitch sign-in arrives with the first release (LevelUp needs its own Twitch app first).</p>}
+      {st.state === 'signed_out' && (
+        <div className="row">
+          <button className="btn" onClick={() => act(window.readyup.twitchSignIn())} data-testid="twitch-sign-in">Sign in with Twitch</button>
+        </div>
+      )}
+      {st.state === 'waiting' && (
+        <div className="twitch-code" role="status">
+          <p>Go to <b>twitch.tv/activate</b> and enter this code:</p>
+          <p className="code" data-testid="twitch-code">{st.userCode}</p>
+          <div className="row">
+            <button className="btn gold" onClick={() => void window.readyup.twitchOpenActivate()}>Open twitch.tv/activate</button>
+            <button className="btn ghost" onClick={() => act(window.readyup.twitchCancel())}>Cancel</button>
+          </div>
+        </div>
+      )}
+      {st.state === 'signed_in' && (
+        <div className="row">
+          <p className="ok" data-testid="twitch-status">Signed in as <b>{st.login}</b>.</p>
+          <button className="btn ghost small" onClick={() => act(window.readyup.twitchSignOut())} data-testid="twitch-sign-out">Sign out</button>
+        </div>
+      )}
+      {st.state === 'error' && (
+        <div className="row">
+          <p className="fine" role="alert" style={{ color: 'var(--ember)' }}>{st.message}</p>
+          <button className="btn small" onClick={() => act(window.readyup.twitchSignIn())}>Try again</button>
+        </div>
+      )}
+      <p className="fine">Optional. LevelUp asks only to read channel-point redemptions and chat, for viewer challenges coming next. It can't post or change your channel. The sign-in is stored encrypted on this PC; Sign out deletes it and tells Twitch to cancel it.</p>
     </div>
   )
 }

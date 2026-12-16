@@ -22,7 +22,7 @@ test('renderer is sandboxed, isolated and has no Node access', async () => {
     expect(globals.api).toEqual([
       'addMatch', 'clearActiveSession', 'copyShareCard', 'copyText', 'deleteAllData', 'discordStatus', 'exportHistory', 'exportLog', 'flexDelete', 'flexDeleteAll', 'flexList', 'flexRead', 'flexSave', 'getRuntimeConfig', 'getSettings', 'getStartupMetrics',
       'getSystemInfo', 'launchGame', 'listHistory', 'loadActiveSession', 'log', 'notify', 'onFlexPrompt', 'onPower', 'openCameraSettings', 'pickShortcut',
-      'pushWidgetState', 'saveActiveSession', 'saveRecord', 'saveShareCard', 'updateSettings', 'validateGame', 'widgetStatus'
+      'pushWidgetState', 'saveActiveSession', 'saveRecord', 'saveShareCard', 'twitchCancel', 'twitchOpenActivate', 'twitchSignIn', 'twitchSignOut', 'twitchStatus', 'updateSettings', 'validateGame', 'widgetStatus'
     ])
   } finally {
     await app.close()

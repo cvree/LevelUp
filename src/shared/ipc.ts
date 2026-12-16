@@ -153,6 +153,13 @@ export const ExportPayloadSchema = z.object({
 })
 export type ExportPayload = z.infer<typeof ExportPayloadSchema>
 
+export type TwitchStatusView =
+  | { state: 'not_configured' }
+  | { state: 'signed_out' }
+  | { state: 'waiting'; userCode: string; verificationUri: string; expiresAt: number }
+  | { state: 'signed_in'; login: string }
+  | { state: 'error'; message: string }
+
 export interface FlexEntryView { id: string; takenAt: number; late: boolean }
 export interface FlexListResult { available: boolean; entries: FlexEntryView[] }
 export type FlexSaveResult = { ok: true; entry: FlexEntryView } | { ok: false; reason: 'off' | 'unavailable' | 'done_today' | 'not_yet' | 'invalid' | 'error' }

@@ -32,5 +32,10 @@ export const IPC = {
   flexSave: 'flex:save',
   flexDelete: 'flex:delete',
   flexDeleteAll: 'flex:delete-all',
-  flexPrompt: 'flex:prompt'
+  flexPrompt: 'flex:prompt',
+  twitchStatus: 'twitch:status',
+  twitchSignIn: 'twitch:sign-in',
+  twitchCancel: 'twitch:cancel',
+  twitchSignOut: 'twitch:sign-out',
+  twitchOpenActivate: 'twitch:open-activate'
 } as const

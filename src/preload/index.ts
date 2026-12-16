@@ -45,7 +45,12 @@ const api: ReadyUpApi = {
     const listener = (): void => cb()
     ipcRenderer.on(IPC.flexPrompt, listener)
     return () => ipcRenderer.removeListener(IPC.flexPrompt, listener)
-  }
+  },
+  twitchStatus: () => ipcRenderer.invoke(IPC.twitchStatus),
+  twitchSignIn: () => ipcRenderer.invoke(IPC.twitchSignIn),
+  twitchCancel: () => ipcRenderer.invoke(IPC.twitchCancel),
+  twitchSignOut: () => ipcRenderer.invoke(IPC.twitchSignOut),
+  twitchOpenActivate: () => ipcRenderer.invoke(IPC.twitchOpenActivate)
 }
 
 contextBridge.exposeInMainWorld('readyup', api)

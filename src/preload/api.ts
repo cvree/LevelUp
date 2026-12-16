@@ -1,6 +1,6 @@
 import type { ActiveSession, SessionRecord } from '@readyup/session'
 import type {
-  ExportPayload, ExportResult, FlexListResult, FlexSaveResult, Game, LaunchResult, PickedShortcut, PowerEvent, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, WidgetState
+  ExportPayload, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PickedShortcut, PowerEvent, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, WidgetState
 } from '../shared/ipc'
 
 export interface ReadyUpApi {
@@ -52,4 +52,12 @@ export interface ReadyUpApi {
   flexDeleteAll(): Promise<boolean>
   /** Fires when today's flex check window opens (or the notification is clicked). */
   onFlexPrompt(cb: () => void): () => void
+
+  /** Twitch (opt-in by signing in). Device code flow; the token never reaches the renderer. */
+  twitchStatus(): Promise<TwitchStatusView>
+  twitchSignIn(): Promise<TwitchStatusView>
+  twitchCancel(): Promise<TwitchStatusView>
+  twitchSignOut(): Promise<TwitchStatusView>
+  /** Opens twitch.tv/activate in the default browser (that fixed address only). */
+  twitchOpenActivate(): Promise<boolean>
 }

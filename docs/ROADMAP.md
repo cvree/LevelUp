@@ -102,7 +102,7 @@ The phases below are ordered for that.
 
 ## Phase 4: Twitch
 
-- [ ] **Twitch sign-in.** Device-code OAuth, token in Electron `safeStorage`. (M)
+- [~] **Twitch sign-in.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Device-code OAuth against id.twitch.tv only, read-only scopes (redemptions, chat), token encrypted via `safeStorage`, never sent to the renderer; sign out revokes and deletes. Waits on the `needs-cv` Twitch app client ID (`TWITCH_CLIENT_ID` in `src/main/twitch.ts`). (M)
 - [ ] **Viewer challenges.** EventSub WebSocket: channel-point redemptions and `!pushups N` queue a Move set,
   with cooldowns, max reps and a pause-all switch; shown on the stream widget. (L, split)
 - [ ] `needs-cv` Register the Twitch application and test on a real stream.

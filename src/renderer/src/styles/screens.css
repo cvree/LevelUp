@@ -388,3 +388,6 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; box-sh
 .linkish { background: none; border: 0; padding: 0; color: var(--gold); font: inherit; text-decoration: underline; cursor: pointer; }
 .nudge-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .field.inline { flex-direction: row; align-items: center; gap: 8px; }
+.twitch-code { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid color-mix(in oklab, var(--hype) 50%, var(--line)); border-radius: var(--radius, 6px); }
+.twitch-code p { margin: 0; }
+.twitch-code .code { font: 700 38px/1 var(--display); letter-spacing: .14em; color: var(--hype); text-shadow: var(--glow); }

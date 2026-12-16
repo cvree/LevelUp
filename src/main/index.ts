@@ -19,6 +19,7 @@ import { DISCORD_CLIENT_ID, DiscordPresence, activityFor } from './discord'
 import { getSystemInfo } from './system'
 import { cardFileName, decodeCardPng } from './share'
 import { FlexStore, decodeFlexJpeg, type KeyProtector } from './flex'
+import { TWITCH_ACTIVATE_URL, TWITCH_CLIENT_ID, TWITCH_HOST, TwitchAuth } from './twitch'
 import { MIN_SIZE, placeWindow, readWindowState, type WindowState } from './window-state'
 
 const processStart = Date.now() - process.uptime() * 1000
@@ -72,6 +73,7 @@ let store: SettingsStore
 let history: HistoryStore
 let active: ActiveSessionStore
 let flex: FlexStore
+let twitch: TwitchAuth
 
 /**
  * The flex check key is protected by the OS (DPAPI on Windows). Linux's plain-text fallback isn't real protection,
@@ -259,6 +261,17 @@ function registerIpc(): void {
     return true
   })
   handle(IPC.discordStatus, () => discord.getStatus())
+  // ---- Twitch (opt-in by signing in; talks only to id.twitch.tv) ----
+  handle(IPC.twitchStatus, () => twitch.getStatus())
+  handle(IPC.twitchSignIn, () => twitch.signIn())
+  handle(IPC.twitchCancel, () => { twitch.cancel(); return twitch.getStatus() })
+  handle(IPC.twitchSignOut, () => twitch.signOut())
+  handle(IPC.twitchOpenActivate, async () => {
+    if (E2E) return true
+    await shell.openExternal(TWITCH_ACTIVATE_URL)
+    return true
+  })
+
   // ---- flex check (opt-in, encrypted, local only) ----
   const flexView = (e: { id: string; takenAt: number; late: boolean }) => ({ id: e.id, takenAt: e.takenAt, late: e.late })
   handle(IPC.flexList, () => ({ available: flex.available(), entries: flex.list().map(flexView) }))
@@ -287,6 +300,7 @@ function registerIpc(): void {
   handle(IPC.flexDelete, (_e, id) => flex.remove(z.string().max(32).parse(id)))
   handle(IPC.flexDeleteAll, () => {
     flex.removeAll()
+    void twitch.signOut()
     rmSync(join(app.getPath('userData'), 'nudge-state.json'), { force: true })
     log.add({ type: 'flex.deleted_all', data: {} })
     return true
@@ -503,6 +517,14 @@ app.whenReady().then(() => {
   history = new HistoryStore(app.getPath('userData'), warn)
   active = new ActiveSessionStore(app.getPath('userData'), warn)
   flex = new FlexStore(app.getPath('userData'), flexProtector)
+  twitch = new TwitchAuth(
+    (E2E && process.env.READYUP_E2E_TWITCH_CLIENT_ID) || TWITCH_CLIENT_ID,
+    app.getPath('userData'),
+    flexProtector,
+    (E2E && process.env.READYUP_E2E_TWITCH_BASE) || TWITCH_HOST,
+    fetch,
+    (type, data) => log.add({ type, data })
+  )
   // Sleep pauses the focus timer: the renderer applies it and records the pause.
   const sendPower = (ev: PowerEvent) => (): void => {
     log.add({ type: `power.${ev}`, data: {} })
@@ -523,6 +545,7 @@ app.on('window-all-closed', () => app.quit())
 app.on('before-quit', () => {
   void widget.stop()
   discord.disconnect()
+  twitch?.dispose()
   try {
     active?.pauseForQuit(Date.now())
   } catch (e) {
