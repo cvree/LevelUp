@@ -32,7 +32,8 @@ const api: ReadyUpApi = {
   launchGame: (gameId, sessionId) => ipcRenderer.invoke(IPC.gamesLaunch, gameId, sessionId),
   pushWidgetState: (state) => ipcRenderer.send(IPC.widgetState, state),
   widgetStatus: () => ipcRenderer.invoke(IPC.widgetStatus),
-  copyText: (text) => ipcRenderer.invoke(IPC.copyText, text)
+  copyText: (text) => ipcRenderer.invoke(IPC.copyText, text),
+  discordStatus: () => ipcRenderer.invoke(IPC.discordStatus)
 }
 
 contextBridge.exposeInMainWorld('readyup', api)

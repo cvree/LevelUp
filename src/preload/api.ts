@@ -37,4 +37,5 @@ export interface ReadyUpApi {
   widgetStatus(): Promise<{ running: boolean; url: string | null; error: string | null }>
   /** Copies short text (a link) to the clipboard. */
   copyText(text: string): Promise<boolean>
+  discordStatus(): Promise<'off' | 'not_configured' | 'connecting' | 'connected' | 'no_discord'>
 }

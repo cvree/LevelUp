@@ -47,14 +47,17 @@ export const SettingsSchema = z.object({
   /** Camera-counted reps per day (any exercise). Missing it breaks the streak and costs XP. */
   dailyQuota: z.number().int().min(1).max(1000),
   /** Stream widget for Streamlabs/OBS, served on 127.0.0.1 only. Off by default. */
-  streamWidget: z.object({ enabled: z.boolean(), port: z.number().int().min(1024).max(65535) })
+  streamWidget: z.object({ enabled: z.boolean(), port: z.number().int().min(1024).max(65535) }),
+  /** Discord Rich Presence through the local Discord app. Off by default. */
+  discordPresence: z.boolean()
 })
 export type Settings = z.infer<typeof SettingsSchema>
 
 export const DEFAULT_SETTINGS: Settings = {
   version: 3, camera: null, mirror: true, onboarded: false, routine: { ...DEFAULT_ROUTINE }, games: [], motion: 'system', sound: false, lastSetupOkAt: null,
   dailyQuota: DEFAULT_DAILY_QUOTA,
-  streamWidget: { enabled: false, port: 47820 }
+  streamWidget: { enabled: false, port: 47820 },
+  discordPresence: false
 }
 
 /** Upgrades older settings files without losing choices. */
@@ -62,7 +65,7 @@ export function migrateSettings(raw: unknown): Settings | null {
   const v3 = SettingsSchema.safeParse(raw)
   if (v3.success) return v3.data
   const v2 = SettingsV2Schema.safeParse(raw)
-  if (v2.success) return { ...v2.data, version: 3, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget } }
+  if (v2.success) return { ...v2.data, version: 3, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false }
   const v1 = SettingsV1Schema.safeParse(raw)
   if (v1.success) return { ...DEFAULT_SETTINGS, camera: v1.data.camera, mirror: v1.data.mirror }
   return null

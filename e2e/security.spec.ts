@@ -20,7 +20,7 @@ test('renderer is sandboxed, isolated and has no Node access', async () => {
     expect(globals.require).toBe('undefined')
     expect(globals.process).toBe('undefined')
     expect(globals.api).toEqual([
-      'addMatch', 'clearActiveSession', 'copyText', 'deleteAllData', 'exportHistory', 'exportLog', 'getRuntimeConfig', 'getSettings', 'getStartupMetrics',
+      'addMatch', 'clearActiveSession', 'copyText', 'deleteAllData', 'discordStatus', 'exportHistory', 'exportLog', 'getRuntimeConfig', 'getSettings', 'getStartupMetrics',
       'getSystemInfo', 'launchGame', 'listHistory', 'loadActiveSession', 'log', 'notify', 'onPower', 'openCameraSettings', 'pickShortcut',
       'pushWidgetState', 'saveActiveSession', 'saveRecord', 'updateSettings', 'validateGame', 'widgetStatus'
     ])

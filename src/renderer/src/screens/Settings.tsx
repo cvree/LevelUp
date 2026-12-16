@@ -54,6 +54,7 @@ export function Settings(): React.JSX.Element {
         </div>
 
         <StreamWidgetSettings />
+        <DiscordSettings />
 
         <div className="set-group" aria-labelledby="set-a11y">
           <h2 id="set-a11y" className="h2">Motion and sound</h2>
@@ -130,6 +131,38 @@ function StreamWidgetSettings(): React.JSX.Element {
         </div>
       )}
       <p className="fine">It shows your phase, rep count, level, streak, quota and fighter. It's only reachable from this PC (127.0.0.1) and never includes video.</p>
+    </div>
+  )
+}
+
+const DISCORD_STATUS: Record<string, string> = {
+  connected: 'Showing on your Discord profile.',
+  connecting: 'Looking for the Discord app…',
+  no_discord: "Discord isn't open. LevelUp will connect when it is.",
+  not_configured: 'Coming soon: the LevelUp Discord app is being set up.',
+  off: ''
+}
+
+/** Discord Rich Presence through the Discord app on this PC. */
+function DiscordSettings(): React.JSX.Element {
+  const on = useStore((s) => s.settings.discordPresence)
+  const [status, setStatus] = useState<string>('off')
+  useEffect(() => {
+    let live = true
+    const poll = (): void => void window.readyup.discordStatus().then((st) => { if (live) setStatus(st) })
+    poll()
+    const id = window.setInterval(poll, 2000)
+    return () => { live = false; window.clearInterval(id) }
+  }, [on])
+  return (
+    <div className="set-group" aria-labelledby="set-discord">
+      <h2 id="set-discord" className="h2">Discord</h2>
+      <label className="check">
+        <input type="checkbox" checked={on} onChange={(e) => void C.updateSettings({ discordPresence: e.target.checked })} />
+        Show what you're doing on your Discord profile
+      </label>
+      {on && DISCORD_STATUS[status] && <p className={`fine ${status === 'connected' ? 'ok' : ''}`} role="status" data-testid="discord-status">{DISCORD_STATUS[status]}</p>}
+      <p className="fine">Friends see things like "Push-ups 4/10 · LV 6 · 5-day streak". It goes through the Discord app on this PC; LevelUp itself sends nothing over the internet.</p>
     </div>
   )
 }

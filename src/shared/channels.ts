@@ -23,5 +23,6 @@ export const IPC = {
   gamesLaunch: 'games:launch',
   widgetState: 'widget:state',
   widgetStatus: 'widget:status',
-  copyText: 'platform:copy-text'
+  copyText: 'platform:copy-text',
+  discordStatus: 'discord:status'
 } as const

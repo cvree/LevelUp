@@ -15,6 +15,7 @@ import { APP_ORIGIN, DEV_CSP, isLocalUrl, isTrustedOrigin } from './security'
 import { ActiveSessionStore, HistoryStore, SettingsStore, writeFileAtomic } from './storage'
 import { resolveUserData, type MigrationResult } from './migrate'
 import { WidgetServer } from './widget'
+import { DISCORD_CLIENT_ID, DiscordPresence, activityFor } from './discord'
 import { getSystemInfo } from './system'
 import { MIN_SIZE, placeWindow, readWindowState, type WindowState } from './window-state'
 
@@ -69,9 +70,15 @@ let history: HistoryStore
 let active: ActiveSessionStore
 let mainWindow: BrowserWindow | null = null
 const widget = new WidgetServer(join(__dirname, '../renderer'), (type, data) => log.add({ type, data }))
+const discord = new DiscordPresence(
+  (E2E && process.env.READYUP_DISCORD_CLIENT_ID) || DISCORD_CLIENT_ID,
+  E2E && process.env.READYUP_E2E_DISCORD_PIPE ? () => [process.env.READYUP_E2E_DISCORD_PIPE!] : undefined,
+  (type, data) => log.add({ type, data })
+)
 
 /** Starts or stops the stream widget to match settings. Tests can force a free port with READYUP_E2E_WIDGET_PORT. */
 async function syncWidget(): Promise<void> {
+  discord.setEnabled(store.get().discordPresence)
   const w = store.get().streamWidget
   if (!w.enabled) return widget.stop()
   const port = E2E && process.env.READYUP_E2E_WIDGET_PORT ? Number(process.env.READYUP_E2E_WIDGET_PORT) : w.port
@@ -166,10 +173,13 @@ function registerIpc(): void {
     clipboard.writeText(z.string().max(500).parse(text))
     return true
   })
+  handle(IPC.discordStatus, () => discord.getStatus())
   ipcMain.on(IPC.widgetState, (e, raw) => {
-    if (!trustedSender(e) || !widget.status().running) return
+    if (!trustedSender(e)) return
     const parsed = WidgetStateSchema.safeParse(raw)
-    if (parsed.success) widget.push(parsed.data)
+    if (!parsed.success) return
+    if (widget.status().running) widget.push(parsed.data)
+    if (store.get().discordPresence) discord.update(activityFor(parsed.data, Date.now()))
   })
 
   ipcMain.on(IPC.log, (e, raw) => {
@@ -366,6 +376,7 @@ app.on('window-all-closed', () => app.quit())
 // A clean quit pauses a running focus timer, so time while the app was closed is never counted.
 app.on('before-quit', () => {
   void widget.stop()
+  discord.disconnect()
   try {
     active?.pauseForQuit(Date.now())
   } catch (e) {
