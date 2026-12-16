@@ -84,9 +84,9 @@ export const SessionRecordSchema = z.object({
   focus: z.object({ measuredMs: z.number().min(0), targetMs: z.number().min(0), pauseCount: z.number().int().min(0), endedEarly: z.boolean() }),
   taskResult: TaskResultSchema,
   move: MoveSchema,
-  /** Each launch of the game from Ready Up: one game session (not a match). */
+  /** Each launch of the game from LevelUp: one game session (not a match). */
   launches: z.array(LaunchSchema).max(100),
-  /** Matches the person logged by hand. Ready Up can't see matches. */
+  /** Matches the person logged by hand. LevelUp can't see matches. */
   matches: z.array(MatchSchema).max(200)
 })
 export type SessionRecord = z.infer<typeof SessionRecordSchema>

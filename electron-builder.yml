@@ -1,7 +1,7 @@
 # Development builds: unsigned. See docs/PLAN.md §11 for what a public release needs.
 appId: app.readyup.desktop
-productName: Ready Up
-copyright: Ready Up
+productName: LevelUp
+copyright: LevelUp
 directories:
   output: release
   buildResources: build
@@ -21,14 +21,14 @@ win:
   target: nsis
   icon: build/icon.png
   # No certificate yet: the .exe and installer are unsigned (icon and file details are still applied).
-  artifactName: Ready-Up-Setup-${arch}.${ext}
+  artifactName: LevelUp-Setup-${arch}.${ext}
 nsis:
   oneClick: true
   perMachine: false
   allowElevation: false
   deleteAppDataOnUninstall: false
-  shortcutName: Ready Up
-  uninstallDisplayName: Ready Up
+  shortcutName: LevelUp
+  uninstallDisplayName: LevelUp
   differentialPackage: false
 electronFuses:
   runAsNode: false

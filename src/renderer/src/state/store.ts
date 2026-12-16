@@ -3,7 +3,7 @@ import type { ActiveSession, SessionRecord } from '@readyup/session'
 import { DEFAULT_SETTINGS, type RuntimeConfig, type Settings } from '@shared/ipc'
 
 export type Screen =
-  | 'boot' | 'onboarding' | 'lobby' | 'focus' | 'review' | 'setup' | 'move' | 'ready' | 'history' | 'settings' | 'diagnostics'
+  | 'boot' | 'onboarding' | 'lobby' | 'focus' | 'review' | 'setup' | 'move' | 'ready' | 'history' | 'settings' | 'diagnostics' | 'flex'
 
 export interface AppStore {
   screen: Screen
@@ -19,6 +19,8 @@ export interface AppStore {
   history: SessionRecord[]
   toast: { text: string; tone: 'info' | 'error' } | null
   reducedMotion: boolean
+  /** Flex check: whether this PC can encrypt photos, and when photos were taken. Loaded only when the feature is on. */
+  flex: { available: boolean; taken: number[] } | null
 }
 
 export const useStore = create<AppStore>(() => ({
@@ -31,5 +33,6 @@ export const useStore = create<AppStore>(() => ({
   sleptDuringFocus: false,
   history: [],
   toast: null,
-  reducedMotion: false
+  reducedMotion: false,
+  flex: null
 }))

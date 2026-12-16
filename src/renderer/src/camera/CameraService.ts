@@ -297,7 +297,7 @@ function classify(err: unknown): Partial<CameraState> {
   switch (name) {
     case 'NotAllowedError':
     case 'SecurityError':
-      return { status: 'permission_denied', message: 'Camera access is off for Ready Up. On Windows, turn it on in Settings → Privacy & security → Camera, including "Let desktop apps access your camera". Video stays on this computer.' }
+      return { status: 'permission_denied', message: 'Camera access is off for LevelUp. On Windows, turn it on in Settings → Privacy & security → Camera, including "Let desktop apps access your camera". Video stays on this computer.' }
     case 'NotFoundError':
     case 'OverconstrainedError':
       return { status: 'not_found', message: 'No camera found. Plug in a webcam, or use a phone camera app that Windows shows as a webcam.' }

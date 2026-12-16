@@ -1,5 +1,5 @@
-// One command to run Ready Up from source: installs what's missing, builds what's stale, opens the app.
-// Used by `npm start` and by "Start Ready Up.cmd" (double-click on Windows).
+// One command to run LevelUp from source: installs what's missing, builds what's stale, opens the app.
+// Used by `npm start` and by "Start LevelUp.cmd" (double-click on Windows).
 import { spawn, spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { existsSync, readdirSync, statSync } from 'node:fs'
@@ -11,7 +11,7 @@ const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 const say = (m) => console.log(`\n  ${m}`)
 
 function fail(message) {
-  console.error(`\n  Ready Up couldn't start: ${message}\n`)
+  console.error(`\n  LevelUp couldn't start: ${message}\n`)
   process.exit(1)
 }
 
@@ -58,7 +58,7 @@ const sources = Math.max(...['src', 'packages', 'package.json', 'electron.vite.c
 if (!built || built < sources || process.argv.includes('--rebuild')) run(['run', 'build'], 'Building the app')
 else if (!existsSync(join(root, 'out/renderer/mediapipe'))) run(['run', 'build'], 'Building the app')
 
-say('Opening Ready Up.')
+say('Opening LevelUp.')
 const electron = createRequire(import.meta.url)(join(root, 'node_modules/electron'))
 const env = { ...process.env }
 delete env.ELECTRON_RUN_AS_NODE

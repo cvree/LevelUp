@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { ChallengeView, TwitchStatusView } from '@shared/ipc'
 import { EXERCISE_LIST } from '@readyup/exercise'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
@@ -26,6 +27,7 @@ export function Settings(): React.JSX.Element {
           <div className="set-grid">
             <Stepper label="Focus" value={r.focusMinutes} min={5} max={120} step={5} unit="min" onChange={(v) => setRoutine({ focusMinutes: v })} />
             <Stepper label="Reps" value={r.reps} min={1} max={100} unit="reps" onChange={(v) => setRoutine({ reps: v })} />
+            <Stepper label="Daily quota" value={settings.dailyQuota} min={5} max={500} step={5} unit="reps a day" onChange={(v) => void C.updateSettings({ dailyQuota: v })} />
             <label className="field">
               <span className="field-label">Exercise</span>
               <select value={r.exerciseId} onChange={(e) => setRoutine({ exerciseId: e.target.value })}>
@@ -33,12 +35,28 @@ export function Settings(): React.JSX.Element {
               </select>
             </label>
           </div>
+          <p className="fine">The daily quota counts camera-counted reps from every set that day. Miss it and your streak breaks, you lose some XP and your fighter goes a little soft. Double it to earn a streak freeze.</p>
+          <div className="nudge-row">
+            <label className="check">
+              <input type="checkbox" checked={settings.quotaNudge.enabled} data-testid="nudge-setting"
+                onChange={(e) => void C.updateSettings({ quotaNudge: { ...settings.quotaNudge, enabled: e.target.checked } })} />
+              Nudge me in the evening if my quota isn't done
+            </label>
+            {settings.quotaNudge.enabled && (
+              <label className="field inline">
+                <span className="field-label">after</span>
+                <select value={settings.quotaNudge.hour} onChange={(e) => void C.updateSettings({ quotaNudge: { ...settings.quotaNudge, hour: Number(e.target.value) } })}>
+                  {[16, 17, 18, 19, 20, 21, 22].map((h) => <option key={h} value={h}>{new Date(2026, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' })}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
           <p className="fine">Rep standards are provisional and visible in Diagnostics. Knee push-ups are their own exercise, never counted as failed push-ups. Sit-up detection is in Beta.</p>
         </div>
 
         <div className="set-group" aria-labelledby="set-games">
           <h2 id="set-games" className="h2">Games</h2>
-          <p className="fine">The selected game is what the Launch button opens. Ready Up opens your shortcut the same way a double-click does; it doesn't block your game any other way, and it never touches the game itself.</p>
+          <p className="fine">The selected game is what the Launch button opens. LevelUp opens your shortcut the same way a double-click does; it doesn't block your game any other way, and it never touches the game itself.</p>
           <GamesEditor />
         </div>
 
@@ -50,6 +68,11 @@ export function Settings(): React.JSX.Element {
           </div>
           <p className="fine">The camera only turns on during camera setup, Move and Diagnostics. Video stays on this computer and is never saved.</p>
         </div>
+
+        <StreamWidgetSettings />
+        <DiscordSettings />
+        <TwitchSettings />
+        <FlexSettings />
 
         <div className="set-group" aria-labelledby="set-a11y">
           <h2 id="set-a11y" className="h2">Motion and sound</h2>
@@ -92,5 +115,204 @@ export function Settings(): React.JSX.Element {
         <p>This removes your history, the session in progress, your games and your settings from this PC. It can't be undone.</p>
       </Sheet>
     </Shell>
+  )
+}
+
+/** Streamlabs / OBS widget: off until switched on, served only on this PC. */
+function StreamWidgetSettings(): React.JSX.Element {
+  const settings = useStore((s) => s.settings)
+  const w = settings.streamWidget
+  const [status, setStatus] = useState<{ running: boolean; url: string | null; error: string | null } | null>(null)
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    let live = true
+    void window.readyup.widgetStatus().then((st) => { if (live) setStatus(st) })
+    return () => { live = false }
+  }, [w.enabled, w.port])
+  const url = status?.url ?? `http://127.0.0.1:${w.port}/widget`
+  return (
+    <div className="set-group" aria-labelledby="set-stream">
+      <h2 id="set-stream" className="h2">Stream widget</h2>
+      <label className="check">
+        <input type="checkbox" checked={w.enabled} onChange={(e) => void C.updateSettings({ streamWidget: { ...w, enabled: e.target.checked } })} />
+        Show your ready check on stream (Streamlabs Desktop or OBS)
+      </label>
+      {w.enabled && (
+        <div className="widget-setup">
+          <p className="fine">Add a <strong>Browser Source</strong> with this address, 960 × 240, and leave the background transparent:</p>
+          <div className="row tight">
+            <code className="widget-url" data-testid="widget-url">{url}</code>
+            <button className="btn small" onClick={() => { void window.readyup.copyText(url).then(() => setCopied(true)) }}>{copied ? 'Copied' : 'Copy'}</button>
+          </div>
+          {status?.error && <p className="fine warn" role="alert">{status.error}</p>}
+          {status?.running && <p className="fine ok" role="status">Widget is live on this PC.</p>}
+        </div>
+      )}
+      <p className="fine">It shows your phase, rep count, level, streak, quota and fighter. It's only reachable from this PC (127.0.0.1) and never includes video.</p>
+    </div>
+  )
+}
+
+const DISCORD_STATUS: Record<string, string> = {
+  connected: 'Showing on your Discord profile.',
+  connecting: 'Looking for the Discord app…',
+  no_discord: "Discord isn't open. LevelUp will connect when it is.",
+  not_configured: 'Coming soon: the LevelUp Discord app is being set up.',
+  off: ''
+}
+
+/** Discord Rich Presence through the Discord app on this PC. */
+function DiscordSettings(): React.JSX.Element {
+  const on = useStore((s) => s.settings.discordPresence)
+  const [status, setStatus] = useState<string>('off')
+  useEffect(() => {
+    let live = true
+    const poll = (): void => void window.readyup.discordStatus().then((st) => { if (live) setStatus(st) })
+    poll()
+    const id = window.setInterval(poll, 2000)
+    return () => { live = false; window.clearInterval(id) }
+  }, [on])
+  return (
+    <div className="set-group" aria-labelledby="set-discord">
+      <h2 id="set-discord" className="h2">Discord</h2>
+      <label className="check">
+        <input type="checkbox" checked={on} onChange={(e) => void C.updateSettings({ discordPresence: e.target.checked })} />
+        Show what you're doing on your Discord profile
+      </label>
+      {on && DISCORD_STATUS[status] && <p className={`fine ${status === 'connected' ? 'ok' : ''}`} role="status" data-testid="discord-status">{DISCORD_STATUS[status]}</p>}
+      <p className="fine">Friends see things like "Push-ups 4/10 · LV 6 · 5-day streak". It goes through the Discord app on this PC; LevelUp itself sends nothing over the internet.</p>
+    </div>
+  )
+}
+
+function FlexSettings(): React.JSX.Element {
+  const f = useStore((s) => s.settings.flexCheck)
+  const toggle = async (on: boolean): Promise<void> => {
+    const salt = f.salt || (crypto.getRandomValues(new Uint32Array(1))[0]! & 0x7fffffff)
+    await C.updateSettings({ flexCheck: { enabled: on, salt } })
+    if (on) await C.refreshFlex()
+  }
+  return (
+    <div className="set-group" aria-labelledby="set-flex">
+      <h2 id="set-flex" className="h2">Flex check</h2>
+      <label className="check">
+        <input type="checkbox" checked={f.enabled} onChange={(e) => void toggle(e.target.checked)} data-testid="flex-setting" />
+        A daily surprise body photo, BeReal-style
+      </label>
+      <p className="fine">Photos are encrypted and stay on this PC. Turning this off keeps the photos you have; delete them from the <button className="linkish" onClick={() => C.go('flex')}>flex timeline</button>.</p>
+    </div>
+  )
+}
+
+function TwitchSettings(): React.JSX.Element {
+  const [st, setSt] = useState<TwitchStatusView | null>(null)
+  useEffect(() => {
+    let live = true
+    const poll = (): void => void window.readyup.twitchStatus().then((v) => { if (live) setSt(v) })
+    poll()
+    const id = window.setInterval(poll, 1500)
+    return () => { live = false; window.clearInterval(id) }
+  }, [])
+  const act = (p: Promise<TwitchStatusView>): void => void p.then(setSt)
+  if (!st) return <div className="set-group" aria-labelledby="set-twitch"><h2 id="set-twitch" className="h2">Twitch</h2></div>
+  return (
+    <div className="set-group" aria-labelledby="set-twitch">
+      <h2 id="set-twitch" className="h2">Twitch</h2>
+      {st.state === 'not_configured' && <p className="fine" data-testid="twitch-status">Twitch sign-in arrives with the first release (LevelUp needs its own Twitch app first).</p>}
+      {st.state === 'signed_out' && (
+        <div className="row">
+          <button className="btn" onClick={() => act(window.readyup.twitchSignIn())} data-testid="twitch-sign-in">Sign in with Twitch</button>
+        </div>
+      )}
+      {st.state === 'waiting' && (
+        <div className="twitch-code" role="status">
+          <p>Go to <b>twitch.tv/activate</b> and enter this code:</p>
+          <p className="code" data-testid="twitch-code">{st.userCode}</p>
+          <div className="row">
+            <button className="btn gold" onClick={() => void window.readyup.twitchOpenActivate()}>Open twitch.tv/activate</button>
+            <button className="btn ghost" onClick={() => act(window.readyup.twitchCancel())}>Cancel</button>
+          </div>
+        </div>
+      )}
+      {st.state === 'signed_in' && (
+        <>
+          <div className="row">
+            <p className="ok" data-testid="twitch-status">Signed in as <b>{st.login}</b>.</p>
+            <button className="btn ghost small" onClick={() => act(window.readyup.twitchSignOut())} data-testid="twitch-sign-out">Sign out</button>
+          </div>
+          <ChallengeSettings />
+        </>
+      )}
+      {st.state === 'error' && (
+        <div className="row">
+          <p className="fine" role="alert" style={{ color: 'var(--ember)' }}>{st.message}</p>
+          <button className="btn small" onClick={() => act(window.readyup.twitchSignIn())}>Try again</button>
+        </div>
+      )}
+      <p className="fine">Optional. LevelUp asks only to read channel-point redemptions and chat, for viewer challenges. It can't post or change your channel. The sign-in is stored encrypted on this PC; Sign out deletes it and tells Twitch to cancel it.</p>
+    </div>
+  )
+}
+
+const LINK_COPY: Record<ChallengeView['status'], string> = {
+  off: 'Not listening.',
+  connecting: 'Connecting to your chat…',
+  live: 'Listening to your chat and channel points.',
+  retrying: "Lost the connection to Twitch. Trying again in a few seconds."
+}
+
+/** Viewer challenges: "!pushups 20" in chat or a "Push-ups" channel-point reward queues a set. Off by default. */
+function ChallengeSettings(): React.JSX.Element {
+  const rules = useStore((s) => s.settings.challenges)
+  const [view, setView] = useState<ChallengeView | null>(null)
+  useEffect(() => {
+    let live = true
+    void window.readyup.challengeState().then((v) => { if (live) setView(v) })
+    const off = window.readyup.onChallenge((v) => setView(v))
+    return () => { live = false; off() }
+  }, [])
+  const set = (patch: Partial<typeof rules>): void => void C.updateSettings({ challenges: { ...rules, ...patch } })
+  const toggleExercise = (id: string, on: boolean): void =>
+    set({ allowed: on ? [...new Set([...rules.allowed, id])] : rules.allowed.filter((x) => x !== id) })
+  const queued = view?.state.queue.length ?? 0
+  return (
+    <div className="challenge-set" data-testid="challenge-settings">
+      <label className="check">
+        <input type="checkbox" checked={rules.enabled} data-testid="challenge-setting" onChange={(e) => set({ enabled: e.target.checked })} />
+        Let viewers challenge me to sets
+      </label>
+      {rules.enabled && (
+        <>
+          <p className="fine" role="status" data-testid="challenge-status">
+            {LINK_COPY[view?.status ?? 'off']}
+            {queued > 0 && <> <b>{queued}</b> {queued === 1 ? 'challenge' : 'challenges'} waiting.</>}
+            {view?.state.streamReps ? <> {view.state.streamReps} of {rules.maxRepsPerStream} reps taken this stream.</> : null}
+          </p>
+          <label className="check">
+            <input type="checkbox" checked={rules.paused} data-testid="challenge-pause" onChange={(e) => set({ paused: e.target.checked })} />
+            Pause new challenges
+          </label>
+          <fieldset className="radios">
+            <legend className="field-label">Viewers can pick</legend>
+            {EXERCISE_LIST.filter((e) => !e.beta).map((e) => (
+              <label key={e.id} className="check">
+                <input type="checkbox" checked={rules.allowed.includes(e.id)} onChange={(ev) => toggleExercise(e.id, ev.target.checked)} />
+                {e.name}
+              </label>
+            ))}
+          </fieldset>
+          <div className="set-grid">
+            <Stepper label="Most per challenge" value={rules.maxRepsPerChallenge} min={5} max={100} step={5} unit="reps" onChange={(v) => set({ maxRepsPerChallenge: v })} />
+            <Stepper label="Most per stream" value={rules.maxRepsPerStream} min={50} max={1000} step={50} unit="reps" onChange={(v) => set({ maxRepsPerStream: v })} />
+            <Stepper label="Same viewer again after" value={Math.round(rules.viewerCooldownMs / 60_000)} min={1} max={60} unit="min" onChange={(v) => set({ viewerCooldownMs: v * 60_000 })} />
+          </div>
+          <div className="row tight">
+            <button className="btn ghost small" disabled={!queued} onClick={() => void window.readyup.challengeSkip().then(setView)}>Skip the next one</button>
+            <button className="btn ghost small" onClick={() => void window.readyup.challengeReset().then(setView)} data-testid="challenge-reset">New stream: clear the queue</button>
+          </div>
+          <p className="fine">Viewers type <b>!pushups 20</b> or <b>!squats 15</b>, or redeem a channel-point reward named after an exercise. Asks over your caps get trimmed, everything else waits in a short queue. LevelUp never posts in your chat.</p>
+        </>
+      )}
+    </div>
   )
 }

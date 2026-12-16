@@ -1,5 +1,5 @@
 {
-  "note": "Third-party runtime assets bundled with Ready Up. Verified by scripts/prepare-assets.mjs.",
+  "note": "Third-party runtime assets bundled with LevelUp. Verified by scripts/prepare-assets.mjs.",
   "files": [
     {
       "path": "wasm/vision_wasm_module_internal.js",

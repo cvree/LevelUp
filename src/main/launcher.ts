@@ -16,7 +16,7 @@ export function validateGame(game: Game): LaunchResult {
 }
 
 /**
- * Asks Windows to open the chosen shortcut, exactly like double-clicking it. Ready Up doesn't
+ * Asks Windows to open the chosen shortcut, exactly like double-clicking it. LevelUp doesn't
  * touch the game process, so it never interacts with anti-cheat.
  */
 export async function launchGame(game: Game): Promise<LaunchResult> {

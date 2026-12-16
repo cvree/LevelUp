@@ -1,0 +1,150 @@
+# Roadmap
+
+What happens next, in order. The improvement agent takes the **first unchecked item without `needs-cv`**
+in the earliest phase that has one, builds it in one PR, and marks it `[~]` with the PR link.
+
+**Sprint until Thursday 17 Dec 2026:** an hourly run adds one item per commit to PR 1 instead of opening a
+new PR per item, so the queue doesn't stall on review.
+The owner moves items, adds items and ticks `[x]` when a PR merges.
+
+Legend: `[ ]` to do · `[~]` in review (PR link) · `[x]` done · `needs-cv` = needs the owner's hands (agent skips it)
+· Size: S (under a day), M (1–3 days), L (split before starting).
+
+Full reasoning: the "LevelUp roadmap and improvement agent" plan (December 2026).
+
+**Direction update, 16 Dec 2026 (cv):** integrations first, app second. LevelUp should be extremely
+lightweight and run almost entirely through Streamlabs/OBS and Discord, with the desktop app as the hub.
+Skipping your set caps your game's FPS. You can lose levels. Compare, compete and share with friends.
+The phases below are ordered for that.
+
+## Phase 0: Real and renamed
+
+- [~] **Fix stale docs.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) `docs/PLAN.md` says v0.3.0 is published as a GitHub Release; no release or tag exists
+  yet. Correct the wording and the README status line. (S)
+  _Done when:_ no doc claims a release that doesn't exist.
+- [~] **Rename to LevelUp: user-facing.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); data still read from `%APPDATA%\Ready Up` until the migration item) Product name, window title, wordmark, onboarding and screen copy,
+  README, landing page (`site/`), installer artifact names (`LevelUp-Setup-x64.exe`, `-arm64.exe`), download
+  links. Keep "ready check" as the name of the core mechanic. (M)
+  _Done when:_ `grep -ri "ready up"` only finds historical docs and the migration code.
+- [~] **Rename to LevelUp: data migration.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) First launch
+  copies settings, history, the active session and window state from `%APPDATA%\Ready Up` into
+  `%APPDATA%\LevelUp`, verifies every byte, then writes a marker; the old folder is never touched, and on any
+  failure the app keeps using it. `appId` stays the same on purpose so the new installer upgrades the old one in
+  place. Unit tests plus an end-to-end upgrade test.
+- [ ] `needs-cv` **Enable GitHub Pages** (repo Settings → Pages → Source: GitHub Actions) and re-run the
+  "Landing page" workflow.
+- [ ] `needs-cv` **Rename the GitHub repository** to `LevelUp` (GitHub redirects old URLs), then the agent
+  updates links in a follow-up PR.
+- [ ] `needs-cv` **Publish the first public release** (push a version tag) once the rename has merged.
+- [ ] `needs-cv` **Real-camera session** (~20 min, script in `docs/milestones/M2-M7.md`). Send counts and
+  Diagnostics numbers; the agent tunes thresholds from them.
+
+## Phase 1: Make it feel like a game
+
+- [~] **Growing avatar, model ("your fighter").** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); fade: 1.5% of effective reps per day with no camera-counted reps, floor 25% of best) cv asked for it directly. Pure model in `packages/session`
+  with unit tests. Each muscle group grows from its own camera-counted reps:
+  `growth = min(1, ln(1 + reps/1200) / ln(1 + 8000/1200))`, group level `1 + floor(growth × 20)`.
+  Squats → legs (quads, glutes, calves); push-ups and knee push-ups → arms and chest; sit-ups, and plank later
+  (counted at 3× its reps) → core. Overrides and corrections add nothing. **Muscles fade slowly** when you stop
+  (cv: "LOSE levels"): decay per missed day, tuned so a week off costs a little and a month off costs a lot,
+  never to zero. (S)
+- [~] **Growing avatar, UI.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Double-bicep-flex stick figure: acid-green bones, cyan (hype) muscle glow whose size
+  and opacity scale with growth, bone stroke thickening slightly. On the Lobby, plus a growth (or fade) moment
+  on Ready in the same brief style as level-up, full and reduced motion. Reference: "05 · Your fighter grows"
+  at the bottom of the look playground, https://claude.ai/artifact/CFp761nssJUS3EN4iqQ77r (M)
+- [~] **XP, levels and losing them.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) XP from measured focus and camera-counted reps; a missed daily quota
+  costs XP and can drop a level. Copy is fun, not cruel ("Your fighter got a little soft. Win it back."). (M)
+- [~] **Daily quota, auto-counted (Duolingo-style).** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); evening nudge done: opt-in, one a day after a chosen hour, copy in `packages/session/src/nudge.ts`) Confirmed by cv. Set reps per day once; the camera counts
+  toward it across every session. Lobby shows the quota ring and streak flame; a missed quota breaks the streak
+  and fades the fighter (pure logic in `packages/session` first, then UI). Cheeky Windows nudges in the evening
+  if the quota isn't done, opt-in, never more than one a day. Streak freeze earned by overshooting. (M)
+- [~] **Flex check: BeReal-style body progress photos.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Opt-in only (Settings v4, off by default). Once a day at a
+  surprise time (11:00–20:00, seeded per install) a two-minute window opens with one Windows notification; late
+  shots are allowed and marked late; one a day. Photos are AES-256-GCM encrypted with a random key that Electron
+  `safeStorage` (DPAPI) protects, stored as `.lufx` ciphertext in `flex-check/` only, and shown as a timeline with
+  the fighter level of that day. Delete one or all; Delete all data removes them too. Never interrupts focus or a
+  set. e2e proves nothing is written while off, files hold no image bytes, and the camera stops when the view
+  closes. `needs-cv`: try it on Windows (DPAPI) with the real camera. (M)
+- [~] **Apply the chosen look (Neon).** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) New tokens from the final look in `docs/TASTE.md`: acid-green accent,
+  cyan hype accent, green-tinted ink, Chakra Petch display (bundle the font, OFL, add to notices), 6px corners,
+  3° slot slant, glow and grain. Move screen: glowing skeleton over the live camera with a giant pulsing count.
+  Check contrast with axe. (M)
+- [~] **Street layer for marketing.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); share cards, stream alerts and the new landing page in `site/` done) Landing page, share cards and stream alerts in the Street style
+  (Sedgwick Ave Display bundled, spray texture). Never on core app screens. Sedgwick's numerals read badly, so
+  numbers stay in Chakra Petch and the Street font is for words only. (M)
+- [~] **Idle budget.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Measure idle CPU and RAM of the app in the tray; add a check that fails if idle CPU or
+  memory grows past the budget in `docs/TASTE.md`. (S)
+
+## Phase 2: Integrations first (Streamlabs/OBS, Discord)
+
+- [~] **Stream widget.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Local browser source on `127.0.0.1` for Streamlabs Desktop and OBS: ready-check bar,
+  live count, XP, fighter, hype alerts in magenta. Opt-in, off by default. (M)
+- [~] **Discord Rich Presence.** Opt-in; phase, count, level and streak via the local Discord pipe (no network from LevelUp itself). Built, off by default. `needs-cv`: create a Discord application and paste its client ID into `DISCORD_CLIENT_ID` in `src/main/discord.ts`. (M) [PR 1](https://github.com/cvree/ReadyUp/pull/1)
+- [~] **Discord bot spike.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1), [docs/spikes/discord-bot.md](spikes/discord-bot.md); waiting on cv's decisions) A bot needs to be online, so it needs a small hosted service. Design doc: hosting,
+  what data leaves the PC (counts, levels, streaks only), slash commands (`/levelup stats`, `/levelup
+  leaderboard`, `/levelup challenge @friend`), daily quota pings, opt-in account linking. Decide with cv. (S)
+- [ ] **Discord bot.** Built from the spike, in slices. (L, split after the spike)
+- [~] **Share cards.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) 1200×630 Street-style cards for level-ups, streak milestones, smashed quotas and ready checks,
+  drawn locally on a canvas (text and fighter only, never camera). Copy image to paste into Discord, or save PNG.
+  From Ready (S) and the Lobby fighter card. (M)
+- [ ] **Compete with friends.** Weekly leagues and head-to-head rep battles, through the bot. (L, split)
+- [ ] `needs-cv` Create the Discord application and share its client ID.
+
+## Phase 3: FPS lock (skip your set, lose your frames)
+
+- [~] **FPS lock spike.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1), [docs/spikes/fps-lock.md](spikes/fps-lock.md); waiting on cv's decisions) Design doc. If you skip your set, cap the chosen game to 15–30 FPS; finish it and the
+  original cap comes back. Routes in order: NVIDIA driver profile frame limiter (NVAPI DRS), AMD Radeon Chill /
+  frame target, then RTSS profiles if installed. Driver and limiter settings only, never game memory, so
+  anti-cheat isn't touched. Read and save the original value first; restore on completion, on app exit and at
+  startup after a crash. Opt-in per game with a clear warning. (S)
+- [ ] **One game per ready check.** cv (2026-12-16): "after you play a game you should have to unlock the next
+  game." When the launched game closes, the ready check resets: the next launch needs a new Focus + Move.
+  LevelUp notices the game exiting (process watch, no admin) and shows "Game over. Earn the next one." Skipping
+  the set still lets you play, with the FPS cap once it exists. (M)
+- [~] **FPS lock, no-admin route, slice 1: settings-file editors.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1))
+  cv chose no admin and no RivaTuner (2026-12-16; RivaTuner's license forbids bundling and it needs admin).
+  `packages/session/src/fps-config.ts` reads and rewrites each game's own frame-rate limit, keeping every other
+  line: Overwatch 2, VALORANT, Marvel Rivals (cv's games), plus Fortnite, Minecraft, CS2. (S)
+- [ ] **FPS lock, slice 2: apply at launch.** If the set was skipped, write the cap (with the original in the
+  journal) just before LevelUp launches the game; restore when the game closes, on app start after a crash, and
+  from a "Restore my settings" button. Per-game opt-in with a plain warning. (M)
+- [ ] `needs-cv` Check each game honours the file: VALORANT settings may sync from Riot's cloud, Overwatch may
+  rewrite the file on exit. Drop any game that ignores it.
+- [ ] `needs-cv` Test on cv's GPU with each game.
+
+## Phase 4: Twitch
+
+- [~] **Twitch sign-in.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Device-code OAuth against id.twitch.tv only, read-only scopes (redemptions, chat), token encrypted via `safeStorage`, never sent to the renderer; sign out revokes and deletes. Waits on the `needs-cv` Twitch app client ID (`TWITCH_CLIENT_ID` in `src/main/twitch.ts`). (M)
+- [~] **Viewer challenges, slice 1: rules.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Pure queue logic in `packages/session/src/challenges.ts`:
+  `!pushups N` parsing, per-viewer and global cooldowns, per-challenge and per-stream rep caps (trimmed, not
+  refused), queue size, allowed exercises, pause-all, friendly chat replies. Off by default. (S)
+- [~] **Viewer challenges, slice 2: EventSub.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) WebSocket to Twitch EventSub
+  (chat messages, channel-point redemptions) using the sign-in token, feeding slice 1. Connects only while signed in
+  AND switched on; read-only, never posts. Settings for pause, allowed exercises, caps, skip and "new stream". (M)
+- [ ] **Viewer challenges, slice 3: on screen.** Queue in the Lobby ("cvfan challenged you: 20 push-ups"),
+  the head becomes the next Move set, and the stream widget shows the queue and who's up. (M)
+- [ ] `needs-cv` Register the Twitch application and test on a real stream.
+
+## Phase 5: Every camera, plus a phone view
+
+- [ ] **Frame-source layer.** One interface for webcam, phone stream, MJPEG URL and test video. (M)
+- [ ] **Device placement guides.** Desktop webcam vs laptop on the floor vs phone, per exercise. (M)
+- [ ] **Phone pairing spike.** Local HTTPS + WebRTC with a self-made certificate pinned through the QR code,
+  vs alternatives. (S)
+- [ ] **Phone as a camera** and **phone view (remote).** (L, split after the spike)
+- [ ] `needs-cv` Test on cv's phone.
+
+## Phase 6: Arduino
+
+- [ ] **ESP32-CAM firmware** in `hardware/esp32-cam/`, streaming MJPEG on Wi-Fi. (M)
+- [ ] **ESP32-CAM source** through the frame-source layer. (M)
+- [ ] **Ready-check LED strip and button** over USB serial, sketch in `hardware/ready-light/`. (M)
+- [ ] `needs-cv` Flash and test on real hardware.
+
+## Phase 7: Ship it properly
+
+- [ ] `needs-cv` Code signing certificate.
+- [ ] Opt-in auto-update.
+- [ ] macOS build.
+- [ ] New exercises: plank (timed), jumping jacks, burpees (each separate, Beta first).
+- [ ] More game presets.

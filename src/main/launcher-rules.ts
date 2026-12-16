@@ -2,7 +2,7 @@
 
 export const ALLOWED_FILE_EXTENSIONS = ['.lnk', '.url', '.exe'] as const
 
-/** Launcher link schemes Ready Up will open. Anything else is refused. */
+/** Launcher link schemes LevelUp will open. Anything else is refused. */
 export const ALLOWED_SCHEMES: Record<string, string> = {
   'steam:': 'Steam',
   'battlenet:': 'Battle.net',
@@ -24,7 +24,7 @@ export function checkUrlTarget(target: string): ShortcutCheck {
   }
   const label = ALLOWED_SCHEMES[url.protocol.toLowerCase()]
   if (!label) {
-    return { ok: false, error: `Ready Up only opens links for known game launchers (${Object.values(ALLOWED_SCHEMES).join(', ')}). For anything else, choose its shortcut instead.` }
+    return { ok: false, error: `LevelUp only opens links for known game launchers (${Object.values(ALLOWED_SCHEMES).join(', ')}). For anything else, choose its shortcut instead.` }
   }
   return { ok: true, kind: 'url', label }
 }

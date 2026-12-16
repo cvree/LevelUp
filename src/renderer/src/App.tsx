@@ -4,6 +4,7 @@ import * as C from './state/controller'
 import { useStore } from './state/store'
 import { CameraSetup, Move } from './screens/Camera'
 import { Diagnostics } from './screens/Diagnostics'
+import { Flex } from './screens/Flex'
 import { Focus, Review } from './screens/Focus'
 import { History } from './screens/History'
 import { Lobby } from './screens/Lobby'
@@ -41,7 +42,7 @@ export function App(): React.JSX.Element {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      {screen === 'boot' && <div className="boot" aria-busy="true"><span className="wordmark static">READY<span>UP</span></span></div>}
+      {screen === 'boot' && <div className="boot" aria-busy="true"><span className="wordmark static">LEVEL<span>UP</span></span></div>}
       {screen === 'onboarding' && <Onboarding />}
       {screen === 'lobby' && <Lobby />}
       {screen === 'focus' && <Focus />}
@@ -52,6 +53,7 @@ export function App(): React.JSX.Element {
       {screen === 'history' && <History />}
       {screen === 'settings' && <Settings />}
       {screen === 'diagnostics' && <Diagnostics />}
+      {screen === 'flex' && <Flex />}
       <Announcer />
     </>
   )

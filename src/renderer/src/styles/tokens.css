@@ -1,24 +1,32 @@
-/* "The Ready Check" design tokens (approved). Dark only for v1. */
+/* LevelUp design tokens: "Neon" (cv's final look, 16 Dec 2026, docs/TASTE.md).
+   Look code: LU1 hue113 hype180 punch98 glow71 motion47 space110 round6 slant3 Tech Tinted Hype Grain.
+   Variable names are kept from the original Ready Check direction so every screen picks the new look up:
+   --gold is the brand accent (acid green), --moon / --ember / --gold are the Focus / Move / Play tints. */
 :root {
-  --ink: #0c0f15;
-  --ink-2: #121722;
-  --slate: #1a2130;
-  --line: #2a3345;
-  --mist: #97a1b3;
-  --paper: #eeeae2;
-  --moon: #a9b8f5;
-  --ember: #f39a6b;
-  --gold: #efcb72;
-  --gold-ink: #1d1607;
-  --ok: #8fd3a8;
-  --warn: #f0b566;
-  --bad: #f08a7e;
+  --ink: hsl(113 40% 6%);
+  --ink-2: hsl(113 32% 9%);
+  --slate: hsl(113 24% 14%);
+  --line: hsl(113 16% 23%);
+  --mist: hsl(100 10% 68%);
+  --paper: hsl(90 30% 94%);
+  --moon: hsl(160 70% 70%);
+  --ember: hsl(28 100% 64%);
+  --gold: hsl(113 98% 68%);
+  --gold-ink: hsl(113 70% 7%);
+  --ok: hsl(113 70% 70%);
+  --warn: hsl(40 100% 66%);
+  --bad: hsl(5 90% 70%);
+  /* Hype accent: only for hype moments (growth, level-ups, combos, alerts). */
+  --hype: hsl(180 100% 68%);
 
-  --display: 'Anybody Variable', 'Arial Narrow', sans-serif;
+  --glow: 0 0 18px color-mix(in srgb, var(--gold) 45%, transparent);
+  --glow-strong: 0 0 28px color-mix(in srgb, var(--gold) 60%, transparent), 0 0 4px color-mix(in srgb, var(--gold) 80%, transparent);
+
+  --display: 'Chakra Petch', 'Bahnschrift', 'Arial Narrow', sans-serif;
   --body: 'Instrument Sans Variable', 'Segoe UI', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
 
-  --radius: 8px;
+  --radius: 6px;
   --focus: 0 0 0 3px var(--ink), 0 0 0 6px var(--gold);
   color-scheme: dark;
 }

@@ -25,6 +25,8 @@ test('first run → focus → task → move → ready → launch → history, us
     // Lobby: the cursor waits in the task field; Enter starts focus.
     await expect(win.getByRole('heading', { name: 'Next up: focus.' })).toBeVisible()
     await expect(win.locator('#task')).toBeFocused()
+    await expect(win.getByRole('img', { name: /^Your fighter, level 1/ })).toBeVisible()
+    await expect(win.getByTestId('quota-count')).toHaveText('0/30')
     await win.keyboard.type('Chapter 4 problems')
     await win.keyboard.press('Enter')
 
@@ -50,6 +52,9 @@ test('first run → focus → task → move → ready → launch → history, us
     await expect(win.locator('.readyword')).toBeVisible({ timeout: 40_000 })
     await expect(win.locator('.summary')).toContainText('you marked it done')
     await expect(win.locator('.summary')).toContainText('camera-counted')
+    // The fighter grows from those camera-counted push-ups.
+    await expect(win.getByTestId('growth-line')).toHaveText('Arms + Chest getting stronger')
+    await expect(win.getByTestId('xp-gain')).toContainText('XP')
 
     // Ready: Enter launches the chosen game (recorded, not opened, in tests).
     await win.keyboard.press('Enter')

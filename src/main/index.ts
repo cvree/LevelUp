@@ -1,19 +1,26 @@
-import { BrowserWindow, Menu, Notification, app, dialog, ipcMain, powerMonitor, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
-import { mkdirSync } from 'node:fs'
+import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, ClipboardItem, safeStorage, powerMonitor, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { IPC } from '../shared/channels'
 import { z } from 'zod'
-import { MatchSchema, SessionRecordSchema } from '@readyup/session'
+import { MatchSchema, SessionRecordSchema, flexIsLate, flexStatus, progressState, quotaNudge } from '@readyup/session'
 import {
-  ExportPayloadSchema, GameSchema, LogEventSchema, SettingsPatchSchema,
-  type ExportResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
+  ExportPayloadSchema, GameSchema, LogEventSchema, SettingsPatchSchema, WidgetStateSchema,
+  type ChallengeView, type ExportResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
 } from '../shared/ipc'
 import { launchGame, pickShortcut, testLaunches, validateGame } from './launcher'
 import { EventLog, buildExport } from './log'
 import { handleAppProtocol, registerAppScheme } from './protocol'
 import { APP_ORIGIN, DEV_CSP, isLocalUrl, isTrustedOrigin } from './security'
 import { ActiveSessionStore, HistoryStore, SettingsStore, writeFileAtomic } from './storage'
+import { resolveUserData, type MigrationResult } from './migrate'
+import { WidgetServer } from './widget'
+import { DISCORD_CLIENT_ID, DiscordPresence, activityFor } from './discord'
 import { getSystemInfo } from './system'
+import { cardFileName, decodeCardPng } from './share'
+import { FlexStore, decodeFlexJpeg, type KeyProtector } from './flex'
+import { TWITCH_ACTIVATE_URL, TWITCH_CLIENT_ID, TWITCH_HOST, TwitchAuth } from './twitch'
+import { TwitchEvents } from './twitch-events'
 import { MIN_SIZE, placeWindow, readWindowState, type WindowState } from './window-state'
 
 const processStart = Date.now() - process.uptime() * 1000
@@ -22,6 +29,13 @@ const devServer = !app.isPackaged && process.env.ELECTRON_RENDERER_URL ? process
 
 // Test isolation: end-to-end tests get their own profile folder.
 if (E2E && process.env.READYUP_USER_DATA) app.setPath('userData', process.env.READYUP_USER_DATA)
+// Renamed from "Ready Up": the first LevelUp run copies %APPDATA%\Ready Up into %APPDATA%\LevelUp
+// (copy, verify, mark; the old folder is never touched). Tests point the appData root at a temp folder.
+let migration: MigrationResult | null = null
+if (!(E2E && process.env.READYUP_USER_DATA)) {
+  migration = resolveUserData(E2E && process.env.READYUP_APP_DATA ? process.env.READYUP_APP_DATA : app.getPath('appData'))
+  app.setPath('userData', migration.dir)
+}
 
 if (E2E) {
   // Chromium's synthetic camera, so tests run without hardware. Never enabled in normal use.
@@ -39,7 +53,7 @@ const denyCameraForTest = E2E && process.env.READYUP_E2E_DENY_CAMERA === '1'
 // MediaPipe needs WebGL to read camera frames, even when inference runs on the CPU. On machines
 // whose GPU is blocklisted or broken, Chromium no longer falls back to its software renderer
 // (SwiftShader) unless this flag is set. The flag is named "unsafe" because it widens attack
-// surface for untrusted web content; Ready Up loads only its own bundled code under a strict CSP
+// surface for untrusted web content; LevelUp loads only its own bundled code under a strict CSP
 // with no remote content, so the trade-off favours a working tracker.
 app.commandLine.appendSwitch('enable-unsafe-swiftshader')
 
@@ -50,7 +64,8 @@ if (process.platform === 'win32') app.setAppUserModelId('app.readyup.desktop')
 
 const runtime: RuntimeConfig = {
   timeScale: E2E ? Math.max(1, Number(process.env.READYUP_E2E_TIME_SCALE ?? '1')) : 1,
-  e2e: E2E
+  e2e: E2E,
+  flexOpenNow: E2E && process.env.READYUP_E2E_FLEX_OPEN === '1'
 }
 
 const log = new EventLog()
@@ -58,7 +73,111 @@ const blockedRequests: Array<{ url: string; at: string }> = []
 let store: SettingsStore
 let history: HistoryStore
 let active: ActiveSessionStore
+let flex: FlexStore
+let twitch: TwitchAuth
+let challenges: TwitchEvents
+let lastVerdict: ChallengeView['verdict'] = null
+const challengeView = (): ChallengeView => ({ status: challenges.getStatus(), state: challenges.getState(), verdict: lastVerdict })
+/** Connects EventSub only while signed in to Twitch AND challenges are switched on. */
+function syncChallenges(): void {
+  challenges?.sync(store.get().challenges, twitch.getStatus().state === 'signed_in')
+}
+
+/**
+ * The flex check key is protected by the OS (DPAPI on Windows). Linux's plain-text fallback isn't real protection,
+ * so it counts as unavailable. Tests use a throwaway protector, only in E2E mode.
+ */
+const flexProtector: KeyProtector = E2E && process.env.READYUP_E2E_FLEX_TEST_KEY
+  ? { available: () => true, protect: (k) => Buffer.from(k.map((x) => x ^ 0xa5)), unprotect: (b) => Buffer.from(b.map((x) => x ^ 0xa5)) }
+  : {
+      available: () => safeStorage.isEncryptionAvailable() && !(process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text'),
+      protect: (k) => safeStorage.encryptString(k.toString('base64')),
+      unprotect: (b) => Buffer.from(safeStorage.decryptString(b), 'base64')
+    }
+
+function currentFlexStatus(now: number, salt: number, taken: number[]): ReturnType<typeof flexStatus> {
+  const st = flexStatus(now, salt, taken)
+  return runtime.flexOpenNow && st.phase !== 'done' ? { ...st, phase: 'open', remainingMs: 90_000 } : st
+}
+
+/**
+ * One cheap timer, once a minute, only while flex check or the evening nudge is on (nothing runs otherwise, to
+ * keep idle cost at zero). Flex: when today's window opens, one notification. Nudge: one per day after the chosen
+ * hour if the daily quota isn't done.
+ */
+let minuteTimer: NodeJS.Timeout | null = null
+let flexNotifiedDay = ''
+function syncMinuteTimer(): void {
+  const s = store.get()
+  const on = s.flexCheck.enabled || s.quotaNudge.enabled
+  const tick = (): void => { checkFlexWindow(); checkQuotaNudge() }
+  if (!on && minuteTimer) { clearInterval(minuteTimer); minuteTimer = null }
+  if (on && !minuteTimer) { minuteTimer = setInterval(tick, 60_000); tick() }
+}
+
+function focusMain(): void {
+  if (!mainWindow) return
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+}
+
+function checkQuotaNudge(): void {
+  const { enabled, hour } = store.get().quotaNudge
+  if (!enabled) return
+  const now = new Date()
+  const forced = E2E && process.env.READYUP_E2E_NUDGE_NOW === '1'
+  if (!forced && now.getHours() < hour) return
+  const day = now.toDateString()
+  const statePath = join(app.getPath('userData'), 'nudge-state.json')
+  try {
+    if (existsSync(statePath) && JSON.parse(readFileSync(statePath, 'utf8')).day === day) return
+  } catch { /* unreadable state: treat as not nudged */ }
+  const nudge = quotaNudge(progressState(history.list(), now.getTime(), store.get().dailyQuota))
+  if (!nudge) return
+  writeFileAtomic(statePath, JSON.stringify({ day }))
+  log.add({ type: 'nudge.sent', data: { title: nudge.title } })
+  if (Notification.isSupported()) {
+    const n = new Notification({ title: nudge.title, body: nudge.body })
+    n.on('click', focusMain)
+    n.show()
+  }
+}
+function checkFlexWindow(): void {
+  const { enabled, salt } = store.get().flexCheck
+  if (!enabled) return
+  const now = Date.now()
+  const st = currentFlexStatus(now, salt, flex.list().map((e) => e.takenAt))
+  const day = new Date(now).toDateString()
+  if (st.phase !== 'open' || flexNotifiedDay === day) return
+  flexNotifiedDay = day
+  log.add({ type: 'flex.window_open', data: {} })
+  mainWindow?.webContents.send(IPC.flexPrompt)
+  if (Notification.isSupported()) {
+    const n = new Notification({ title: 'Flex check', body: 'Two minutes. No posing, no filters. Show the fighter who did the reps.' })
+    n.on('click', () => {
+      focusMain()
+      mainWindow?.webContents.send(IPC.flexPrompt)
+    })
+    n.show()
+  }
+}
 let mainWindow: BrowserWindow | null = null
+const widget = new WidgetServer(join(__dirname, '../renderer'), (type, data) => log.add({ type, data }))
+const discord = new DiscordPresence(
+  (E2E && process.env.READYUP_DISCORD_CLIENT_ID) || DISCORD_CLIENT_ID,
+  E2E && process.env.READYUP_E2E_DISCORD_PIPE ? () => [process.env.READYUP_E2E_DISCORD_PIPE!] : undefined,
+  (type, data) => log.add({ type, data })
+)
+
+/** Starts or stops the stream widget to match settings. Tests can force a free port with READYUP_E2E_WIDGET_PORT. */
+async function syncWidget(): Promise<void> {
+  discord.setEnabled(store.get().discordPresence)
+  const w = store.get().streamWidget
+  if (!w.enabled) return widget.stop()
+  const port = E2E && process.env.READYUP_E2E_WIDGET_PORT ? Number(process.env.READYUP_E2E_WIDGET_PORT) : w.port
+  await widget.start(port)
+}
 const startup: StartupMetrics = { windowReadyMs: null }
 let systemInfo: Promise<SystemInfo> | null = null
 
@@ -138,7 +257,99 @@ function registerIpc(): void {
   handle(IPC.systemInfo, () => (systemInfo ??= getSystemInfo()))
   handle(IPC.startupMetrics, () => startup)
   handle(IPC.getSettings, () => store.get())
-  handle(IPC.updateSettings, (_e, patch) => store.update(SettingsPatchSchema.parse(patch)))
+  handle(IPC.updateSettings, async (_e, patch) => {
+    const next = store.update(SettingsPatchSchema.parse(patch))
+    await syncWidget()
+    syncMinuteTimer()
+    syncChallenges()
+    return next
+  })
+  handle(IPC.widgetStatus, () => widget.status())
+  handle(IPC.copyText, (_e, text) => {
+    clipboard.writeText(z.string().max(500).parse(text))
+    return true
+  })
+  handle(IPC.discordStatus, () => discord.getStatus())
+  // ---- Twitch (opt-in by signing in; talks only to id.twitch.tv) ----
+  handle(IPC.twitchStatus, () => twitch.getStatus())
+  handle(IPC.twitchSignIn, () => twitch.signIn())
+  handle(IPC.twitchCancel, () => { twitch.cancel(); return twitch.getStatus() })
+  handle(IPC.twitchSignOut, () => twitch.signOut())
+  handle(IPC.challengeState, () => challengeView())
+  handle(IPC.challengeSkip, () => { challenges.skipHead(); return challengeView() })
+  handle(IPC.challengeReset, () => { lastVerdict = null; challenges.reset(); return challengeView() })
+  handle(IPC.twitchOpenActivate, async () => {
+    if (E2E) return true
+    await shell.openExternal(TWITCH_ACTIVATE_URL)
+    return true
+  })
+
+  // ---- flex check (opt-in, encrypted, local only) ----
+  const flexView = (e: { id: string; takenAt: number; late: boolean }) => ({ id: e.id, takenAt: e.takenAt, late: e.late })
+  handle(IPC.flexList, () => ({ available: flex.available(), entries: flex.list().map(flexView) }))
+  handle(IPC.flexRead, (_e, id) => {
+    const jpeg = flex.read(z.string().max(32).parse(id))
+    return jpeg ? `data:image/jpeg;base64,${jpeg.toString('base64')}` : null
+  })
+  handle(IPC.flexSave, (_e, raw) => {
+    const { enabled, salt } = store.get().flexCheck
+    if (!enabled) return { ok: false, reason: 'off' }
+    if (!flex.available()) return { ok: false, reason: 'unavailable' }
+    const jpeg = decodeFlexJpeg(raw)
+    if (!jpeg) return { ok: false, reason: 'invalid' }
+    const now = Date.now()
+    const st = currentFlexStatus(now, salt, flex.list().map((x) => x.takenAt))
+    if (st.phase === 'done') return { ok: false, reason: 'done_today' }
+    if (st.phase === 'waiting') return { ok: false, reason: 'not_yet' }
+    try {
+      const entry = flex.save(jpeg, now, !runtime.flexOpenNow && flexIsLate(now, salt))
+      log.add({ type: 'flex.saved', data: { late: entry.late } })
+      return { ok: true, entry: flexView(entry) }
+    } catch {
+      return { ok: false, reason: 'error' }
+    }
+  })
+  handle(IPC.flexDelete, (_e, id) => flex.remove(z.string().max(32).parse(id)))
+  handle(IPC.flexDeleteAll, () => {
+    flex.removeAll()
+    void twitch.signOut()
+    rmSync(join(app.getPath('userData'), 'nudge-state.json'), { force: true })
+    log.add({ type: 'flex.deleted_all', data: {} })
+    return true
+  })
+  handle(IPC.shareCardCopy, async (_e, raw) => {
+    const png = decodeCardPng(raw)
+    if (!png) return false
+    await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(png)], { type: 'image/png' }) })])
+    log.add({ type: 'share.copied', data: { bytes: png.length } })
+    return true
+  })
+  handle(IPC.shareCardSave, async (_e, raw, kind): Promise<ExportResult> => {
+    const png = decodeCardPng(raw)
+    if (!png) return { ok: false, reason: 'error', message: 'That card could not be saved.' }
+    const name = cardFileName(kind, new Date())
+    let target: string
+    if (E2E && process.env.READYUP_E2E_EXPORT_DIR) {
+      mkdirSync(process.env.READYUP_E2E_EXPORT_DIR, { recursive: true })
+      target = join(process.env.READYUP_E2E_EXPORT_DIR, name)
+    } else {
+      const res = await dialog.showSaveDialog(mainWindow ?? new BrowserWindow({ show: false }), {
+        title: 'Save share card', defaultPath: join(app.getPath('pictures'), name), filters: [{ name: 'PNG image', extensions: ['png'] }]
+      })
+      if (res.canceled || !res.filePath) return { ok: false, reason: 'cancelled' }
+      target = res.filePath
+    }
+    writeFileAtomic(target, png)
+    log.add({ type: 'share.saved', data: { bytes: png.length } })
+    return { ok: true, path: target, bytes: png.length }
+  })
+  ipcMain.on(IPC.widgetState, (e, raw) => {
+    if (!trustedSender(e)) return
+    const parsed = WidgetStateSchema.safeParse(raw)
+    if (!parsed.success) return
+    if (widget.status().running) widget.push(parsed.data)
+    if (store.get().discordPresence) discord.update(activityFor(parsed.data, Date.now()))
+  })
 
   ipcMain.on(IPC.log, (e, raw) => {
     if (!trustedSender(e)) return
@@ -208,6 +419,7 @@ function registerIpc(): void {
     if (confirm !== 'DELETE') throw new Error('Deletion needs confirmation')
     history.clear()
     active.clear()
+    flex.removeAll()
     log.add({ type: 'data.deleted', data: {} })
     return store.reset()
   })
@@ -263,7 +475,7 @@ function createWindow(): void {
     minHeight: Math.min(MIN_SIZE.height, place.height),
     show: false,
     backgroundColor: '#0C0F15',
-    title: 'Ready Up',
+    title: 'LevelUp',
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.cjs'),
@@ -311,9 +523,35 @@ app.whenReady().then(() => {
   handleAppProtocol(join(__dirname, '../renderer'))
   hardenSession()
   const warn = (message: string): void => log.add({ type: 'storage.warning', data: { message } })
+  if (migration?.kind === 'migrated') log.add({ type: 'storage.migrated', data: { files: migration.files } })
+  if (migration?.kind === 'failed') warn(`Couldn't move your data to the LevelUp folder, so it stays where it was: ${migration.error}`)
   store = new SettingsStore(app.getPath('userData'), warn)
   history = new HistoryStore(app.getPath('userData'), warn)
   active = new ActiveSessionStore(app.getPath('userData'), warn)
+  flex = new FlexStore(app.getPath('userData'), flexProtector)
+  twitch = new TwitchAuth(
+    (E2E && process.env.READYUP_E2E_TWITCH_CLIENT_ID) || TWITCH_CLIENT_ID,
+    app.getPath('userData'),
+    flexProtector,
+    (E2E && process.env.READYUP_E2E_TWITCH_BASE) || TWITCH_HOST,
+    fetch,
+    (type, data) => {
+      log.add({ type, data })
+      if (type === 'twitch.signed_in' || type === 'twitch.signed_out') syncChallenges()
+    }
+  )
+  challenges = new TwitchEvents({
+    clientId: (E2E && process.env.READYUP_E2E_TWITCH_CLIENT_ID) || TWITCH_CLIENT_ID,
+    token: () => twitch.accessToken(),
+    userId: () => twitch.userId(),
+    eventsubUrl: (E2E && process.env.READYUP_E2E_EVENTSUB_URL) || undefined,
+    helixUrl: (E2E && process.env.READYUP_E2E_HELIX_URL) || undefined,
+    onChange: (_state, verdict) => {
+      if (verdict) lastVerdict = verdict
+      mainWindow?.webContents.send(IPC.challengeEvent, challengeView())
+    },
+    onEvent: (type, data) => log.add({ type, data })
+  })
   // Sleep pauses the focus timer: the renderer applies it and records the pause.
   const sendPower = (ev: PowerEvent) => (): void => {
     log.add({ type: `power.${ev}`, data: {} })
@@ -322,6 +560,9 @@ app.whenReady().then(() => {
   powerMonitor.on('suspend', sendPower('suspend'))
   powerMonitor.on('resume', sendPower('resume'))
   registerIpc()
+  void syncWidget()
+  syncMinuteTimer()
+  syncChallenges()
   log.add({ type: 'app.start', data: { version: app.getVersion(), packaged: app.isPackaged } })
   createWindow()
 })
@@ -330,6 +571,10 @@ app.on('window-all-closed', () => app.quit())
 
 // A clean quit pauses a running focus timer, so time while the app was closed is never counted.
 app.on('before-quit', () => {
+  void widget.stop()
+  discord.disconnect()
+  challenges?.stop()
+  twitch?.dispose()
   try {
     active?.pauseForQuit(Date.now())
   } catch (e) {

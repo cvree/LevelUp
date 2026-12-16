@@ -1,0 +1,91 @@
+# Taste
+
+How LevelUp should look, sound, move and read. The improvement agent reads this before every change.
+Seeded from the approved "Ready Check" visual direction (`docs/design/visual-direction.html`). The owner's own
+examples and every lasting review comment get added below; **their words win over anything seeded here.**
+
+## The feel
+
+- **A game lobby, not a productivity app.** It should feel like the moment before a match: focused, a little
+  electric, confident. Never like a to-do list or a wellness app.
+- **Stakes, with a grin.** You can lose levels, your fighter can go soft, and skipping your set costs you
+  frames. The copy stays fun and cheeky, never cruel or shaming (cv, 16 Dec 2026).
+- **Integrations first, app second.** Most of the time LevelUp lives in Streamlabs/OBS and Discord; the
+  desktop app is the hub, not a place you have to hang out.
+- **Featherweight.** Idle it should be invisible: under 1% CPU, the renderer under ~200 MB, and the pose model
+  not loaded until a ready check starts (`e2e/idle-budget.spec.ts` enforces 5% CPU and 220 MB as hard limits;
+  measured 16 Dec 2026: 0.4% CPU, 138 MB).
+- **Quiet until it matters.** Calm during focus, energy during move, one brief, satisfying moment at the end.
+- **Fun is in the details:** the count tick, the pulse on a clean rep, READY widening, light crossing the Launch
+  button once. Juice should be short (under ~1 s), skippable, and never block input.
+
+## Visual rules
+
+**Final look (cv, 16 Dec 2026): "a classy mix of the street and neon arcade… mostly the neon. But for things
+like advertisements and fun, an edgy street vibe is great."** This replaces the original Ready Check palette.
+
+**App UI = Neon.** Look code `LU1 hue113 hype180 punch98 glow71 motion47 space110 round6 slant3 Tech Tinted Hype Grain`.
+- Accent: acid green `hsl(113 98% 68%)`. Hype accent: cyan `hsl(180 100% 68%)`, **only** for hype moments
+  (combo, XP gain, level-up, alerts).
+- Base: dark green-tinted ink: `hsl(113 40% 6%)`, `hsl(113 32% 9%)`, `hsl(113 24% 14%)`.
+- Type: Chakra Petch 700 uppercase for display, Instrument Sans for body, IBM Plex Mono for labels and numbers.
+  All bundled (OFL), never loaded from the web.
+- Strong glow; smooth, not frantic, motion; airy spacing; 6px corners; nearly level 3° slot slant; a faint
+  grain texture.
+- Signature: the ready-check bar, three slots. Text, numerals, icons, buttons and camera overlays stay level.
+- One primary action per screen, and it's the biggest thing on it. No dashboards of widgets.
+- Contrast at least WCAG AA. Focus rings follow the real rectangle.
+
+**Marketing and fun moments = Street.** Graffiti display type (Sedgwick Ave Display), spray texture, an
+aggressive slant. An accent layer only: the landing page, ads, share cards, Streamlabs/OBS alerts (like "Level
+down"), Discord embeds. **Never on core app screens.**
+
+## Motion and sound
+
+- Completion moment ≤ 1.1 s full motion, ≤ 0.4 s reduced motion, identical information in both.
+- Reduced motion follows Windows' setting and an in-app toggle. It is a designed version, not "animations off".
+- Sound off by default. When on: crisp, short, musical; never alarm-like.
+
+## Words
+
+- Short, specific, second person. "Move the camera back about a step", not "Positioning suboptimal".
+- Encourage, never scold: "Go a little lower", not "Rep failed".
+- Honest: "camera-counted", "you marked it done". Never overclaim what the app knows.
+- No exclamation-mark spam, no emoji in UI copy, no corporate filler ("Seamlessly…", "Unlock your potential").
+
+## The owner's examples
+
+_Not filled in yet. Paste here: apps, games, menus and sites they love or hate, with one line on why;
+summaries of their taste from other chats; screenshots described in words._
+
+- Love:
+  - 2026-12-16 · _(Superseded the same day by the final look under Visual rules.)_ **Earlier pick: a mix of "Ready Check" and "Neon Arcade"** (picked in the look playground,
+    https://claude.ai/artifact/CFp761nssJUS3EN4iqQ77r). Look code: `LU1 hue42 punch90 glow70 motion70 space95
+    round11 slant15 Wide Ink Hype Scanlines`.
+    - Gold (hue 42) stays the brand accent on the ink base, with Anybody Wide display type.
+    - Neon magenta (`hsl(312 100% 68%)`) is a second accent, used **only for hype moments**: combo chips, XP gains,
+      level-ups and stream overlay alerts.
+    - Glow is strong and visible, motion is punchy, slot slant about 15°, corners about 11px.
+    - A faint scanline texture goes only on camera and overlay surfaces.
+  - cv: "stick figure and real camera view is perfect." A glowing pose skeleton drawn over the live camera feed,
+    with a giant pulsing count, is the signature of the Move screen.
+  - cv wants a fighter avatar that "slowly develops more muscles based on what you do over time".
+  - 2026-12-16 · cv, in their words: "if you don't do the stuff it caps your fps to 15-30. then sets it back to
+    the original number. extremely lightweight program interaction. possible to run almost exclusively through
+    streamlabs. discord etc. also have an app. but main focus on the integrations. make it cool and fun. cool
+    graffiti. h&m. lose levels. auto quote count. compare with friends. compete and share"
+    - Graffiti: a street/graffiti direction is being explored in the look playground; look code to follow.
+    - "h&m": meaning not confirmed yet.
+  - 2026-12-16 · cv confirmed "auto quote count" = an auto-counted daily quota, **Duolingo-style** for the user:
+    streaks, a daily goal the camera counts by itself, cheeky nudges, streak saves. And: "track body photos if
+    permission turned on. think BeReal style." BeReal sends everyone one prompt at a random time each day and
+    gives two minutes to snap front and back cameras at once, unfiltered
+    ([Wikipedia](https://en.wikipedia.org/wiki/BeReal)). For LevelUp: a random daily "flex check" prompt, a
+    short window, an honest unposed progress photo. Off by default, local unless the user shares it.
+- Hate:
+
+## Taste log
+
+Lasting preferences from PR reviews, newest first. Format: `YYYY-MM-DD · rule · (PR link)`.
+
+_Empty so far._

@@ -4,7 +4,7 @@ import type { Game } from '@shared/ipc'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 
-/** Add, test and choose game shortcuts. Ready Up never scans for or guesses install locations. */
+/** Add, test and choose game shortcuts. LevelUp never scans for or guesses install locations. */
 export function GamesEditor(): React.JSX.Element {
   const settings = useStore((s) => s.settings)
   const [draft, setDraft] = useState<{ name: string; kind: Game['kind']; target: string } | null>(null)

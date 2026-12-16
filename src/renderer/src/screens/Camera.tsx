@@ -239,7 +239,7 @@ function CameraStateCard({ onOverride }: { onOverride?: (() => void) | undefined
     case 'permission_denied':
       return (
         <div className="camcard" role="alert" data-state="permission-denied">
-          <h3>Ready Up needs your camera to count reps</h3>
+          <h3>LevelUp needs your camera to count reps</h3>
           <p>{camera.message}</p>
           <div className="row">
             <button className="btn primary" onClick={() => void window.readyup.openCameraSettings()}>Open camera settings</button>
@@ -357,7 +357,7 @@ export function CameraSetup(): React.JSX.Element {
 export function PhoneHelp({ open, onClose }: { open: boolean; onClose: () => void }): React.JSX.Element {
   return (
     <Sheet open={open} title="Use your phone as a camera" onClose={onClose} actions={<button className="btn primary" onClick={onClose}>Got it</button>}>
-      <p>Ready Up can use any camera Windows lists as a webcam. When your phone shows up in the camera list, choose it.</p>
+      <p>LevelUp can use any camera Windows lists as a webcam. When your phone shows up in the camera list, choose it.</p>
       <ul className="plain">
         <li><strong>iPhone:</strong> install a webcam app on both the phone and the PC (for example Camo, iVCam or DroidCam). Windows has no built-in iPhone webcam option.</li>
         <li><strong>Android 14 or newer:</strong> plug it in with USB and choose "Webcam" in the USB notification. No app needed.</li>

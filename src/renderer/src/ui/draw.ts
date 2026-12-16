@@ -17,7 +17,19 @@ export function containRect(boxW: number, boxH: number, imgW: number, imgH: numb
   return { x: (boxW - w) / 2, y: (boxH - h) / 2, w, h }
 }
 
-const COLORS = { paper: '#eeeae2', ember: '#f39a6b', mist: '#97a1b3', ink: 'rgba(12,15,21,0.78)', floor: 'rgba(238,234,226,0.08)' }
+const COLORS = { paper: '#eeeae2', ember: '#f39a6b', mist: '#97a1b3', ink: 'rgba(12,15,21,0.78)', floor: 'rgba(238,234,226,0.08)', accent: '#7dfc5b' }
+
+/** The skeleton takes its colours from the design tokens, so it always matches the current look. */
+let tokensRead = false
+function readTokens(): void {
+  if (tokensRead || typeof document === 'undefined') return
+  tokensRead = true
+  const css = getComputedStyle(document.documentElement)
+  const v = (name: string, fallback: string): string => css.getPropertyValue(name).trim() || fallback
+  COLORS.accent = v('--gold', COLORS.accent)
+  COLORS.ember = v('--ember', COLORS.ember)
+  COLORS.paper = v('--paper', COLORS.paper)
+}
 
 /**
  * Draws the skeleton. When mirrored, positions flip but text is drawn unmirrored, so labels
@@ -44,21 +56,27 @@ export function drawPose(ctx: CanvasRenderingContext2D, v: FrameView, rect: Rect
     const l = lms[i]!
     return { x: rect.x + (mirror ? 1 - l.x : l.x) * rect.w, y: rect.y + l.y * rect.h, v: l.visibility }
   }
+  readTokens()
   const minVis = v.thresholds.minVisibility
   ctx.lineCap = 'round'
+  // Glowing skeleton: the signature of the Move screen.
   for (const [a, b] of POSE_CONNECTIONS) {
     const p = P(a)
     const q = P(b)
     const visible = p.v >= minVis && q.v >= minVis
-    ctx.strokeStyle = visible ? 'rgba(238,234,226,0.7)' : 'rgba(151,161,179,0.25)'
+    ctx.strokeStyle = visible ? COLORS.accent : 'rgba(151,161,179,0.25)'
+    ctx.shadowColor = visible ? COLORS.accent : 'transparent'
+    ctx.shadowBlur = visible ? 14 : 0
     ctx.setLineDash(visible ? [] : [3, 4])
-    ctx.lineWidth = visible ? 2 : 1
+    ctx.lineWidth = visible ? 3 : 1
     ctx.beginPath()
     ctx.moveTo(p.x, p.y)
     ctx.lineTo(q.x, q.y)
     ctx.stroke()
   }
   ctx.setLineDash([])
+  ctx.shadowColor = COLORS.ember
+  ctx.shadowBlur = 16
   const side = v.snap.side
   if (side) {
     const j = SIDE_JOINTS[side]
@@ -66,7 +84,7 @@ export function drawPose(ctx: CanvasRenderingContext2D, v: FrameView, rect: Rect
     const e = P(j.elbow)
     const w = P(j.wrist)
     ctx.strokeStyle = COLORS.ember
-    ctx.lineWidth = 3.5
+    ctx.lineWidth = 5
     ctx.beginPath()
     ctx.moveTo(s.x, s.y)
     ctx.lineTo(e.x, e.y)
@@ -78,9 +96,11 @@ export function drawPose(ctx: CanvasRenderingContext2D, v: FrameView, rect: Rect
       ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2)
       ctx.fill()
     }
+    ctx.shadowBlur = 0
     const angle = v.snap.signals.primary
     if (angle !== null) label(ctx, `${Math.round(angle)}°`, e.x + 12, e.y - 12, COLORS.ember)
   }
+  ctx.shadowBlur = 0
   for (let i = 11; i < 33; i++) {
     const p = P(i)
     if (p.v < minVis) continue

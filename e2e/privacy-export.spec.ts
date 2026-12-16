@@ -34,6 +34,8 @@ test('a live session writes no image or video files to app data', async () => {
   const files = walk(userData)
   const offenders = files.filter((f) => MEDIA_EXT.test(f) || looksLikeMedia(f))
   expect(offenders).toEqual([])
+  // Flex check is off by default, so its folder doesn't even exist.
+  expect(files.some((f) => f.includes('flex-check'))).toBe(false)
 })
 
 test('exported log has no image data and excludes landmarks unless asked', async () => {

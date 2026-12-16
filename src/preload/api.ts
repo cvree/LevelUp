@@ -1,6 +1,6 @@
 import type { ActiveSession, SessionRecord } from '@readyup/session'
 import type {
-  ExportPayload, ExportResult, Game, LaunchResult, PickedShortcut, PowerEvent, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo
+  ChallengeView, ExportPayload, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PickedShortcut, PowerEvent, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, WidgetState
 } from '../shared/ipc'
 
 export interface ReadyUpApi {
@@ -31,4 +31,39 @@ export interface ReadyUpApi {
   pickShortcut(): Promise<PickedShortcut | null>
   validateGame(game: Game): Promise<LaunchResult>
   launchGame(gameId: string, sessionId: string | null): Promise<LaunchResult>
+
+  /** Sends the latest state to the stream widget (ignored while it's off). */
+  pushWidgetState(state: WidgetState): void
+  widgetStatus(): Promise<{ running: boolean; url: string | null; error: string | null }>
+  /** Copies short text (a link) to the clipboard. */
+  copyText(text: string): Promise<boolean>
+  discordStatus(): Promise<'off' | 'not_configured' | 'connecting' | 'connected' | 'no_discord'>
+  /** Saves a share card PNG (data URL) where the user picks. */
+  saveShareCard(pngDataUrl: string, kind: string): Promise<ExportResult>
+  /** Puts a share card PNG on the clipboard, ready to paste into Discord. */
+  copyShareCard(pngDataUrl: string): Promise<boolean>
+
+  /** Flex check photos (opt-in). Stored encrypted on this PC; never uploaded. */
+  flexList(): Promise<FlexListResult>
+  /** Decrypts one photo for display (JPEG data URL), or null. */
+  flexRead(id: string): Promise<string | null>
+  flexSave(jpegDataUrl: string): Promise<FlexSaveResult>
+  flexDelete(id: string): Promise<boolean>
+  flexDeleteAll(): Promise<boolean>
+  /** Fires when today's flex check window opens (or the notification is clicked). */
+  onFlexPrompt(cb: () => void): () => void
+
+  /** Twitch (opt-in by signing in). Device code flow; the token never reaches the renderer. */
+  twitchStatus(): Promise<TwitchStatusView>
+  twitchSignIn(): Promise<TwitchStatusView>
+  twitchCancel(): Promise<TwitchStatusView>
+  twitchSignOut(): Promise<TwitchStatusView>
+  /** Opens twitch.tv/activate in the default browser (that fixed address only). */
+  twitchOpenActivate(): Promise<boolean>
+  /** Viewer challenges (needs Twitch sign-in and the switch in Settings). */
+  challengeState(): Promise<ChallengeView>
+  challengeSkip(): Promise<ChallengeView>
+  /** New stream: empties the queue and resets the per-stream cap. */
+  challengeReset(): Promise<ChallengeView>
+  onChallenge(cb: (v: ChallengeView) => void): () => void
 }

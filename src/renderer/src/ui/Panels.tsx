@@ -23,7 +23,7 @@ export function SystemPanel(): React.JSX.Element {
         ['Camera access', s?.cameraAccess ?? null],
         ['GPU', s?.gpu ?? null],
         ['Window ready', fmtMs(startup?.windowReadyMs)],
-        ['Ready Up', s ? `${s.appVersion} · Electron ${s.electron}` : null]
+        ['LevelUp', s ? `${s.appVersion} · Electron ${s.electron}` : null]
       ]} />
       {s && <p className="fine">Detected from: {s.source}.</p>}
     </Panel>

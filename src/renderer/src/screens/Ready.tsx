@@ -1,8 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
-import { formatClock } from '@readyup/session'
+import { fighterState, formatClock, progressState, type FighterState, type MuscleGroup } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
+import { Fighter } from '../ui/Fighter'
+import { ShareCardSheet } from '../ui/ShareCardSheet'
 import { Kbd, ReadyCheck, Shell, useKeys } from '../ui/kit'
 import { moveSummary, slotsFor, taskWord } from './common'
 
@@ -13,7 +15,9 @@ export function Ready(): React.JSX.Element {
   const reduced = useStore((s) => s.reducedMotion)
   const launchRef = useRef<HTMLButtonElement>(null)
   const game = C.chosenGame(settings)
-  useKeys({ Enter: () => void C.launch(), Escape: () => C.notNow() })
+  const history = useStore((s) => s.history)
+  const [sharing, setSharing] = useState(false)
+  useKeys({ Enter: () => void C.launch(), Escape: () => C.notNow(), s: () => setSharing(true) })
   useEffect(() => {
     launchRef.current?.focus()
   }, [])
@@ -25,18 +29,63 @@ export function Ready(): React.JSX.Element {
       <section className={`ready ${reduced ? 'calm' : 'animate'}`}>
         <ReadyCheck {...slotsFor(settings, active, C.now())} lockIn />
         <h1 className="readyword">READY<em>.</em></h1>
+        <div className="ready-grid">
+        <div>
         <dl className="summary">
           <div><dt>{formatClock(active.focus.accumulatedMs)}</dt><dd>focused{active.focus.endedEarly ? ' (ended early)' : ''}</dd></div>
           <div><dt>{active.task || 'Focus'}</dt><dd>{taskWord(active.taskResult)}</dd></div>
           <div><dt>{active.move.override ? active.move.override.selfReported ?? '—' : active.move.cameraCounted + active.move.corrections.reduce((s, c) => s + c.delta, 0)}</dt><dd>{unit}, {repsLine}</dd></div>
         </dl>
         <p className="fine">{moveSummary(active.move)}</p>
+        </div>
+        <GrowthMoment history={history} sessionId={active.id} quota={settings.dailyQuota} reduced={reduced} />
+        </div>
         <div className="row">
           <button ref={launchRef} className="btn gold big launch" onClick={() => void C.launch()}>{game ? `Launch ${game.name}` : 'Add a game to launch'} <Kbd>Enter</Kbd></button>
+          <button className="btn ghost" onClick={() => setSharing(true)} data-testid="share-open">Share card <Kbd>S</Kbd></button>
           <button className="btn ghost" onClick={() => C.notNow()}>Not now</button>
         </div>
-        <p className="fine">Ready Up opens your game's shortcut. It doesn't block your game any other way.</p>
+        <p className="fine">LevelUp opens your game's shortcut. It doesn't block your game any other way.</p>
+        <ShareCardSheet open={sharing} onClose={() => setSharing(false)} sessionId={active.id} />
       </section>
     </Shell>
   )
+}
+
+const WORD: Record<MuscleGroup, string> = { legs: 'Legs', arms: 'Arms', chest: 'Chest', core: 'Core' }
+
+/** What this ready check did for your fighter: muscles grow from the old size into the new one. */
+function GrowthMoment({ history, sessionId, quota, reduced }: { history: ReturnType<typeof useStore.getState>['history']; sessionId: string; quota: number; reduced: boolean }): React.JSX.Element | null {
+  const t = C.now()
+  const without = history.filter((r) => r.id !== sessionId)
+  const pAfter = progressState(history, t, quota)
+  const pBefore = progressState(without, t, quota)
+  const missed = new Set(pAfter.days.filter((d) => d.missed && !d.frozen).map((d) => d.key))
+  const after = fighterState(history, t, missed)
+  const before = fighterState(without, t, missed)
+  const line = growthLine(before, after)
+  const xp = pAfter.xp - pBefore.xp
+  const quotaJustMet = pAfter.today.met && !pBefore.today.met
+  if (!line && xp <= 0) return null
+  return (
+    <div className="growth">
+      <Fighter state={after} from={before} pulse={gainedGroups(before, after)} size={150} reduced={reduced} />
+      {line && <p className="growth-line" data-testid="growth-line">{line}</p>}
+      {xp > 0 && <p className="xp-gain" data-testid="xp-gain">+{xp} XP{pAfter.level > pBefore.level ? ` · LV ${pAfter.level}` : ''}</p>}
+      {quotaJustMet && <p className="growth-line">Daily quota done{pAfter.streak > 1 ? ` · ${pAfter.streak}-day streak` : ''}</p>}
+      {!pAfter.today.met && <p className="fine">{pAfter.today.remaining} more reps today for your quota.</p>}
+    </div>
+  )
+}
+
+function gainedGroups(before: FighterState, after: FighterState): MuscleGroup[] {
+  return (Object.keys(WORD) as MuscleGroup[]).filter((g) => after.muscles[g].lifetimeReps > before.muscles[g].lifetimeReps)
+}
+
+function growthLine(before: FighterState, after: FighterState): string | null {
+  const groups = gainedGroups(before, after)
+  if (groups.length === 0) return null
+  const up = groups.filter((g) => after.muscles[g].level > before.muscles[g].level)
+  if (up.length > 0) return `${up.map((g) => `${WORD[g]} LV ${after.muscles[g].level}`).join(' · ')}. Level up.`
+  return `${groups.map((g) => WORD[g]).join(' + ')} getting stronger`
 }

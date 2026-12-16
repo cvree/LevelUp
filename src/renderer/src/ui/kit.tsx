@@ -72,12 +72,12 @@ const NAV: Array<[Screen, string]> = [['lobby', 'Home'], ['history', 'History'],
 export function Shell({ children, bar, quiet = false, title }: { children: ReactNode; bar?: ReactNode; quiet?: boolean; title: string }): React.JSX.Element {
   const screen = useStore((s) => s.screen)
   useEffect(() => {
-    document.title = `${title} · Ready Up`
+    document.title = `${title} · LevelUp`
   }, [title])
   return (
     <div className={`shell ${quiet ? 'quiet' : ''}`}>
       <header className="topbar">
-        <button className="wordmark" onClick={() => C.go('lobby')} aria-label="Ready Up, go to home">READY<span>UP</span></button>
+        <button className="wordmark" onClick={() => C.go('lobby')} aria-label="LevelUp, go to home">LEVEL<span>UP</span></button>
         {bar && <div className="topbar-bar">{bar}</div>}
         <nav aria-label="Main">
           {NAV.map(([id, label]) => (
@@ -123,7 +123,7 @@ export function Stepper({ label, value, min, max, step = 1, unit, onChange }: { 
 }
 
 /** Modal dialog built on <dialog>: native focus trapping, Esc to close, focus returns afterwards. */
-export function Sheet({ open, title, onClose, children, actions }: { open: boolean; title: string; onClose: () => void; children: ReactNode; actions: ReactNode }): React.JSX.Element {
+export function Sheet({ open, title, onClose, children, actions, wide = false }: { open: boolean; title: string; onClose: () => void; children: ReactNode; actions: ReactNode; wide?: boolean }): React.JSX.Element {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   useEffect(() => {
@@ -133,7 +133,7 @@ export function Sheet({ open, title, onClose, children, actions }: { open: boole
     if (!open && d.open) d.close()
   }, [open])
   return (
-    <dialog ref={ref} className="sheet" aria-labelledby={titleId} onClose={onClose} onCancel={(e) => { e.preventDefault(); onClose() }}>
+    <dialog ref={ref} className={wide ? 'sheet wide' : 'sheet'} aria-labelledby={titleId} onClose={onClose} onCancel={(e) => { e.preventDefault(); onClose() }}>
       {open && (
         <>
           <h2 id={titleId}>{title}</h2>

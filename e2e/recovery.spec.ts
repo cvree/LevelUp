@@ -31,7 +31,7 @@ test('a crash mid-focus resumes paused, counting only time up to the last save',
       return null
     })
   }
-  if (!second) throw new Error(`Ready Up did not restart after the crash: ${String(lastError)}`)
+  if (!second) throw new Error(`LevelUp did not restart after the crash: ${String(lastError)}`)
   try {
     await expect(second.win.getByRole('heading', { name: 'Pick up where you left off.' })).toBeVisible()
     await expect(second.win.getByText(/closed unexpectedly, so only time up to its last save was counted/)).toBeVisible()

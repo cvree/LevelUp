@@ -1,6 +1,6 @@
 import {
-  answerTask, applyOverride, elapsedMs, endFocus, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
-  type ActiveSession, type MoveOverride, type TaskResult
+  answerTask, applyOverride, elapsedMs, endFocus, flexStatus, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
+  type ActiveSession, type FlexStatus, type MoveOverride, type TaskResult
 } from '@readyup/session'
 import { EXERCISE_NAMES, exerciseById } from '@readyup/exercise'
 import type { Settings, SettingsPatch } from '@shared/ipc'
@@ -8,6 +8,7 @@ import { engine, type TallyView } from '../engine/engine'
 import { useApp } from '../engine/store'
 import { playReadyChord } from './sound'
 import { useStore, type Screen } from './store'
+import { startWidgetFeed } from './widget-feed'
 
 const SETUP_VALID_MS = 7 * 24 * 3600_000
 const SAVE_EVERY_MS = 5000
@@ -39,12 +40,15 @@ export async function boot(): Promise<void> {
   applyMotion(settings)
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => applyMotion(get().settings))
   api().onPower(onPower)
+  api().onFlexPrompt(onFlexPrompt)
+  if (settings.flexCheck.enabled) void refreshFlex()
   engine.onTally(onTally)
   if (active && active.phase === 'move') engine.setExercise(active.move.exerciseId, { cameraCounted: active.move.cameraCounted, corrections: active.move.corrections })
   set({ screen: settings.onboarded ? 'lobby' : 'onboarding' })
-  // Warm the tracker quietly so Move starts instantly. The camera stays off.
-  const idle = (cb: () => void): void => void ('requestIdleCallback' in window ? requestIdleCallback(cb, { timeout: 3000 }) : setTimeout(cb, 1500))
-  idle(() => engine.warmModel())
+  // Featherweight when idle: the pose model loads only once a ready check is under way (during Focus there is
+  // plenty of time), so LevelUp sitting on the Lobby or in the tray stays light. Camera screens load it too.
+  if (active && active.phase !== 'ready') warmSoon()
+  startWidgetFeed(now)
   if (runtime.e2e) Object.assign(window, { __readyup: { engine, store: useStore, engineStore: useApp, controller: exported } })
 }
 
@@ -75,7 +79,12 @@ export async function updateSettings(patch: SettingsPatch): Promise<Settings> {
 export async function finishOnboarding(): Promise<void> {
   await updateSettings({ onboarded: true })
   go('lobby')
-  engine.warmModel()
+}
+
+/** Loads the tracker quietly in the background so Move starts instantly. The camera stays off. */
+function warmSoon(): void {
+  const idle = (cb: () => void): void => void ('requestIdleCallback' in window ? requestIdleCallback(cb, { timeout: 3000 }) : setTimeout(cb, 1500))
+  idle(() => engine.warmModel())
 }
 
 // ---------------------------------------------------------------- persistence
@@ -102,6 +111,7 @@ export async function startFocus(task: string): Promise<void> {
   set({ recovered: false, sleptDuringFocus: false })
   await persist(s)
   api().log('session.focus_started', { focusMinutes: settings.routine.focusMinutes })
+  warmSoon()
   go('focus')
 }
 
@@ -134,6 +144,25 @@ export async function completeFocus(early: boolean): Promise<void> {
     void api().notify('Focus done', `${mins} minute${mins === 1 ? '' : 's'} focused. Time to move.`)
   }
   go('review')
+}
+
+/** Today's flex check status (tests can force the window open). */
+export function flexNow(t: number, salt: number, taken: readonly number[]): FlexStatus {
+  const st = flexStatus(t, salt, taken)
+  return get().runtime.flexOpenNow && st.phase !== 'done' ? { ...st, phase: 'open', remainingMs: 90_000 } : st
+}
+
+/** Reloads the flex check list (dates only; photos stay encrypted until shown). */
+export async function refreshFlex(): Promise<void> {
+  const r = await api().flexList()
+  set({ flex: { available: r.available, taken: r.entries.map((e) => e.takenAt) } })
+}
+
+/** Today's flex check window opened. Never interrupt a focus block or a set: it waits for the Lobby. */
+function onFlexPrompt(): void {
+  const s = get().screen
+  if (s === 'lobby' || s === 'history' || s === 'settings' || s === 'ready') go('flex')
+  else if (s !== 'flex') toast('Flex check is open. Finish this first; it will wait for you.')
 }
 
 function onPower(e: 'suspend' | 'resume'): void {
@@ -242,6 +271,7 @@ export function continueActive(): void {
   const a = get().active
   if (!a) return
   set({ recovered: false })
+  warmSoon()
   if (a.phase === 'move') engine.setExercise(a.move.exerciseId, { cameraCounted: a.move.cameraCounted, corrections: a.move.corrections })
   go(a.phase === 'focus' ? 'focus' : a.phase)
 }
