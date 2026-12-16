@@ -35,7 +35,17 @@ const api: ReadyUpApi = {
   copyText: (text) => ipcRenderer.invoke(IPC.copyText, text),
   discordStatus: () => ipcRenderer.invoke(IPC.discordStatus),
   saveShareCard: (png, kind) => ipcRenderer.invoke(IPC.shareCardSave, png, kind),
-  copyShareCard: (png) => ipcRenderer.invoke(IPC.shareCardCopy, png)
+  copyShareCard: (png) => ipcRenderer.invoke(IPC.shareCardCopy, png),
+  flexList: () => ipcRenderer.invoke(IPC.flexList),
+  flexRead: (id) => ipcRenderer.invoke(IPC.flexRead, id),
+  flexSave: (jpeg) => ipcRenderer.invoke(IPC.flexSave, jpeg),
+  flexDelete: (id) => ipcRenderer.invoke(IPC.flexDelete, id),
+  flexDeleteAll: () => ipcRenderer.invoke(IPC.flexDeleteAll),
+  onFlexPrompt: (cb) => {
+    const listener = (): void => cb()
+    ipcRenderer.on(IPC.flexPrompt, listener)
+    return () => ipcRenderer.removeListener(IPC.flexPrompt, listener)
+  }
 }
 
 contextBridge.exposeInMainWorld('readyup', api)

@@ -350,3 +350,39 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; box-sh
 .share-preview { width: 100%; aspect-ratio: 1200 / 630; height: auto; border-radius: var(--radius, 6px); border: 1px solid var(--line); background: #0b0d0a; display: block; }
 .share-status:empty { display: none; }
 .share-status { color: var(--paper) !important; }
+
+/* ---------- flex check ---------- */
+.flex-page { display: flex; flex-direction: column; gap: 26px; max-width: 1100px; }
+.flex-intro { max-width: 760px; }
+.flex-intro h1, .flex-head h1, .flex-cam h1 { margin: 0; font: 700 clamp(30px, 4vw, 46px)/1.05 var(--display); text-transform: uppercase; }
+.flex-promises { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.flex-promises li { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius, 6px); background: var(--ink-2); color: var(--mist); }
+.flex-promises b { color: var(--paper); margin-right: 6px; }
+.flex-warn { color: var(--ember); margin: 0; }
+.flex-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+.flex-head .lead { margin: 8px 0 0; }
+.flex-head.open h1 { color: var(--hype); text-shadow: var(--glow); }
+.flex-cam { display: flex; flex-direction: column; gap: 16px; }
+.flex-cam-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.flex-timer { font: 700 34px/1 var(--display); color: var(--hype); font-variant-numeric: tabular-nums; text-shadow: var(--glow); }
+.flex-timer.late { color: var(--ember); font-size: 20px; text-transform: uppercase; letter-spacing: .12em; text-shadow: none; }
+.flex-stage { position: relative; aspect-ratio: 16 / 9; max-height: 54vh; background: #050605; border: 1px solid var(--line); border-radius: var(--radius, 6px); overflow: hidden; display: grid; place-items: center; }
+.flex-stage video, .flex-stage img { width: 100%; height: 100%; object-fit: contain; }
+.flex-stage video.mirror { transform: scaleX(-1); }
+.flex-guide { position: absolute; inset: 8% 30%; border: 2px dashed color-mix(in oklab, var(--gold) 45%, transparent); border-radius: 40% 40% 10% 10%; pointer-events: none; }
+.flex-count { position: absolute; display: grid; place-items: center; width: 240px; height: 240px; border-radius: 50%; background: rgba(5,6,5,.72); font: 700 160px/1 var(--display); color: var(--gold); text-shadow: var(--glow-strong); animation: flexcount .7s ease-out both; }
+.flex-stage.calm .flex-count { animation: none; }
+@keyframes flexcount { from { transform: scale(1.5); opacity: 0; } 30% { opacity: 1; } to { transform: scale(.9); opacity: .85; } }
+.flex-timeline { display: flex; flex-direction: column; gap: 14px; }
+.flex-tl-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.flex-tl-head h2 { margin: 0; font: 700 22px/1 var(--display); text-transform: uppercase; }
+.flex-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.flex-card { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius, 6px); background: var(--ink-2); }
+.flex-photo { aspect-ratio: 3 / 4; background: #050605; border-radius: 4px; overflow: hidden; display: grid; place-items: center; }
+.flex-photo img { width: 100%; height: 100%; object-fit: cover; }
+.flex-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.flex-late { margin-left: 8px; font-style: normal; font: 700 11px/1 var(--display); text-transform: uppercase; letter-spacing: .12em; color: var(--ember); }
+.flex-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 16px; border: 1px solid color-mix(in oklab, var(--hype) 60%, var(--line)); border-radius: var(--radius, 6px); background: color-mix(in oklab, var(--hype) 10%, var(--ink-2)); }
+.flex-banner b { color: var(--hype); font-family: var(--display); text-transform: uppercase; letter-spacing: .06em; }
+.fighter-card .row { justify-content: center; flex-wrap: wrap; }
+.linkish { background: none; border: 0; padding: 0; color: var(--gold); font: inherit; text-decoration: underline; cursor: pointer; }

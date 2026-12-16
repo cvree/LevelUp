@@ -4,6 +4,7 @@ import * as C from './state/controller'
 import { useStore } from './state/store'
 import { CameraSetup, Move } from './screens/Camera'
 import { Diagnostics } from './screens/Diagnostics'
+import { Flex } from './screens/Flex'
 import { Focus, Review } from './screens/Focus'
 import { History } from './screens/History'
 import { Lobby } from './screens/Lobby'
@@ -52,6 +53,7 @@ export function App(): React.JSX.Element {
       {screen === 'history' && <History />}
       {screen === 'settings' && <Settings />}
       {screen === 'diagnostics' && <Diagnostics />}
+      {screen === 'flex' && <Flex />}
       <Announcer />
     </>
   )

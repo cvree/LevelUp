@@ -1,9 +1,9 @@
-import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, ClipboardItem, powerMonitor, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, ClipboardItem, safeStorage, powerMonitor, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { IPC } from '../shared/channels'
 import { z } from 'zod'
-import { MatchSchema, SessionRecordSchema } from '@readyup/session'
+import { MatchSchema, SessionRecordSchema, flexIsLate, flexStatus } from '@readyup/session'
 import {
   ExportPayloadSchema, GameSchema, LogEventSchema, SettingsPatchSchema, WidgetStateSchema,
   type ExportResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
@@ -18,6 +18,7 @@ import { WidgetServer } from './widget'
 import { DISCORD_CLIENT_ID, DiscordPresence, activityFor } from './discord'
 import { getSystemInfo } from './system'
 import { cardFileName, decodeCardPng } from './share'
+import { FlexStore, decodeFlexJpeg, type KeyProtector } from './flex'
 import { MIN_SIZE, placeWindow, readWindowState, type WindowState } from './window-state'
 
 const processStart = Date.now() - process.uptime() * 1000
@@ -61,7 +62,8 @@ if (process.platform === 'win32') app.setAppUserModelId('app.readyup.desktop')
 
 const runtime: RuntimeConfig = {
   timeScale: E2E ? Math.max(1, Number(process.env.READYUP_E2E_TIME_SCALE ?? '1')) : 1,
-  e2e: E2E
+  e2e: E2E,
+  flexOpenNow: E2E && process.env.READYUP_E2E_FLEX_OPEN === '1'
 }
 
 const log = new EventLog()
@@ -69,6 +71,55 @@ const blockedRequests: Array<{ url: string; at: string }> = []
 let store: SettingsStore
 let history: HistoryStore
 let active: ActiveSessionStore
+let flex: FlexStore
+
+/**
+ * The flex check key is protected by the OS (DPAPI on Windows). Linux's plain-text fallback isn't real protection,
+ * so it counts as unavailable. Tests use a throwaway protector, only in E2E mode.
+ */
+const flexProtector: KeyProtector = E2E && process.env.READYUP_E2E_FLEX_TEST_KEY
+  ? { available: () => true, protect: (k) => Buffer.from(k.map((x) => x ^ 0xa5)), unprotect: (b) => Buffer.from(b.map((x) => x ^ 0xa5)) }
+  : {
+      available: () => safeStorage.isEncryptionAvailable() && !(process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text'),
+      protect: (k) => safeStorage.encryptString(k.toString('base64')),
+      unprotect: (b) => Buffer.from(safeStorage.decryptString(b), 'base64')
+    }
+
+function currentFlexStatus(now: number, salt: number, taken: number[]): ReturnType<typeof flexStatus> {
+  const st = flexStatus(now, salt, taken)
+  return runtime.flexOpenNow && st.phase !== 'done' ? { ...st, phase: 'open', remainingMs: 90_000 } : st
+}
+
+/** Once a minute while flex check is on: when today's window opens, one notification. Clicking it opens the camera. */
+let flexTimer: NodeJS.Timeout | null = null
+let flexNotifiedDay = ''
+function syncFlexTimer(): void {
+  const on = store.get().flexCheck.enabled
+  if (!on && flexTimer) { clearInterval(flexTimer); flexTimer = null }
+  if (on && !flexTimer) { flexTimer = setInterval(checkFlexWindow, 60_000); checkFlexWindow() }
+}
+function checkFlexWindow(): void {
+  const { enabled, salt } = store.get().flexCheck
+  if (!enabled) return
+  const now = Date.now()
+  const st = currentFlexStatus(now, salt, flex.list().map((e) => e.takenAt))
+  const day = new Date(now).toDateString()
+  if (st.phase !== 'open' || flexNotifiedDay === day) return
+  flexNotifiedDay = day
+  log.add({ type: 'flex.window_open', data: {} })
+  mainWindow?.webContents.send(IPC.flexPrompt)
+  if (Notification.isSupported()) {
+    const n = new Notification({ title: 'Flex check', body: 'Two minutes. No posing, no filters. Show the fighter who did the reps.' })
+    n.on('click', () => {
+      if (!mainWindow) return
+      if (mainWindow.isMinimized()) mainWindow.restore()
+      mainWindow.show()
+      mainWindow.focus()
+      mainWindow.webContents.send(IPC.flexPrompt)
+    })
+    n.show()
+  }
+}
 let mainWindow: BrowserWindow | null = null
 const widget = new WidgetServer(join(__dirname, '../renderer'), (type, data) => log.add({ type, data }))
 const discord = new DiscordPresence(
@@ -167,6 +218,7 @@ function registerIpc(): void {
   handle(IPC.updateSettings, async (_e, patch) => {
     const next = store.update(SettingsPatchSchema.parse(patch))
     await syncWidget()
+    syncFlexTimer()
     return next
   })
   handle(IPC.widgetStatus, () => widget.status())
@@ -175,6 +227,37 @@ function registerIpc(): void {
     return true
   })
   handle(IPC.discordStatus, () => discord.getStatus())
+  // ---- flex check (opt-in, encrypted, local only) ----
+  const flexView = (e: { id: string; takenAt: number; late: boolean }) => ({ id: e.id, takenAt: e.takenAt, late: e.late })
+  handle(IPC.flexList, () => ({ available: flex.available(), entries: flex.list().map(flexView) }))
+  handle(IPC.flexRead, (_e, id) => {
+    const jpeg = flex.read(z.string().max(32).parse(id))
+    return jpeg ? `data:image/jpeg;base64,${jpeg.toString('base64')}` : null
+  })
+  handle(IPC.flexSave, (_e, raw) => {
+    const { enabled, salt } = store.get().flexCheck
+    if (!enabled) return { ok: false, reason: 'off' }
+    if (!flex.available()) return { ok: false, reason: 'unavailable' }
+    const jpeg = decodeFlexJpeg(raw)
+    if (!jpeg) return { ok: false, reason: 'invalid' }
+    const now = Date.now()
+    const st = currentFlexStatus(now, salt, flex.list().map((x) => x.takenAt))
+    if (st.phase === 'done') return { ok: false, reason: 'done_today' }
+    if (st.phase === 'waiting') return { ok: false, reason: 'not_yet' }
+    try {
+      const entry = flex.save(jpeg, now, !runtime.flexOpenNow && flexIsLate(now, salt))
+      log.add({ type: 'flex.saved', data: { late: entry.late } })
+      return { ok: true, entry: flexView(entry) }
+    } catch {
+      return { ok: false, reason: 'error' }
+    }
+  })
+  handle(IPC.flexDelete, (_e, id) => flex.remove(z.string().max(32).parse(id)))
+  handle(IPC.flexDeleteAll, () => {
+    flex.removeAll()
+    log.add({ type: 'flex.deleted_all', data: {} })
+    return true
+  })
   handle(IPC.shareCardCopy, async (_e, raw) => {
     const png = decodeCardPng(raw)
     if (!png) return false
@@ -277,6 +360,7 @@ function registerIpc(): void {
     if (confirm !== 'DELETE') throw new Error('Deletion needs confirmation')
     history.clear()
     active.clear()
+    flex.removeAll()
     log.add({ type: 'data.deleted', data: {} })
     return store.reset()
   })
@@ -385,6 +469,7 @@ app.whenReady().then(() => {
   store = new SettingsStore(app.getPath('userData'), warn)
   history = new HistoryStore(app.getPath('userData'), warn)
   active = new ActiveSessionStore(app.getPath('userData'), warn)
+  flex = new FlexStore(app.getPath('userData'), flexProtector)
   // Sleep pauses the focus timer: the renderer applies it and records the pause.
   const sendPower = (ev: PowerEvent) => (): void => {
     log.add({ type: `power.${ev}`, data: {} })
@@ -394,6 +479,7 @@ app.whenReady().then(() => {
   powerMonitor.on('resume', sendPower('resume'))
   registerIpc()
   void syncWidget()
+  syncFlexTimer()
   log.add({ type: 'app.start', data: { version: app.getVersion(), packaged: app.isPackaged } })
   createWindow()
 })

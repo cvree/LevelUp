@@ -1,6 +1,6 @@
 import {
-  answerTask, applyOverride, elapsedMs, endFocus, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
-  type ActiveSession, type MoveOverride, type TaskResult
+  answerTask, applyOverride, elapsedMs, endFocus, flexStatus, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
+  type ActiveSession, type FlexStatus, type MoveOverride, type TaskResult
 } from '@readyup/session'
 import { EXERCISE_NAMES, exerciseById } from '@readyup/exercise'
 import type { Settings, SettingsPatch } from '@shared/ipc'
@@ -40,6 +40,8 @@ export async function boot(): Promise<void> {
   applyMotion(settings)
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => applyMotion(get().settings))
   api().onPower(onPower)
+  api().onFlexPrompt(onFlexPrompt)
+  if (settings.flexCheck.enabled) void refreshFlex()
   engine.onTally(onTally)
   if (active && active.phase === 'move') engine.setExercise(active.move.exerciseId, { cameraCounted: active.move.cameraCounted, corrections: active.move.corrections })
   set({ screen: settings.onboarded ? 'lobby' : 'onboarding' })
@@ -142,6 +144,25 @@ export async function completeFocus(early: boolean): Promise<void> {
     void api().notify('Focus done', `${mins} minute${mins === 1 ? '' : 's'} focused. Time to move.`)
   }
   go('review')
+}
+
+/** Today's flex check status (tests can force the window open). */
+export function flexNow(t: number, salt: number, taken: readonly number[]): FlexStatus {
+  const st = flexStatus(t, salt, taken)
+  return get().runtime.flexOpenNow && st.phase !== 'done' ? { ...st, phase: 'open', remainingMs: 90_000 } : st
+}
+
+/** Reloads the flex check list (dates only; photos stay encrypted until shown). */
+export async function refreshFlex(): Promise<void> {
+  const r = await api().flexList()
+  set({ flex: { available: r.available, taken: r.entries.map((e) => e.takenAt) } })
+}
+
+/** Today's flex check window opened. Never interrupt a focus block or a set: it waits for the Lobby. */
+function onFlexPrompt(): void {
+  const s = get().screen
+  if (s === 'lobby' || s === 'history' || s === 'settings' || s === 'ready') go('flex')
+  else if (s !== 'flex') toast('Flex check is open. Finish this first; it will wait for you.')
 }
 
 function onPower(e: 'suspend' | 'resume'): void {

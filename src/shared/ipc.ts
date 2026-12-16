@@ -31,7 +31,7 @@ export const SettingsV2Schema = z.object({
   /** When the camera setup checks last all passed (epoch ms). */
   lastSetupOkAt: z.number().nullable()
 })
-export const SettingsSchema = z.object({
+export const SettingsV3Schema = z.object({
   version: z.literal(3),
   camera: CameraChoice,
   mirror: z.boolean(),
@@ -51,21 +51,30 @@ export const SettingsSchema = z.object({
   /** Discord Rich Presence through the local Discord app. Off by default. */
   discordPresence: z.boolean()
 })
+
+export const SettingsSchema = SettingsV3Schema.extend({
+  version: z.literal(4),
+  /** BeReal-style daily body photo, stored encrypted on this PC only. Off by default. `salt` picks the daily time. */
+  flexCheck: z.object({ enabled: z.boolean(), salt: z.number().int().min(0).max(2_147_483_647) })
+})
 export type Settings = z.infer<typeof SettingsSchema>
 
 export const DEFAULT_SETTINGS: Settings = {
-  version: 3, camera: null, mirror: true, onboarded: false, routine: { ...DEFAULT_ROUTINE }, games: [], motion: 'system', sound: false, lastSetupOkAt: null,
+  version: 4, camera: null, mirror: true, onboarded: false, routine: { ...DEFAULT_ROUTINE }, games: [], motion: 'system', sound: false, lastSetupOkAt: null,
   dailyQuota: DEFAULT_DAILY_QUOTA,
   streamWidget: { enabled: false, port: 47820 },
-  discordPresence: false
+  discordPresence: false,
+  flexCheck: { enabled: false, salt: 0 }
 }
 
 /** Upgrades older settings files without losing choices. */
 export function migrateSettings(raw: unknown): Settings | null {
-  const v3 = SettingsSchema.safeParse(raw)
-  if (v3.success) return v3.data
+  const v4 = SettingsSchema.safeParse(raw)
+  if (v4.success) return v4.data
+  const v3 = SettingsV3Schema.safeParse(raw)
+  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck } }
   const v2 = SettingsV2Schema.safeParse(raw)
-  if (v2.success) return { ...v2.data, version: 3, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false }
+  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck } }
   const v1 = SettingsV1Schema.safeParse(raw)
   if (v1.success) return { ...DEFAULT_SETTINGS, camera: v1.data.camera, mirror: v1.data.mirror }
   return null
@@ -111,6 +120,8 @@ export interface RuntimeConfig {
   /** Test-only time acceleration for the focus timer. Always 1 in normal use. */
   timeScale: number
   e2e: boolean
+  /** Test-only: today's flex check window counts as open right now. Never set in normal use. */
+  flexOpenNow?: boolean
 }
 
 export type PowerEvent = 'suspend' | 'resume'
@@ -138,6 +149,10 @@ export const ExportPayloadSchema = z.object({
   pose: z.array(z.object({ t: z.number(), landmarks: z.array(z.array(z.number()).length(4)).length(33).nullable() })).max(900).optional()
 })
 export type ExportPayload = z.infer<typeof ExportPayloadSchema>
+
+export interface FlexEntryView { id: string; takenAt: number; late: boolean }
+export interface FlexListResult { available: boolean; entries: FlexEntryView[] }
+export type FlexSaveResult = { ok: true; entry: FlexEntryView } | { ok: false; reason: 'off' | 'unavailable' | 'done_today' | 'not_yet' | 'invalid' | 'error' }
 
 export type ExportResult = { ok: true; path: string; bytes: number } | { ok: false; reason: 'cancelled' | 'error'; message?: string }
 

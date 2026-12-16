@@ -26,5 +26,11 @@ export const IPC = {
   copyText: 'platform:copy-text',
   discordStatus: 'discord:status',
   shareCardSave: 'share:save',
-  shareCardCopy: 'share:copy'
+  shareCardCopy: 'share:copy',
+  flexList: 'flex:list',
+  flexRead: 'flex:read',
+  flexSave: 'flex:save',
+  flexDelete: 'flex:delete',
+  flexDeleteAll: 'flex:delete-all',
+  flexPrompt: 'flex:prompt'
 } as const

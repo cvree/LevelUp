@@ -55,6 +55,7 @@ export function Settings(): React.JSX.Element {
 
         <StreamWidgetSettings />
         <DiscordSettings />
+        <FlexSettings />
 
         <div className="set-group" aria-labelledby="set-a11y">
           <h2 id="set-a11y" className="h2">Motion and sound</h2>
@@ -163,6 +164,25 @@ function DiscordSettings(): React.JSX.Element {
       </label>
       {on && DISCORD_STATUS[status] && <p className={`fine ${status === 'connected' ? 'ok' : ''}`} role="status" data-testid="discord-status">{DISCORD_STATUS[status]}</p>}
       <p className="fine">Friends see things like "Push-ups 4/10 · LV 6 · 5-day streak". It goes through the Discord app on this PC; LevelUp itself sends nothing over the internet.</p>
+    </div>
+  )
+}
+
+function FlexSettings(): React.JSX.Element {
+  const f = useStore((s) => s.settings.flexCheck)
+  const toggle = async (on: boolean): Promise<void> => {
+    const salt = f.salt || (crypto.getRandomValues(new Uint32Array(1))[0]! & 0x7fffffff)
+    await C.updateSettings({ flexCheck: { enabled: on, salt } })
+    if (on) await C.refreshFlex()
+  }
+  return (
+    <div className="set-group" aria-labelledby="set-flex">
+      <h2 id="set-flex" className="h2">Flex check</h2>
+      <label className="check">
+        <input type="checkbox" checked={f.enabled} onChange={(e) => void toggle(e.target.checked)} data-testid="flex-setting" />
+        A daily surprise body photo, BeReal-style
+      </label>
+      <p className="fine">Photos are encrypted and stay on this PC. Turning this off keeps the photos you have; delete them from the <button className="linkish" onClick={() => C.go('flex')}>flex timeline</button>.</p>
     </div>
   )
 }

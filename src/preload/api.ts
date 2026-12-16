@@ -1,6 +1,6 @@
 import type { ActiveSession, SessionRecord } from '@readyup/session'
 import type {
-  ExportPayload, ExportResult, Game, LaunchResult, PickedShortcut, PowerEvent, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, WidgetState
+  ExportPayload, ExportResult, FlexListResult, FlexSaveResult, Game, LaunchResult, PickedShortcut, PowerEvent, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, WidgetState
 } from '../shared/ipc'
 
 export interface ReadyUpApi {
@@ -42,4 +42,14 @@ export interface ReadyUpApi {
   saveShareCard(pngDataUrl: string, kind: string): Promise<ExportResult>
   /** Puts a share card PNG on the clipboard, ready to paste into Discord. */
   copyShareCard(pngDataUrl: string): Promise<boolean>
+
+  /** Flex check photos (opt-in). Stored encrypted on this PC; never uploaded. */
+  flexList(): Promise<FlexListResult>
+  /** Decrypts one photo for display (JPEG data URL), or null. */
+  flexRead(id: string): Promise<string | null>
+  flexSave(jpegDataUrl: string): Promise<FlexSaveResult>
+  flexDelete(id: string): Promise<boolean>
+  flexDeleteAll(): Promise<boolean>
+  /** Fires when today's flex check window opens (or the notification is clicked). */
+  onFlexPrompt(cb: () => void): () => void
 }
