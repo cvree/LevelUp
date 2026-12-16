@@ -20,14 +20,24 @@ describe('settings storage', () => {
     expect(b.onboarded).toBe(true)
     expect(readdirSync(d).filter((f) => f.endsWith('.tmp'))).toEqual([])
   })
+  it('migrates version 2 settings to 3, keeping every choice and adding the default daily quota', () => {
+    const d = dir()
+    const v2 = { version: 2, camera: { deviceId: 'x', label: 'Cam' }, mirror: false, onboarded: true,
+      routine: { focusMinutes: 15, exerciseId: 'squat', reps: 20, gameId: 'g1' },
+      games: [{ id: 'g1', name: 'Overwatch 2', kind: 'url', target: 'battlenet://Pro' }], motion: 'reduced', sound: true, lastSetupOkAt: 5 }
+    writeFileSync(join(d, 'settings.json'), JSON.stringify(v2))
+    const s = new SettingsStore(d).get()
+    expect(s).toEqual({ ...v2, version: 3, dailyQuota: 30 })
+    expect(JSON.parse(readFileSync(join(d, 'settings.json'), 'utf8')).dailyQuota).toBe(30)
+  })
   it('migrates milestone 1 settings without losing the camera choice', () => {
     const d = dir()
     writeFileSync(join(d, 'settings.json'), JSON.stringify({ version: 1, camera: { deviceId: 'x', label: 'Cam' }, mirror: false }))
     const s = new SettingsStore(d).get()
-    expect(s.version).toBe(2)
+    expect(s.version).toBe(3)
     expect(s.camera?.label).toBe('Cam')
     expect(s.mirror).toBe(false)
-    expect(JSON.parse(readFileSync(join(d, 'settings.json'), 'utf8')).version).toBe(2)
+    expect(JSON.parse(readFileSync(join(d, 'settings.json'), 'utf8')).version).toBe(3)
   })
   it('recovers from a corrupted file, keeping a copy and warning', () => {
     const d = dir()

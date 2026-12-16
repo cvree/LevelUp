@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { DEFAULT_ROUTINE, RoutineSchema } from '@readyup/session'
+import { DEFAULT_DAILY_QUOTA, DEFAULT_ROUTINE, RoutineSchema } from '@readyup/session'
 
 export { IPC } from './channels'
 
@@ -17,7 +17,7 @@ const CameraChoice = z.object({ deviceId: z.string().max(512), label: z.string()
 
 export const SettingsV1Schema = z.object({ version: z.literal(1), camera: CameraChoice, mirror: z.boolean() })
 
-export const SettingsSchema = z.object({
+export const SettingsV2Schema = z.object({
   version: z.literal(2),
   camera: CameraChoice,
   mirror: z.boolean(),
@@ -31,16 +31,35 @@ export const SettingsSchema = z.object({
   /** When the camera setup checks last all passed (epoch ms). */
   lastSetupOkAt: z.number().nullable()
 })
+export const SettingsSchema = z.object({
+  version: z.literal(3),
+  camera: CameraChoice,
+  mirror: z.boolean(),
+  onboarded: z.boolean(),
+  routine: RoutineSchema,
+  games: z.array(GameSchema).max(20),
+  /** Reduced motion: follow Windows, or force on/off. */
+  motion: z.enum(['system', 'reduced', 'full']),
+  /** Completion sound. Off by default. */
+  sound: z.boolean(),
+  /** When the camera setup checks last all passed (epoch ms). */
+  lastSetupOkAt: z.number().nullable(),
+  /** Camera-counted reps per day (any exercise). Missing it breaks the streak and costs XP. */
+  dailyQuota: z.number().int().min(1).max(1000)
+})
 export type Settings = z.infer<typeof SettingsSchema>
 
 export const DEFAULT_SETTINGS: Settings = {
-  version: 2, camera: null, mirror: true, onboarded: false, routine: { ...DEFAULT_ROUTINE }, games: [], motion: 'system', sound: false, lastSetupOkAt: null
+  version: 3, camera: null, mirror: true, onboarded: false, routine: { ...DEFAULT_ROUTINE }, games: [], motion: 'system', sound: false, lastSetupOkAt: null,
+  dailyQuota: DEFAULT_DAILY_QUOTA
 }
 
 /** Upgrades older settings files without losing choices. */
 export function migrateSettings(raw: unknown): Settings | null {
-  const v2 = SettingsSchema.safeParse(raw)
-  if (v2.success) return v2.data
+  const v3 = SettingsSchema.safeParse(raw)
+  if (v3.success) return v3.data
+  const v2 = SettingsV2Schema.safeParse(raw)
+  if (v2.success) return { ...v2.data, version: 3, dailyQuota: DEFAULT_DAILY_QUOTA }
   const v1 = SettingsV1Schema.safeParse(raw)
   if (v1.success) return { ...DEFAULT_SETTINGS, camera: v1.data.camera, mirror: v1.data.mirror }
   return null

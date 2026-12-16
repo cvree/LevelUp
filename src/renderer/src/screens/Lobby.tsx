@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { elapsedMs, fighterState, formatClock, remainingMs, weekTotals } from '@readyup/session'
+import { elapsedMs, fighterState, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { Fighter } from '../ui/Fighter'
+import { QuotaRow, XpBar } from '../ui/Progress'
 import { Kbd, ReadyCheck, Shell, useKeys } from '../ui/kit'
 import { partOfDay, routineMove, slotsFor } from './common'
 
@@ -14,7 +15,8 @@ export function Lobby(): React.JSX.Element {
   const [task, setTask] = useState('')
   const t = C.now()
   const week = weekTotals(history, t)
-  const fighter = fighterState(history, t)
+  const progress = progressState(history, t, settings.dailyQuota)
+  const fighter = fighterState(history, t, new Set(progress.days.filter((d) => d.missed && !d.frozen).map((d) => d.key)))
   const reduced = useStore((s) => s.reducedMotion)
   const game = C.chosenGame(settings)
   const isReady = active?.phase === 'ready'
@@ -69,6 +71,7 @@ export function Lobby(): React.JSX.Element {
         {!active && (
           <>
             <h1 className="display">Next up: focus.</h1>
+            <QuotaRow p={progress} />
             <label className="task-field">
               <span className="field-label">What are you studying?</span>
               <input id="task" value={task} maxLength={200} placeholder="Chapter 4 problems, essay outline, flashcards…" onChange={(e) => setTask(e.target.value)} autoComplete="off" />
@@ -90,7 +93,7 @@ export function Lobby(): React.JSX.Element {
       <aside className="fighter-card" aria-label="Your fighter">
         <p className="eyebrow">Your fighter</p>
         <Fighter state={fighter} size={200} reduced={reduced} />
-        <p className="fighter-level">LV {fighter.level}</p>
+        <XpBar p={progress} />
         <ul className="fighter-groups">
           <li>legs <b>{fighter.muscles.legs.level}</b></li>
           <li>arms <b>{fighter.muscles.arms.level}</b></li>
@@ -107,6 +110,6 @@ export function Lobby(): React.JSX.Element {
 function fighterNote(f: ReturnType<typeof fighterState>): string {
   const total = f.muscles.legs.lifetimeReps + f.muscles.arms.lifetimeReps + f.muscles.core.lifetimeReps
   if (total === 0) return 'Every camera-counted rep builds muscle. Start with one set.'
-  if (f.faded) return 'Gone a little soft. One set starts winning it back.'
+  if (f.faded) return 'Gone a little soft from missed quotas. One set starts winning it back.'
   return 'Built from camera-counted reps only.'
 }

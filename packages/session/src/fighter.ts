@@ -64,9 +64,11 @@ function nextDayKey(key: string): string {
 
 /**
  * Replays history day by day. Only `move.cameraCounted` counts: corrections, self-reported reps and overrides
- * add nothing, the same rule as every camera-counted total in LevelUp.
+ * add nothing, the same rule as every camera-counted total in LevelUp. `missedDays` (local day keys) says which
+ * past days fade the fighter, normally the days the daily quota was missed and no streak freeze covered;
+ * without it, a past day with no camera-counted reps at all is missed.
  */
-export function fighterState(records: readonly SessionRecord[], now: number): FighterState {
+export function fighterState(records: readonly SessionRecord[], now: number, missedDays?: ReadonlySet<string>): FighterState {
   const perDay = new Map<string, Record<MuscleGroup, number>>()
   for (const r of records) {
     const feeds = FEEDS[r.move.exerciseId]
@@ -80,20 +82,23 @@ export function fighterState(records: readonly SessionRecord[], now: number): Fi
   const muscles = Object.fromEntries(MUSCLE_GROUPS.map((g) => [g, { lifetimeReps: 0, effectiveReps: 0, peakReps: 0, growth: 0, level: 1 }])) as Record<MuscleGroup, MuscleState>
   const today = localDayKey(now)
   const days = [...perDay.keys()].sort()
-  let missedDays = 0
+  let missedCount = 0
   if (days.length > 0) {
     for (let key = days[0]!; key <= today; key = nextDayKey(key)) {
       const gained = perDay.get(key)
       if (gained) {
+        // Reps always count, even on a day that also counts as missed (quota not reached).
         for (const g of MUSCLE_GROUPS) {
           const m = muscles[g]
           m.lifetimeReps += gained[g]
           m.effectiveReps += gained[g]
           m.peakReps = Math.max(m.peakReps, m.effectiveReps)
         }
-      } else if (key < today) {
-        // Today isn't missed until it's over.
-        missedDays++
+      }
+      // Today isn't missed until it's over.
+      const missed = key < today && (missedDays ? missedDays.has(key) : !gained)
+      if (missed) {
+        missedCount++
         for (const g of MUSCLE_GROUPS) {
           const m = muscles[g]
           m.effectiveReps = Math.max(m.peakReps * FADE_FLOOR, m.effectiveReps * (1 - FADE_PER_MISSED_DAY))
@@ -110,5 +115,5 @@ export function fighterState(records: readonly SessionRecord[], now: number): Fi
     if (m.effectiveReps < m.peakReps - 1e-9) faded = true
   }
   const level = Math.floor(MUSCLE_GROUPS.reduce((sum, g) => sum + muscles[g].level, 0) / MUSCLE_GROUPS.length)
-  return { muscles, level, missedDays, faded }
+  return { muscles, level, missedDays: missedCount, faded }
 }

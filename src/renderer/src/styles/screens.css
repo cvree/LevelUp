@@ -314,3 +314,30 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; box-sh
 @keyframes muscle-pulse { 0% { opacity: 1; transform: scale(1); } 35% { opacity: 1; transform: scale(1.28); } 100% { transform: scale(1); } }
 .ready.animate .fighter-muscles ellipse.pulse { transform-box: fill-box; transform-origin: center; animation: muscle-pulse 650ms 350ms cubic-bezier(.2,.9,.3,1.2) both; }
 .ready.calm .fighter-muscles ellipse.pulse { opacity: 1 !important; }
+
+/* ---------------------------------------------------------------- quota, streak, XP */
+.quota-row { display: flex; align-items: center; gap: 14px; margin-top: -8px; }
+.quota-ring .track { fill: none; stroke: var(--line); stroke-width: 5; }
+.quota-ring .fill { fill: none; stroke: var(--ember); stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset 700ms cubic-bezier(.2,.8,.2,1); }
+.quota-row.met .quota-ring .fill { stroke: var(--hype); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--hype) 70%, transparent)); }
+.quota-text { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--mist); }
+.quota-text strong { color: var(--paper); font: 700 16px/1 var(--mono); }
+.quota-text span { font-size: 13px; }
+.quota-row.at-risk .quota-text span { color: var(--warn); }
+.streak { margin: 0 0 0 10px; display: flex; align-items: center; gap: 6px; padding-left: 16px; border-left: 1px solid var(--line); }
+.streak strong { font: 800 22px/1 var(--display); font-stretch: 120%; }
+.streak .freezes { font: 500 12px/1 var(--mono); color: var(--moon); }
+.flame path { fill: var(--line); }
+.flame .core { fill: var(--ink-2); }
+.flame.lit path { fill: var(--ember); }
+.flame.lit .core { fill: var(--gold); }
+.quota-row.at-risk .flame.lit { animation: flicker 1.6s ease-in-out infinite; }
+@keyframes flicker { 50% { opacity: .55; } }
+:root[data-motion="reduced"] .quota-row.at-risk .flame.lit { animation: none; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .quota-row.at-risk .flame.lit { animation: none; } }
+.xp { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
+.xp-bar { width: 100%; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.xp-bar span { display: block; height: 100%; background: var(--hype); box-shadow: 0 0 8px var(--hype); border-radius: 3px; }
+.xp-text { margin: 0; font: 500 12px/1 var(--mono); color: var(--mist); }
+.xp-gain { margin: 0; font: 800 22px/1 var(--display); font-stretch: 120%; color: var(--hype); text-shadow: 0 0 12px color-mix(in srgb, var(--hype) 60%, transparent); }
+.ready.animate .xp-gain { animation: fade 300ms 800ms both; }

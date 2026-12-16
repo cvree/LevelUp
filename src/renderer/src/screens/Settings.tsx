@@ -26,6 +26,7 @@ export function Settings(): React.JSX.Element {
           <div className="set-grid">
             <Stepper label="Focus" value={r.focusMinutes} min={5} max={120} step={5} unit="min" onChange={(v) => setRoutine({ focusMinutes: v })} />
             <Stepper label="Reps" value={r.reps} min={1} max={100} unit="reps" onChange={(v) => setRoutine({ reps: v })} />
+            <Stepper label="Daily quota" value={settings.dailyQuota} min={5} max={500} step={5} unit="reps a day" onChange={(v) => void C.updateSettings({ dailyQuota: v })} />
             <label className="field">
               <span className="field-label">Exercise</span>
               <select value={r.exerciseId} onChange={(e) => setRoutine({ exerciseId: e.target.value })}>
@@ -33,6 +34,7 @@ export function Settings(): React.JSX.Element {
               </select>
             </label>
           </div>
+          <p className="fine">The daily quota counts camera-counted reps from every set that day. Miss it and your streak breaks, you lose some XP and your fighter goes a little soft. Double it to earn a streak freeze.</p>
           <p className="fine">Rep standards are provisional and visible in Diagnostics. Knee push-ups are their own exercise, never counted as failed push-ups. Sit-up detection is in Beta.</p>
         </div>
 

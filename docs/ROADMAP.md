@@ -52,9 +52,9 @@ The phases below are ordered for that.
   and opacity scale with growth, bone stroke thickening slightly. On the Lobby, plus a growth (or fade) moment
   on Ready in the same brief style as level-up, full and reduced motion. Reference: "05 · Your fighter grows"
   at the bottom of the look playground, https://claude.ai/artifact/CFp761nssJUS3EN4iqQ77r (M)
-- [ ] **XP, levels and losing them.** XP from measured focus and camera-counted reps; a missed daily quota
+- [~] **XP, levels and losing them.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) XP from measured focus and camera-counted reps; a missed daily quota
   costs XP and can drop a level. Copy is fun, not cruel ("Your fighter got a little soft. Win it back."). (M)
-- [ ] **Daily quota, auto-counted (Duolingo-style).** Confirmed by cv. Set reps per day once; the camera counts
+- [~] **Daily quota, auto-counted (Duolingo-style).** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); evening nudges still to do) Confirmed by cv. Set reps per day once; the camera counts
   toward it across every session. Lobby shows the quota ring and streak flame; a missed quota breaks the streak
   and fades the fighter (pure logic in `packages/session` first, then UI). Cheeky Windows nudges in the evening
   if the quota isn't done, opt-in, never more than one a day. Streak freeze earned by overshooting. (M)

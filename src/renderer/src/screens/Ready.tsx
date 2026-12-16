@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { exerciseById } from '@readyup/exercise'
-import { fighterState, formatClock, type FighterState, type MuscleGroup } from '@readyup/session'
+import { fighterState, formatClock, progressState, type FighterState, type MuscleGroup } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { Fighter } from '../ui/Fighter'
@@ -36,7 +36,7 @@ export function Ready(): React.JSX.Element {
         </dl>
         <p className="fine">{moveSummary(active.move)}</p>
         </div>
-        <GrowthMoment history={history} sessionId={active.id} reduced={reduced} />
+        <GrowthMoment history={history} sessionId={active.id} quota={settings.dailyQuota} reduced={reduced} />
         </div>
         <div className="row">
           <button ref={launchRef} className="btn gold big launch" onClick={() => void C.launch()}>{game ? `Launch ${game.name}` : 'Add a game to launch'} <Kbd>Enter</Kbd></button>
@@ -51,16 +51,25 @@ export function Ready(): React.JSX.Element {
 const WORD: Record<MuscleGroup, string> = { legs: 'Legs', arms: 'Arms', chest: 'Chest', core: 'Core' }
 
 /** What this ready check did for your fighter: muscles grow from the old size into the new one. */
-function GrowthMoment({ history, sessionId, reduced }: { history: ReturnType<typeof useStore.getState>['history']; sessionId: string; reduced: boolean }): React.JSX.Element | null {
+function GrowthMoment({ history, sessionId, quota, reduced }: { history: ReturnType<typeof useStore.getState>['history']; sessionId: string; quota: number; reduced: boolean }): React.JSX.Element | null {
   const t = C.now()
-  const after = fighterState(history, t)
-  const before = fighterState(history.filter((r) => r.id !== sessionId), t)
+  const without = history.filter((r) => r.id !== sessionId)
+  const pAfter = progressState(history, t, quota)
+  const pBefore = progressState(without, t, quota)
+  const missed = new Set(pAfter.days.filter((d) => d.missed && !d.frozen).map((d) => d.key))
+  const after = fighterState(history, t, missed)
+  const before = fighterState(without, t, missed)
   const line = growthLine(before, after)
-  if (!line) return null
+  const xp = pAfter.xp - pBefore.xp
+  const quotaJustMet = pAfter.today.met && !pBefore.today.met
+  if (!line && xp <= 0) return null
   return (
     <div className="growth">
-      <Fighter state={after} from={before} pulse={gainedGroups(before, after)} size={180} reduced={reduced} />
-      <p className="growth-line" data-testid="growth-line">{line}</p>
+      <Fighter state={after} from={before} pulse={gainedGroups(before, after)} size={150} reduced={reduced} />
+      {line && <p className="growth-line" data-testid="growth-line">{line}</p>}
+      {xp > 0 && <p className="xp-gain" data-testid="xp-gain">+{xp} XP{pAfter.level > pBefore.level ? ` · LV ${pAfter.level}` : ''}</p>}
+      {quotaJustMet && <p className="growth-line">Daily quota done{pAfter.streak > 1 ? ` · ${pAfter.streak}-day streak` : ''}</p>}
+      {!pAfter.today.met && <p className="fine">{pAfter.today.remaining} more reps today for your quota.</p>}
     </div>
   )
 }
