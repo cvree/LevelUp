@@ -114,7 +114,7 @@ The phases below are ordered for that.
 
 ## Phase 4: Twitch
 
-- [~] **Twitch sign-in.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Device-code OAuth against id.twitch.tv only, read-only scopes (redemptions, chat), token encrypted via `safeStorage`, never sent to the renderer; sign out revokes and deletes. Waits on the `needs-cv` Twitch app client ID (`TWITCH_CLIENT_ID` in `src/main/twitch.ts`). (M)
+- [~] **Twitch sign-in.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Device-code OAuth against id.twitch.tv only, read-only scopes (redemptions, chat), token encrypted via `safeStorage`, never sent to the renderer; sign out revokes and deletes. Client ID built in (`TWITCH_CLIENT_ID` in `src/main/twitch.ts`). (M)
 - [~] **Viewer challenges, slice 1: rules.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Pure queue logic in `packages/session/src/challenges.ts`:
   `!pushups N` parsing, per-viewer and global cooldowns, per-challenge and per-stream rep caps (trimmed, not
   refused), queue size, allowed exercises, pause-all, friendly chat replies. Off by default. (S)
@@ -123,7 +123,7 @@ The phases below are ordered for that.
   AND switched on; read-only, never posts. Settings for pause, allowed exercises, caps, skip and "new stream". (M)
 - [~] **Viewer challenges, slice 3: on screen.** ([PR 2](https://github.com/cvree/ReadyUp/pull/2)) Queue in the Lobby ("cvfan challenged you: 20 push-ups"),
   the head becomes the next Move set, and the stream widget shows the queue and who's up. (M)
-- [ ] `needs-cv` Register the Twitch application and test on a real stream.
+- [~] `needs-cv` Register the Twitch application (done: "LevelUp Unlock", public client, built in) and test on a real stream.
 
 ## Phase 5: Every camera, plus a phone view
 

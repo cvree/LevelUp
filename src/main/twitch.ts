@@ -8,9 +8,10 @@ import type { KeyProtector } from './flex'
  * Talks only to id.twitch.tv. The token is stored encrypted (OS-protected via safeStorage) and never leaves main.
  * Nothing happens until the user presses Sign in. Signing out revokes the token and deletes the file.
  *
- * Fill in TWITCH_CLIENT_ID after registering a Twitch application (public client, device code grant): needs-cv.
+ * TWITCH_CLIENT_ID is the registered Twitch application (public client, device code grant).
  */
-export const TWITCH_CLIENT_ID = ''
+/** cv's Twitch application "LevelUp Unlock" (public client). A client ID is public by design; there is no secret. */
+export const TWITCH_CLIENT_ID = 'fbll6p4qzgvlv5xpvda2sxpo3kbpn8'
 export const TWITCH_HOST = 'https://id.twitch.tv'
 /** Read channel-point redemptions and chat, for viewer challenges. Nothing that can post or change the channel. */
 export const TWITCH_SCOPES = ['channel:read:redemptions', 'user:read:chat']

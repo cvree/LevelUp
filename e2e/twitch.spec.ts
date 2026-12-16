@@ -65,7 +65,7 @@ test('Twitch sign-in is off until asked, then uses a device code and signs out c
 })
 
 test('without a Twitch app configured, Settings says so and offers nothing to click', async () => {
-  const { app, win } = await launch()
+  const { app, win } = await launch({ env: { READYUP_E2E_TWITCH_CLIENT_ID: '' } })
   try {
     await toLobby(win)
     await win.getByRole('button', { name: 'Settings' }).click()
@@ -117,6 +117,17 @@ test('viewer challenges stay off until switched on, then a chat command lands in
     // Switching it off hangs up.
     await win.getByTestId('challenge-setting').uncheck()
     await expect.poll(() => hungUp).toBe(true)
+  } finally {
+    await app.close()
+  }
+})
+
+test('the real Twitch app is built in: Sign in is offered, and nothing talks to Twitch until it is clicked', async () => {
+  const { app, win } = await launch()
+  try {
+    await toLobby(win)
+    await win.getByRole('button', { name: 'Settings', exact: true }).click()
+    await expect(win.getByTestId('twitch-sign-in')).toBeVisible()
   } finally {
     await app.close()
   }

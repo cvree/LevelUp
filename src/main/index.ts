@@ -76,6 +76,8 @@ let history: HistoryStore
 let active: ActiveSessionStore
 let flex: FlexStore
 let twitch: TwitchAuth
+/** Tests can swap in a fake app id, or blank it with READYUP_E2E_TWITCH_CLIENT_ID="" to see the unconfigured state. */
+const twitchClientId = (): string => (E2E && process.env.READYUP_E2E_TWITCH_CLIENT_ID !== undefined ? process.env.READYUP_E2E_TWITCH_CLIENT_ID : TWITCH_CLIENT_ID)
 let challenges: TwitchEvents
 let owLock: OverwatchLock
 function syncFpsLock(): Promise<unknown> {
@@ -549,7 +551,7 @@ app.whenReady().then(() => {
   active = new ActiveSessionStore(app.getPath('userData'), warn)
   flex = new FlexStore(app.getPath('userData'), flexProtector)
   twitch = new TwitchAuth(
-    (E2E && process.env.READYUP_E2E_TWITCH_CLIENT_ID) || TWITCH_CLIENT_ID,
+    twitchClientId(),
     app.getPath('userData'),
     flexProtector,
     (E2E && process.env.READYUP_E2E_TWITCH_BASE) || TWITCH_HOST,
@@ -573,7 +575,7 @@ app.whenReady().then(() => {
     onEvent: (type, data) => log.add({ type, data })
   })
   challenges = new TwitchEvents({
-    clientId: (E2E && process.env.READYUP_E2E_TWITCH_CLIENT_ID) || TWITCH_CLIENT_ID,
+    clientId: twitchClientId(),
     token: () => twitch.accessToken(),
     userId: () => twitch.userId(),
     eventsubUrl: (E2E && process.env.READYUP_E2E_EVENTSUB_URL) || undefined,
