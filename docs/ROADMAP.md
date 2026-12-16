@@ -79,7 +79,7 @@ The phases below are ordered for that.
 
 - [~] **Stream widget.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Local browser source on `127.0.0.1` for Streamlabs Desktop and OBS: ready-check bar,
   live count, XP, fighter, hype alerts in magenta. Opt-in, off by default. (M)
-- [~] **Discord Rich Presence.** Opt-in; phase, count, level and streak via the local Discord pipe (no network from LevelUp itself). Built, off by default. `needs-cv`: create a Discord application and paste its client ID into `DISCORD_CLIENT_ID` in `src/main/discord.ts`. (M) [PR 1](https://github.com/cvree/ReadyUp/pull/1)
+- [~] **Discord Rich Presence.** Opt-in; phase, count, level and streak via the local Discord pipe (no network from LevelUp itself). Built, off by default. Application ID built in (`DISCORD_CLIENT_ID` in `src/main/discord.ts`). (M) [PR 1](https://github.com/cvree/ReadyUp/pull/1)
 - [~] **Discord bot spike.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1), [docs/spikes/discord-bot.md](spikes/discord-bot.md); waiting on cv's decisions) A bot needs to be online, so it needs a small hosted service. Design doc: hosting,
   what data leaves the PC (counts, levels, streaks only), slash commands (`/levelup stats`, `/levelup
   leaderboard`, `/levelup challenge @friend`), daily quota pings, opt-in account linking. Decide with cv. (S)
@@ -88,7 +88,7 @@ The phases below are ordered for that.
   drawn locally on a canvas (text and fighter only, never camera). Copy image to paste into Discord, or save PNG.
   From Ready (S) and the Lobby fighter card. (M)
 - [ ] **Compete with friends.** Weekly leagues and head-to-head rep battles, through the bot. (L, split)
-- [ ] `needs-cv` Create the Discord application and share its client ID.
+- [x] `needs-cv` Create the Discord application and share its client ID. (Done 2026-12-16, built in.)
 
 ## Phase 3: FPS lock (skip your set, lose your frames)
 
