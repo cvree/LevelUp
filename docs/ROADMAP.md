@@ -48,7 +48,7 @@ The phases below are ordered for that.
   (counted at 3× its reps) → core. Overrides and corrections add nothing. **Muscles fade slowly** when you stop
   (cv: "LOSE levels"): decay per missed day, tuned so a week off costs a little and a month off costs a lot,
   never to zero. (S)
-- [ ] **Growing avatar, UI.** Double-bicep-flex stick figure: acid-green bones, cyan (hype) muscle glow whose size
+- [~] **Growing avatar, UI.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Double-bicep-flex stick figure: acid-green bones, cyan (hype) muscle glow whose size
   and opacity scale with growth, bone stroke thickening slightly. On the Lobby, plus a growth (or fade) moment
   on Ready in the same brief style as level-up, full and reduced motion. Reference: "05 · Your fighter grows"
   at the bottom of the look playground, https://claude.ai/artifact/CFp761nssJUS3EN4iqQ77r (M)

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { elapsedMs, formatClock, remainingMs, weekTotals } from '@readyup/session'
+import { elapsedMs, fighterState, formatClock, remainingMs, weekTotals } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
+import { Fighter } from '../ui/Fighter'
 import { Kbd, ReadyCheck, Shell, useKeys } from '../ui/kit'
 import { partOfDay, routineMove, slotsFor } from './common'
 
@@ -13,6 +14,8 @@ export function Lobby(): React.JSX.Element {
   const [task, setTask] = useState('')
   const t = C.now()
   const week = weekTotals(history, t)
+  const fighter = fighterState(history, t)
+  const reduced = useStore((s) => s.reducedMotion)
   const game = C.chosenGame(settings)
   const isReady = active?.phase === 'ready'
   const inProgress = active && !isReady
@@ -30,6 +33,7 @@ export function Lobby(): React.JSX.Element {
   const slots = slotsFor(settings, active, t)
   return (
     <Shell title="Home">
+      <div className="lobby-grid">
       <section className="lobby">
         <p className="eyebrow">{partOfDay(t)}</p>
 
@@ -83,6 +87,26 @@ export function Lobby(): React.JSX.Element {
           </>
         )}
       </section>
+      <aside className="fighter-card" aria-label="Your fighter">
+        <p className="eyebrow">Your fighter</p>
+        <Fighter state={fighter} size={200} reduced={reduced} />
+        <p className="fighter-level">LV {fighter.level}</p>
+        <ul className="fighter-groups">
+          <li>legs <b>{fighter.muscles.legs.level}</b></li>
+          <li>arms <b>{fighter.muscles.arms.level}</b></li>
+          <li>chest <b>{fighter.muscles.chest.level}</b></li>
+          <li>core <b>{fighter.muscles.core.level}</b></li>
+        </ul>
+        <p className="fighter-note">{fighterNote(fighter)}</p>
+      </aside>
+      </div>
     </Shell>
   )
+}
+
+function fighterNote(f: ReturnType<typeof fighterState>): string {
+  const total = f.muscles.legs.lifetimeReps + f.muscles.arms.lifetimeReps + f.muscles.core.lifetimeReps
+  if (total === 0) return 'Every camera-counted rep builds muscle. Start with one set.'
+  if (f.faded) return 'Gone a little soft. One set starts winning it back.'
+  return 'Built from camera-counted reps only.'
 }

@@ -13,6 +13,8 @@
   --ok: #8fd3a8;
   --warn: #f0b566;
   --bad: #f08a7e;
+  /* Hype accent: only for hype moments (growth, level-ups, combos). See docs/TASTE.md. */
+  --hype: hsl(180 100% 68%);
 
   --display: 'Anybody Variable', 'Arial Narrow', sans-serif;
   --body: 'Instrument Sans Variable', 'Segoe UI', system-ui, sans-serif;
