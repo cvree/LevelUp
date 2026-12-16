@@ -74,8 +74,13 @@ summaries of their taste from other chats; screenshots described in words._
     streamlabs. discord etc. also have an app. but main focus on the integrations. make it cool and fun. cool
     graffiti. h&m. lose levels. auto quote count. compare with friends. compete and share"
     - Graffiti: a street/graffiti direction is being explored in the look playground; look code to follow.
-    - "h&m" and "auto quote count": meaning not confirmed yet (working reading for the second: an
-      auto-counted daily quota).
+    - "h&m": meaning not confirmed yet.
+  - 2026-12-16 · cv confirmed "auto quote count" = an auto-counted daily quota, **Duolingo-style** for the user:
+    streaks, a daily goal the camera counts by itself, cheeky nudges, streak saves. And: "track body photos if
+    permission turned on. think BeReal style." BeReal sends everyone one prompt at a random time each day and
+    gives two minutes to snap front and back cameras at once, unfiltered
+    ([Wikipedia](https://en.wikipedia.org/wiki/BeReal)). For LevelUp: a random daily "flex check" prompt, a
+    short window, an honest unposed progress photo. Off by default, local unless the user shares it.
 - Hate:
 
 ## Taste log

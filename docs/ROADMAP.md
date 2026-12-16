@@ -54,8 +54,15 @@ The phases below are ordered for that.
   at the bottom of the look playground, https://claude.ai/artifact/CFp761nssJUS3EN4iqQ77r (M)
 - [ ] **XP, levels and losing them.** XP from measured focus and camera-counted reps; a missed daily quota
   costs XP and can drop a level. Copy is fun, not cruel ("Your fighter got a little soft. Win it back."). (M)
-- [ ] **Daily quota, auto-counted.** Set reps per day once; the camera counts toward it across sessions.
-  _Assumption: this is what cv meant by "auto quote count"; confirm before building UI._ (S)
+- [ ] **Daily quota, auto-counted (Duolingo-style).** Confirmed by cv. Set reps per day once; the camera counts
+  toward it across every session. Lobby shows the quota ring and streak flame; a missed quota breaks the streak
+  and fades the fighter (pure logic in `packages/session` first, then UI). Cheeky Windows nudges in the evening
+  if the quota isn't done, opt-in, never more than one a day. Streak freeze earned by overshooting. (M)
+- [ ] **Flex check: BeReal-style body progress photos.** Opt-in only. Once a day at a random time, LevelUp asks
+  for a two-minute "flex check": a quick unposed photo from the camera, stored only on this PC (encrypted with
+  Electron `safeStorage`, in its own folder, deletable in one click), shown as a timeline next to the fighter.
+  Never uploaded; sharing is an explicit per-photo action later. The privacy e2e test keeps failing on any image
+  outside that opt-in folder, and a new test proves nothing is written while the setting is off. (M)
 - [ ] **Apply the chosen look (Neon).** New tokens from the final look in `docs/TASTE.md`: acid-green accent,
   cyan hype accent, green-tinted ink, Chakra Petch display (bundle the font, OFL, add to notices), 6px corners,
   3° slot slant, glow and grain. Move screen: glowing skeleton over the live camera with a giant pulsing count.
