@@ -103,8 +103,13 @@ The phases below are ordered for that.
 ## Phase 4: Twitch
 
 - [~] **Twitch sign-in.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Device-code OAuth against id.twitch.tv only, read-only scopes (redemptions, chat), token encrypted via `safeStorage`, never sent to the renderer; sign out revokes and deletes. Waits on the `needs-cv` Twitch app client ID (`TWITCH_CLIENT_ID` in `src/main/twitch.ts`). (M)
-- [ ] **Viewer challenges.** EventSub WebSocket: channel-point redemptions and `!pushups N` queue a Move set,
-  with cooldowns, max reps and a pause-all switch; shown on the stream widget. (L, split)
+- [~] **Viewer challenges, slice 1: rules.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Pure queue logic in `packages/session/src/challenges.ts`:
+  `!pushups N` parsing, per-viewer and global cooldowns, per-challenge and per-stream rep caps (trimmed, not
+  refused), queue size, allowed exercises, pause-all, friendly chat replies. Off by default. (S)
+- [ ] **Viewer challenges, slice 2: EventSub.** WebSocket to Twitch EventSub (chat messages, channel-point
+  redemptions) using the sign-in token, feeding slice 1; settings for the rules. (M)
+- [ ] **Viewer challenges, slice 3: on screen.** Queue in the Lobby ("cvfan challenged you: 20 push-ups"),
+  the head becomes the next Move set, and the stream widget shows the queue and who's up. (M)
 - [ ] `needs-cv` Register the Twitch application and test on a real stream.
 
 ## Phase 5: Every camera, plus a phone view
