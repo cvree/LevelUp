@@ -80,7 +80,7 @@ The phases below are ordered for that.
 - [~] **Stream widget.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Local browser source on `127.0.0.1` for Streamlabs Desktop and OBS: ready-check bar,
   live count, XP, fighter, hype alerts in magenta. Opt-in, off by default. (M)
 - [~] **Discord Rich Presence.** Opt-in; phase, count, level and streak via the local Discord pipe (no network from LevelUp itself). Built, off by default. `needs-cv`: create a Discord application and paste its client ID into `DISCORD_CLIENT_ID` in `src/main/discord.ts`. (M) [PR 1](https://github.com/cvree/ReadyUp/pull/1)
-- [ ] **Discord bot spike.** A bot needs to be online, so it needs a small hosted service. Design doc: hosting,
+- [~] **Discord bot spike.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1), [docs/spikes/discord-bot.md](spikes/discord-bot.md); waiting on cv's decisions) A bot needs to be online, so it needs a small hosted service. Design doc: hosting,
   what data leaves the PC (counts, levels, streaks only), slash commands (`/levelup stats`, `/levelup
   leaderboard`, `/levelup challenge @friend`), daily quota pings, opt-in account linking. Decide with cv. (S)
 - [ ] **Discord bot.** Built from the spike, in slices. (L, split after the spike)
@@ -92,7 +92,7 @@ The phases below are ordered for that.
 
 ## Phase 3: FPS lock (skip your set, lose your frames)
 
-- [ ] **FPS lock spike.** Design doc. If you skip your set, cap the chosen game to 15–30 FPS; finish it and the
+- [~] **FPS lock spike.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1), [docs/spikes/fps-lock.md](spikes/fps-lock.md); waiting on cv's decisions) Design doc. If you skip your set, cap the chosen game to 15–30 FPS; finish it and the
   original cap comes back. Routes in order: NVIDIA driver profile frame limiter (NVAPI DRS), AMD Radeon Chill /
   frame target, then RTSS profiles if installed. Driver and limiter settings only, never game memory, so
   anti-cheat isn't touched. Read and save the original value first; restore on completion, on app exit and at
