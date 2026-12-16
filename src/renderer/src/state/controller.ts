@@ -1,5 +1,5 @@
 import {
-  answerTask, applyOverride, elapsedMs, endFocus, flexStatus, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
+  answerTask, applyOverride, routineForChallenge, setAnswersChallenge, elapsedMs, endFocus, flexStatus, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
   type ActiveSession, type FlexStatus, type MoveOverride, type TaskResult
 } from '@readyup/session'
 import { EXERCISE_NAMES, exerciseById } from '@readyup/exercise'
@@ -41,6 +41,8 @@ export async function boot(): Promise<void> {
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => applyMotion(get().settings))
   api().onPower(onPower)
   api().onFlexPrompt(onFlexPrompt)
+  api().onChallenge((challenges) => set({ challenges }))
+  void api().challengeState().then((challenges) => set({ challenges }))
   api().onFpsLock((e) => {
     if (e.closed && e.status.state === 'locked') toast(`Overwatch closed. Your next game is locked at ${e.status.fps} FPS until you earn it: start a ready check.`)
   })
@@ -110,7 +112,9 @@ async function persist(a: ActiveSession | null): Promise<void> {
 export async function startFocus(task: string): Promise<void> {
   const { settings, active } = get()
   if (active && active.phase === 'ready') await api().clearActiveSession()
-  const s = newSession(settings.routine, task, now(), uid())
+  // A viewer's challenge, if one is waiting, becomes this ready check's Move set.
+  const head = get().challenges?.state.queue[0]
+  const s = newSession(routineForChallenge(settings.routine, head), task, now(), uid())
   set({ recovered: false, sleptDuringFocus: false })
   await persist(s)
   api().log('session.focus_started', { focusMinutes: settings.routine.focusMinutes })
@@ -235,6 +239,11 @@ async function goReady(): Promise<void> {
   await persist(ready)
   const history = await api().saveRecord(toRecord(ready, 'ready', now()))
   set({ history })
+  const head = get().challenges?.state.queue[0]
+  if (head && ready.move.override === null && setAnswersChallenge(ready.move, head)) {
+    set({ challenges: await api().challengeComplete(head.id) })
+    toast(`Challenge done: ${head.reps} ${exerciseById(head.exerciseId).name.toLowerCase()} for ${head.viewer}.`)
+  }
   api().log('session.ready', { cameraCounted: ready.move.cameraCounted, corrections: ready.move.corrections.length, override: ready.move.override?.reason ?? null })
   go('ready')
   if (get().settings.sound) playReadyChord()

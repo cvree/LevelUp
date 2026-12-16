@@ -63,6 +63,8 @@ export interface ReadyUpApi {
   /** Viewer challenges (needs Twitch sign-in and the switch in Settings). */
   challengeState(): Promise<ChallengeView>
   challengeSkip(): Promise<ChallengeView>
+  /** The streamer finished the queue head's set (only the main process decides it was the head). */
+  challengeComplete(id: string): Promise<ChallengeView>
   /** New stream: empties the queue and resets the per-stream cap. */
   challengeReset(): Promise<ChallengeView>
   onChallenge(cb: (v: ChallengeView) => void): () => void

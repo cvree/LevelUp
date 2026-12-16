@@ -285,6 +285,10 @@ function registerIpc(): void {
   handle(IPC.challengeState, () => challengeView())
   handle(IPC.fpsLockStatus, () => owLock.getStatus())
   handle(IPC.challengeSkip, () => { challenges.skipHead(); return challengeView() })
+  handle(IPC.challengeComplete, (_e, id) => {
+    if (challenges.getState().queue[0]?.id === z.string().max(80).parse(id)) challenges.completeHead()
+    return challengeView()
+  })
   handle(IPC.challengeReset, () => { lastVerdict = null; challenges.reset(); return challengeView() })
   handle(IPC.twitchOpenActivate, async () => {
     if (E2E) return true

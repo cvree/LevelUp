@@ -37,7 +37,8 @@ export function startWidgetFeed(now: () => number): void {
 }
 
 export function widgetState(t: number): WidgetState {
-  const { settings, history, active } = useStore.getState()
+  const { settings, history, active, challenges } = useStore.getState()
+  const head = settings.challenges.enabled ? challenges?.state.queue[0] : undefined
   const p = progressState(history, t, settings.dailyQuota)
   const missed = new Set(p.days.filter((d) => d.missed && !d.frozen).map((d) => d.key))
   const f = fighterState(history, t, missed)
@@ -59,6 +60,9 @@ export function widgetState(t: number): WidgetState {
     streak: p.streak,
     quotaReps: p.today.reps + live,
     quota: p.quota,
-    fighter: { legs: f.muscles.legs.growth, arms: f.muscles.arms.growth, chest: f.muscles.chest.growth, core: f.muscles.core.growth }
+    fighter: { legs: f.muscles.legs.growth, arms: f.muscles.arms.growth, chest: f.muscles.chest.growth, core: f.muscles.core.growth },
+    challenge: head
+      ? { id: head.id.slice(0, 80), viewer: head.viewer.slice(0, 40), reps: head.reps, exercise: exerciseById(head.exerciseId).name.slice(0, 40), waiting: (challenges?.state.queue.length ?? 1) - 1 }
+      : null
   }
 }

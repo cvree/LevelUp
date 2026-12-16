@@ -20,7 +20,7 @@ test('renderer is sandboxed, isolated and has no Node access', async () => {
     expect(globals.require).toBe('undefined')
     expect(globals.process).toBe('undefined')
     expect(globals.api).toEqual([
-      'addMatch', 'challengeReset', 'challengeSkip', 'challengeState', 'clearActiveSession', 'copyShareCard', 'copyText', 'deleteAllData', 'discordStatus', 'exportHistory', 'exportLog', 'flexDelete', 'flexDeleteAll', 'flexList', 'flexRead', 'flexSave', 'fpsLockStatus', 'getRuntimeConfig', 'getSettings', 'getStartupMetrics',
+      'addMatch', 'challengeComplete', 'challengeReset', 'challengeSkip', 'challengeState', 'clearActiveSession', 'copyShareCard', 'copyText', 'deleteAllData', 'discordStatus', 'exportHistory', 'exportLog', 'flexDelete', 'flexDeleteAll', 'flexList', 'flexRead', 'flexSave', 'fpsLockStatus', 'getRuntimeConfig', 'getSettings', 'getStartupMetrics',
       'getSystemInfo', 'launchGame', 'listHistory', 'loadActiveSession', 'log', 'notify', 'onChallenge', 'onFlexPrompt', 'onFpsLock', 'onPower', 'openCameraSettings', 'pickShortcut',
       'pushWidgetState', 'saveActiveSession', 'saveRecord', 'saveShareCard', 'twitchCancel', 'twitchOpenActivate', 'twitchSignIn', 'twitchSignOut', 'twitchStatus', 'updateSettings', 'validateGame', 'widgetStatus'
     ])

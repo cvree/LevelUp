@@ -108,6 +108,10 @@ test('viewer challenges stay off until switched on, then a chat command lands in
     await expect(win.getByTestId('challenge-status')).toContainText('25 of 300 reps taken this stream.')
     const view = await win.evaluate(() => window.readyup.challengeState())
     expect(view.state.queue[0]).toMatchObject({ viewer: 'nightowl', exerciseId: 'push_up', reps: 25 })
+    // The head shows on Home and becomes the next ready check's set.
+    await win.getByRole('button', { name: 'LevelUp, go to home' }).click()
+    await expect(win.getByTestId('challenge-banner')).toContainText('nightowl challenged you: 25 push-ups')
+    await win.getByRole('button', { name: 'Settings', exact: true }).click()
     await win.getByTestId('challenge-reset').click()
     await expect(win.getByTestId('challenge-status')).not.toContainText('waiting')
     // Switching it off hangs up.

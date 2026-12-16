@@ -125,3 +125,13 @@ export function challengeReply(v: ChallengeVerdict, viewer: string, exerciseName
     default: return null
   }
 }
+
+/** The next ready check's Move set: the queue head's exercise and reps, everything else from the routine. */
+export function routineForChallenge<R extends { exerciseId: string; reps: number }>(routine: R, head: Challenge | undefined): R {
+  return head ? { ...routine, exerciseId: head.exerciseId, reps: head.reps } : routine
+}
+
+/** Whether a finished set answers the queue head (same exercise, same reps). Lets a restarted app still credit it. */
+export function setAnswersChallenge(move: { exerciseId: string; target: number }, head: Challenge | undefined): boolean {
+  return Boolean(head && head.exerciseId === move.exerciseId && head.reps === move.target)
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { elapsedMs, fighterState, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
+import { exerciseById } from '@readyup/exercise'
+import { elapsedMs, fighterState, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { Fighter } from '../ui/Fighter'
@@ -10,6 +11,7 @@ import { partOfDay, routineMove, slotsFor } from './common'
 
 export function Lobby(): React.JSX.Element {
   const settings = useStore((s) => s.settings)
+  const challengeView = useStore((s) => s.challenges)
   const active = useStore((s) => s.active)
   const recovered = useStore((s) => s.recovered)
   const history = useStore((s) => s.history)
@@ -37,12 +39,16 @@ export function Lobby(): React.JSX.Element {
     if (!inProgress && !isReady) document.getElementById('task')?.focus()
   }, [inProgress, isReady])
 
-  const slots = slotsFor(settings, active, t)
+  // A waiting viewer challenge is the next Move set, so Home shows that set rather than the usual routine.
+  const head = settings.challenges.enabled ? challengeView?.state.queue[0] : undefined
+  const next = head ? { ...settings, routine: routineForChallenge(settings.routine, head) } : settings
+  const slots = slotsFor(next, active, t)
   return (
     <Shell title="Home">
       <div className="lobby-grid">
       <section className="lobby">
         {flexOpen && <FlexBanner phase={flexOpen} />}
+        <ChallengeBanner />
         <p className="eyebrow">{partOfDay(t)}</p>
 
         {isReady && (
@@ -91,7 +97,7 @@ export function Lobby(): React.JSX.Element {
               {week.readyChecks === 0
                 ? 'Your first ready check is waiting.'
                 : `${week.readyChecks} ready check${week.readyChecks === 1 ? '' : 's'} this week · ${Math.round(week.focusMs / 60000)} min focused`}
-              {' · '}{settings.routine.focusMinutes} min focus, then {routineMove(settings)}
+              {' · '}{settings.routine.focusMinutes} min focus, then {routineMove(next)}
             </p>
           </>
         )}
@@ -115,6 +121,21 @@ export function Lobby(): React.JSX.Element {
       </aside>
       </div>
     </Shell>
+  )
+}
+
+/** The next viewer challenge. It becomes the Move set of the next ready check. */
+function ChallengeBanner(): React.JSX.Element | null {
+  const view = useStore((s) => s.challenges)
+  const enabled = useStore((s) => s.settings.challenges.enabled)
+  const head = view?.state.queue[0]
+  if (!enabled || !head) return null
+  const more = (view?.state.queue.length ?? 1) - 1
+  return (
+    <div className="flex-banner challenge-banner" role="status" data-testid="challenge-banner">
+      <span><b>{head.viewer} challenged you: {head.reps} {exerciseById(head.exerciseId).name.toLowerCase()}</b> Your next set takes it.{more > 0 ? ` ${more} more waiting.` : ''}</span>
+      <button className="btn ghost small" onClick={() => void window.readyup.challengeSkip()}>Skip</button>
+    </div>
   )
 }
 

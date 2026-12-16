@@ -53,6 +53,7 @@ const api: ReadyUpApi = {
   twitchOpenActivate: () => ipcRenderer.invoke(IPC.twitchOpenActivate),
   challengeState: () => ipcRenderer.invoke(IPC.challengeState),
   challengeSkip: () => ipcRenderer.invoke(IPC.challengeSkip),
+  challengeComplete: (id) => ipcRenderer.invoke(IPC.challengeComplete, id),
   challengeReset: () => ipcRenderer.invoke(IPC.challengeReset),
   onChallenge: (cb) => {
     const listener = (_e: IpcRendererEvent, v: ChallengeView): void => cb(v)

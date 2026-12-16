@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_CHALLENGE_RULES, challengeReply, parseRedemption, completeHead, emptyChallengeState, offerChallenge, parseChatCommand, skipHead, type ChallengeRules } from '@readyup/session'
+import { DEFAULT_CHALLENGE_RULES, challengeReply, parseRedemption, routineForChallenge, setAnswersChallenge, completeHead, emptyChallengeState, offerChallenge, parseChatCommand, skipHead, type ChallengeRules } from '@readyup/session'
 
 const R: ChallengeRules = { ...DEFAULT_CHALLENGE_RULES, enabled: true }
 const T = 1_765_000_000_000
@@ -55,5 +55,15 @@ describe('viewer challenges', () => {
     s = skipHead(s)
     expect(s.streamReps).toBe(25)
     expect(s.queue).toEqual([])
+  })
+
+  it('turns the queue head into the next set and recognises when a set answers it', () => {
+    const head = { id: 'x', source: 'chat' as const, viewer: 'nightowl', exerciseId: 'squat', reps: 25, at: 1 }
+    const routine = { focusMinutes: 25, exerciseId: 'push_up', reps: 10, gameId: null }
+    expect(routineForChallenge(routine, head)).toEqual({ focusMinutes: 25, exerciseId: 'squat', reps: 25, gameId: null })
+    expect(routineForChallenge(routine, undefined)).toBe(routine)
+    expect(setAnswersChallenge({ exerciseId: 'squat', target: 25 }, head)).toBe(true)
+    expect(setAnswersChallenge({ exerciseId: 'push_up', target: 25 }, head)).toBe(false)
+    expect(setAnswersChallenge({ exerciseId: 'squat', target: 25 }, undefined)).toBe(false)
   })
 })
