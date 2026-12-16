@@ -20,13 +20,24 @@ examples and every lasting review comment get added below; **their words win ove
 
 ## Visual rules
 
-- Dark theme. Palette: ink, slate, paper text; one tint per phase: moonlight (Focus) → ember (Move) → gold (Play).
-  Neon magenta is reserved for hype moments (see the owner's examples).
-- Type: Anybody (display, uses the width axis for drama), Instrument Sans (UI), IBM Plex Mono (Diagnostics only).
-- Signature: the ready-check bar, three slots. Only slot *edges* slant; text, numerals, icons, buttons and camera
-  overlays stay level.
-- One primary action per screen, and it's the biggest thing on it. Generous space; no dashboards of widgets.
+**Final look (cv, 16 Dec 2026): "a classy mix of the street and neon arcade… mostly the neon. But for things
+like advertisements and fun, an edgy street vibe is great."** This replaces the original Ready Check palette.
+
+**App UI = Neon.** Look code `LU1 hue113 hype180 punch98 glow71 motion47 space110 round6 slant3 Tech Tinted Hype Grain`.
+- Accent: acid green `hsl(113 98% 68%)`. Hype accent: cyan `hsl(180 100% 68%)`, **only** for hype moments
+  (combo, XP gain, level-up, alerts).
+- Base: dark green-tinted ink: `hsl(113 40% 6%)`, `hsl(113 32% 9%)`, `hsl(113 24% 14%)`.
+- Type: Chakra Petch 700 uppercase for display, Instrument Sans for body, IBM Plex Mono for labels and numbers.
+  All bundled (OFL), never loaded from the web.
+- Strong glow; smooth, not frantic, motion; airy spacing; 6px corners; nearly level 3° slot slant; a faint
+  grain texture.
+- Signature: the ready-check bar, three slots. Text, numerals, icons, buttons and camera overlays stay level.
+- One primary action per screen, and it's the biggest thing on it. No dashboards of widgets.
 - Contrast at least WCAG AA. Focus rings follow the real rectangle.
+
+**Marketing and fun moments = Street.** Graffiti display type (Sedgwick Ave Display), spray texture, an
+aggressive slant. An accent layer only: the landing page, ads, share cards, Streamlabs/OBS alerts (like "Level
+down"), Discord embeds. **Never on core app screens.**
 
 ## Motion and sound
 
@@ -47,7 +58,7 @@ _Not filled in yet. Paste here: apps, games, menus and sites they love or hate, 
 summaries of their taste from other chats; screenshots described in words._
 
 - Love:
-  - 2026-12-16 · **The chosen look: a mix of "Ready Check" and "Neon Arcade"** (picked in the look playground,
+  - 2026-12-16 · _(Superseded the same day by the final look under Visual rules.)_ **Earlier pick: a mix of "Ready Check" and "Neon Arcade"** (picked in the look playground,
     https://claude.ai/artifact/CFp761nssJUS3EN4iqQ77r). Look code: `LU1 hue42 punch90 glow70 motion70 space95
     round11 slant15 Wide Ink Hype Scanlines`.
     - Gold (hue 42) stays the brand accent on the ink base, with Anybody Wide display type.

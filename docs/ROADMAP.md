@@ -48,7 +48,7 @@ The phases below are ordered for that.
   (counted at 3× its reps) → core. Overrides and corrections add nothing. **Muscles fade slowly** when you stop
   (cv: "LOSE levels"): decay per missed day, tuned so a week off costs a little and a month off costs a lot,
   never to zero. (S)
-- [ ] **Growing avatar, UI.** Double-bicep-flex stick figure: ember bones, magenta muscle ellipses whose size
+- [ ] **Growing avatar, UI.** Double-bicep-flex stick figure: acid-green bones, cyan (hype) muscle glow whose size
   and opacity scale with growth, bone stroke thickening slightly. On the Lobby, plus a growth (or fade) moment
   on Ready in the same brief style as level-up, full and reduced motion. Reference: "05 · Your fighter grows"
   at the bottom of the look playground, https://claude.ai/artifact/CFp761nssJUS3EN4iqQ77r (M)
@@ -56,9 +56,12 @@ The phases below are ordered for that.
   costs XP and can drop a level. Copy is fun, not cruel ("Your fighter got a little soft. Win it back."). (M)
 - [ ] **Daily quota, auto-counted.** Set reps per day once; the camera counts toward it across sessions.
   _Assumption: this is what cv meant by "auto quote count"; confirm before building UI._ (S)
-- [ ] **Apply the chosen look.** Tokens for the magenta hype accent, stronger glow, ~15° slot slant, ~11px
-  corners, scanlines on camera surfaces only; Move screen gets the glowing skeleton over the live camera with a
-  giant pulsing count. Graffiti direction to be folded in once cv picks a look code. (M)
+- [ ] **Apply the chosen look (Neon).** New tokens from the final look in `docs/TASTE.md`: acid-green accent,
+  cyan hype accent, green-tinted ink, Chakra Petch display (bundle the font, OFL, add to notices), 6px corners,
+  3° slot slant, glow and grain. Move screen: glowing skeleton over the live camera with a giant pulsing count.
+  Check contrast with axe. (M)
+- [ ] **Street layer for marketing.** Landing page, share cards and stream alerts in the Street style
+  (Sedgwick Ave Display bundled, spray texture). Never on core app screens. (M)
 - [ ] **Idle budget.** Measure idle CPU and RAM of the app in the tray; add a check that fails if idle CPU or
   memory grows past the budget in `docs/TASTE.md`. (S)
 
