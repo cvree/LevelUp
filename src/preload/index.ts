@@ -33,7 +33,9 @@ const api: ReadyUpApi = {
   pushWidgetState: (state) => ipcRenderer.send(IPC.widgetState, state),
   widgetStatus: () => ipcRenderer.invoke(IPC.widgetStatus),
   copyText: (text) => ipcRenderer.invoke(IPC.copyText, text),
-  discordStatus: () => ipcRenderer.invoke(IPC.discordStatus)
+  discordStatus: () => ipcRenderer.invoke(IPC.discordStatus),
+  saveShareCard: (png, kind) => ipcRenderer.invoke(IPC.shareCardSave, png, kind),
+  copyShareCard: (png) => ipcRenderer.invoke(IPC.shareCardCopy, png)
 }
 
 contextBridge.exposeInMainWorld('readyup', api)

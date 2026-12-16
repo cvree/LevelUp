@@ -38,4 +38,8 @@ export interface ReadyUpApi {
   /** Copies short text (a link) to the clipboard. */
   copyText(text: string): Promise<boolean>
   discordStatus(): Promise<'off' | 'not_configured' | 'connecting' | 'connected' | 'no_discord'>
+  /** Saves a share card PNG (data URL) where the user picks. */
+  saveShareCard(pngDataUrl: string, kind: string): Promise<ExportResult>
+  /** Puts a share card PNG on the clipboard, ready to paste into Discord. */
+  copyShareCard(pngDataUrl: string): Promise<boolean>
 }

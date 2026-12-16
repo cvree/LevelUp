@@ -10,9 +10,9 @@ import { DEFAULT_SETTINGS, SettingsPatchSchema, SettingsSchema, migrateSettings,
  * Writes via a temp file and rename, so a crash mid-write never leaves a half-written file.
  * Windows can briefly lock files (antivirus, indexer), so the rename is retried.
  */
-export function writeFileAtomic(path: string, data: string): void {
+export function writeFileAtomic(path: string, data: string | Uint8Array): void {
   const tmp = `${path}.${process.pid}.tmp`
-  writeFileSync(tmp, data, 'utf8')
+  writeFileSync(tmp, data, typeof data === 'string' ? 'utf8' : undefined)
   let lastError: unknown
   for (let attempt = 0; attempt < 5; attempt++) {
     try {

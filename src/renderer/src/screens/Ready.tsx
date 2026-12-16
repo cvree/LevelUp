@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
 import { fighterState, formatClock, progressState, type FighterState, type MuscleGroup } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { Fighter } from '../ui/Fighter'
+import { ShareCardSheet } from '../ui/ShareCardSheet'
 import { Kbd, ReadyCheck, Shell, useKeys } from '../ui/kit'
 import { moveSummary, slotsFor, taskWord } from './common'
 
@@ -15,7 +16,8 @@ export function Ready(): React.JSX.Element {
   const launchRef = useRef<HTMLButtonElement>(null)
   const game = C.chosenGame(settings)
   const history = useStore((s) => s.history)
-  useKeys({ Enter: () => void C.launch(), Escape: () => C.notNow() })
+  const [sharing, setSharing] = useState(false)
+  useKeys({ Enter: () => void C.launch(), Escape: () => C.notNow(), s: () => setSharing(true) })
   useEffect(() => {
     launchRef.current?.focus()
   }, [])
@@ -40,9 +42,11 @@ export function Ready(): React.JSX.Element {
         </div>
         <div className="row">
           <button ref={launchRef} className="btn gold big launch" onClick={() => void C.launch()}>{game ? `Launch ${game.name}` : 'Add a game to launch'} <Kbd>Enter</Kbd></button>
+          <button className="btn ghost" onClick={() => setSharing(true)} data-testid="share-open">Share card <Kbd>S</Kbd></button>
           <button className="btn ghost" onClick={() => C.notNow()}>Not now</button>
         </div>
         <p className="fine">LevelUp opens your game's shortcut. It doesn't block your game any other way.</p>
+        <ShareCardSheet open={sharing} onClose={() => setSharing(false)} sessionId={active.id} />
       </section>
     </Shell>
   )

@@ -24,5 +24,7 @@ export const IPC = {
   widgetState: 'widget:state',
   widgetStatus: 'widget:status',
   copyText: 'platform:copy-text',
-  discordStatus: 'discord:status'
+  discordStatus: 'discord:status',
+  shareCardSave: 'share:save',
+  shareCardCopy: 'share:copy'
 } as const

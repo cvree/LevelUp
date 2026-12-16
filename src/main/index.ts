@@ -1,4 +1,4 @@
-import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, powerMonitor, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, ClipboardItem, powerMonitor, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { IPC } from '../shared/channels'
@@ -17,6 +17,7 @@ import { resolveUserData, type MigrationResult } from './migrate'
 import { WidgetServer } from './widget'
 import { DISCORD_CLIENT_ID, DiscordPresence, activityFor } from './discord'
 import { getSystemInfo } from './system'
+import { cardFileName, decodeCardPng } from './share'
 import { MIN_SIZE, placeWindow, readWindowState, type WindowState } from './window-state'
 
 const processStart = Date.now() - process.uptime() * 1000
@@ -174,6 +175,32 @@ function registerIpc(): void {
     return true
   })
   handle(IPC.discordStatus, () => discord.getStatus())
+  handle(IPC.shareCardCopy, async (_e, raw) => {
+    const png = decodeCardPng(raw)
+    if (!png) return false
+    await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(png)], { type: 'image/png' }) })])
+    log.add({ type: 'share.copied', data: { bytes: png.length } })
+    return true
+  })
+  handle(IPC.shareCardSave, async (_e, raw, kind): Promise<ExportResult> => {
+    const png = decodeCardPng(raw)
+    if (!png) return { ok: false, reason: 'error', message: 'That card could not be saved.' }
+    const name = cardFileName(kind, new Date())
+    let target: string
+    if (E2E && process.env.READYUP_E2E_EXPORT_DIR) {
+      mkdirSync(process.env.READYUP_E2E_EXPORT_DIR, { recursive: true })
+      target = join(process.env.READYUP_E2E_EXPORT_DIR, name)
+    } else {
+      const res = await dialog.showSaveDialog(mainWindow ?? new BrowserWindow({ show: false }), {
+        title: 'Save share card', defaultPath: join(app.getPath('pictures'), name), filters: [{ name: 'PNG image', extensions: ['png'] }]
+      })
+      if (res.canceled || !res.filePath) return { ok: false, reason: 'cancelled' }
+      target = res.filePath
+    }
+    writeFileAtomic(target, png)
+    log.add({ type: 'share.saved', data: { bytes: png.length } })
+    return { ok: true, path: target, bytes: png.length }
+  })
   ipcMain.on(IPC.widgetState, (e, raw) => {
     if (!trustedSender(e)) return
     const parsed = WidgetStateSchema.safeParse(raw)

@@ -123,7 +123,7 @@ export function Stepper({ label, value, min, max, step = 1, unit, onChange }: { 
 }
 
 /** Modal dialog built on <dialog>: native focus trapping, Esc to close, focus returns afterwards. */
-export function Sheet({ open, title, onClose, children, actions }: { open: boolean; title: string; onClose: () => void; children: ReactNode; actions: ReactNode }): React.JSX.Element {
+export function Sheet({ open, title, onClose, children, actions, wide = false }: { open: boolean; title: string; onClose: () => void; children: ReactNode; actions: ReactNode; wide?: boolean }): React.JSX.Element {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   useEffect(() => {
@@ -133,7 +133,7 @@ export function Sheet({ open, title, onClose, children, actions }: { open: boole
     if (!open && d.open) d.close()
   }, [open])
   return (
-    <dialog ref={ref} className="sheet" aria-labelledby={titleId} onClose={onClose} onCancel={(e) => { e.preventDefault(); onClose() }}>
+    <dialog ref={ref} className={wide ? 'sheet wide' : 'sheet'} aria-labelledby={titleId} onClose={onClose} onCancel={(e) => { e.preventDefault(); onClose() }}>
       {open && (
         <>
           <h2 id={titleId}>{title}</h2>

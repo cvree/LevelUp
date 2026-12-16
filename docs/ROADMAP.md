@@ -67,8 +67,9 @@ The phases below are ordered for that.
   cyan hype accent, green-tinted ink, Chakra Petch display (bundle the font, OFL, add to notices), 6px corners,
   3° slot slant, glow and grain. Move screen: glowing skeleton over the live camera with a giant pulsing count.
   Check contrast with axe. (M)
-- [ ] **Street layer for marketing.** Landing page, share cards and stream alerts in the Street style
-  (Sedgwick Ave Display bundled, spray texture). Never on core app screens. (M)
+- [~] **Street layer for marketing.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); share cards done, landing page and stream alerts still to do) Landing page, share cards and stream alerts in the Street style
+  (Sedgwick Ave Display bundled, spray texture). Never on core app screens. Sedgwick's numerals read badly, so
+  numbers stay in Chakra Petch and the Street font is for words only. (M)
 - [~] **Idle budget.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Measure idle CPU and RAM of the app in the tray; add a check that fails if idle CPU or
   memory grows past the budget in `docs/TASTE.md`. (S)
 
@@ -81,7 +82,9 @@ The phases below are ordered for that.
   what data leaves the PC (counts, levels, streaks only), slash commands (`/levelup stats`, `/levelup
   leaderboard`, `/levelup challenge @friend`), daily quota pings, opt-in account linking. Decide with cv. (S)
 - [ ] **Discord bot.** Built from the spike, in slices. (L, split after the spike)
-- [ ] **Share cards.** Auto-made image cards for level-ups, streaks and wins, for Discord and socials. (M)
+- [~] **Share cards.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) 1200×630 Street-style cards for level-ups, streak milestones, smashed quotas and ready checks,
+  drawn locally on a canvas (text and fighter only, never camera). Copy image to paste into Discord, or save PNG.
+  From Ready (S) and the Lobby fighter card. (M)
 - [ ] **Compete with friends.** Weekly leagues and head-to-head rep battles, through the bot. (L, split)
 - [ ] `needs-cv` Create the Discord application and share its client ID.
 

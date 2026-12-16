@@ -3,6 +3,7 @@ import { elapsedMs, fighterState, formatClock, progressState, remainingMs, weekT
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { Fighter } from '../ui/Fighter'
+import { ShareCardSheet } from '../ui/ShareCardSheet'
 import { QuotaRow, XpBar } from '../ui/Progress'
 import { Kbd, ReadyCheck, Shell, useKeys } from '../ui/kit'
 import { partOfDay, routineMove, slotsFor } from './common'
@@ -13,6 +14,7 @@ export function Lobby(): React.JSX.Element {
   const recovered = useStore((s) => s.recovered)
   const history = useStore((s) => s.history)
   const [task, setTask] = useState('')
+  const [sharing, setSharing] = useState(false)
   const t = C.now()
   const week = weekTotals(history, t)
   const progress = progressState(history, t, settings.dailyQuota)
@@ -101,6 +103,8 @@ export function Lobby(): React.JSX.Element {
           <li>core <b>{fighter.muscles.core.level}</b></li>
         </ul>
         <p className="fighter-note">{fighterNote(fighter)}</p>
+        <button className="btn ghost small share-btn" onClick={() => setSharing(true)} data-testid="share-open">Make a share card</button>
+        <ShareCardSheet open={sharing} onClose={() => setSharing(false)} />
       </aside>
       </div>
     </Shell>
