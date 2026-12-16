@@ -8,7 +8,12 @@ examples and every lasting review comment get added below; **their words win ove
 
 - **A game lobby, not a productivity app.** It should feel like the moment before a match: focused, a little
   electric, confident. Never like a to-do list or a wellness app.
-- **Earned, not nagged.** The app celebrates what you did; it never guilt-trips what you didn't.
+- **Stakes, with a grin.** You can lose levels, your fighter can go soft, and skipping your set costs you
+  frames. The copy stays fun and cheeky, never cruel or shaming (cv, 16 Dec 2026).
+- **Integrations first, app second.** Most of the time LevelUp lives in Streamlabs/OBS and Discord; the
+  desktop app is the hub, not a place you have to hang out.
+- **Featherweight.** Idle in the tray it should be invisible: target under 1% CPU and under 150 MB RAM idle,
+  and nothing heavy loaded until a camera screen opens.
 - **Quiet until it matters.** Calm during focus, energy during move, one brief, satisfying moment at the end.
 - **Fun is in the details:** the count tick, the pulse on a clean rep, READY widening, light crossing the Launch
   button once. Juice should be short (under ~1 s), skippable, and never block input.
@@ -53,6 +58,13 @@ summaries of their taste from other chats; screenshots described in words._
   - cv: "stick figure and real camera view is perfect." A glowing pose skeleton drawn over the live camera feed,
     with a giant pulsing count, is the signature of the Move screen.
   - cv wants a fighter avatar that "slowly develops more muscles based on what you do over time".
+  - 2026-12-16 · cv, in their words: "if you don't do the stuff it caps your fps to 15-30. then sets it back to
+    the original number. extremely lightweight program interaction. possible to run almost exclusively through
+    streamlabs. discord etc. also have an app. but main focus on the integrations. make it cool and fun. cool
+    graffiti. h&m. lose levels. auto quote count. compare with friends. compete and share"
+    - Graffiti: a street/graffiti direction is being explored in the look playground; look code to follow.
+    - "h&m" and "auto quote count": meaning not confirmed yet (working reading for the second: an
+      auto-counted daily quota).
 - Hate:
 
 ## Taste log

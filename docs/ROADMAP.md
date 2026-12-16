@@ -12,6 +12,11 @@ Legend: `[ ]` to do · `[~]` in review (PR link) · `[x]` done · `needs-cv` = n
 
 Full reasoning: the "LevelUp roadmap and improvement agent" plan (December 2026).
 
+**Direction update, 16 Dec 2026 (cv):** integrations first, app second. LevelUp should be extremely
+lightweight and run almost entirely through Streamlabs/OBS and Discord, with the desktop app as the hub.
+Skipping your set caps your game's FPS. You can lose levels. Compare, compete and share with friends.
+The phases below are ordered for that.
+
 ## Phase 0: Real and renamed
 
 - [~] **Fix stale docs.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) `docs/PLAN.md` says v0.3.0 is published as a GitHub Release; no release or tag exists
@@ -36,74 +41,74 @@ Full reasoning: the "LevelUp roadmap and improvement agent" plan (December 2026)
 
 ## Phase 1: Make it feel like a game
 
-- [ ] **Growing avatar, model ("your fighter").** High priority: cv asked for it directly. A stick-figure
-  avatar that slowly builds visible muscle from what you actually do. Pure growth model in `packages/session`
-  with unit tests: each muscle group grows on a slow log curve from its own camera-counted reps (squats → quads,
-  glutes, calves; push-ups and knee push-ups → chest, triceps, shoulders; sit-ups and later plank → core).
-  Never shrinks: earned, not nagged. Overrides and corrections add nothing. (S)
-- [ ] **Growing avatar, UI.** Draw the fighter (glowing stick figure in the chosen look) on the Lobby; a growth
-  moment on Ready in the same brief style as the level-up moment (full and reduced motion). A small version on
-  the stream overlay comes with Phase 4. Visual reference: "05 · Your fighter grows with you" in the look
-  playground. (M)
-- [ ] **Apply the chosen look.** Tokens for the second accent (magenta, hype moments only), stronger glow,
-  ~15° slot slant, ~11px corners, scanlines on camera surfaces only; Move screen gets the glowing skeleton
-  over the live camera with a giant pulsing count. (M)
-- [ ] **XP model in `packages/session`.** Pure functions: XP from measured focus minutes and camera-counted
-  reps only (overrides and corrections earn none), level curve, unit tests. No UI yet. (S)
-- [ ] **XP and level in the UI.** Level badge on the Lobby, XP gain shown on Ready, level-up moment in the same
-  brief gold style as READY (full and reduced motion). (M)
-- [ ] **Streaks.** Consecutive days with a completed ready check, shown on the Lobby in one quiet line;
-  a missed day is never scolded. (S)
-- [ ] **Daily and weekly quests.** 1–3 small goals ("3 ready checks this week", "50 squats"), generated from
-  the user's routine, shown without clutter. (M)
-- [ ] **Rep juice.** Combo pulse on clean consecutive reps, a stronger last-rep moment, refined tick sound.
-  Under ~300 ms each, never blocks input. (S)
-- [ ] **Unlockables.** Accent themes and sound packs unlocked by level, chosen in Settings. Dark stays the
-  base. (M)
+- [ ] **Growing avatar, model ("your fighter").** cv asked for it directly. Pure model in `packages/session`
+  with unit tests. Each muscle group grows from its own camera-counted reps:
+  `growth = min(1, ln(1 + reps/1200) / ln(1 + 8000/1200))`, group level `1 + floor(growth × 20)`.
+  Squats → legs (quads, glutes, calves); push-ups and knee push-ups → arms and chest; sit-ups, and plank later
+  (counted at 3× its reps) → core. Overrides and corrections add nothing. **Muscles fade slowly** when you stop
+  (cv: "LOSE levels"): decay per missed day, tuned so a week off costs a little and a month off costs a lot,
+  never to zero. (S)
+- [ ] **Growing avatar, UI.** Double-bicep-flex stick figure: ember bones, magenta muscle ellipses whose size
+  and opacity scale with growth, bone stroke thickening slightly. On the Lobby, plus a growth (or fade) moment
+  on Ready in the same brief style as level-up, full and reduced motion. Reference: "05 · Your fighter grows"
+  at the bottom of the look playground, https://claude.ai/artifact/CFp761nssJUS3EN4iqQ77r (M)
+- [ ] **XP, levels and losing them.** XP from measured focus and camera-counted reps; a missed daily quota
+  costs XP and can drop a level. Copy is fun, not cruel ("Your fighter got a little soft. Win it back."). (M)
+- [ ] **Daily quota, auto-counted.** Set reps per day once; the camera counts toward it across sessions.
+  _Assumption: this is what cv meant by "auto quote count"; confirm before building UI._ (S)
+- [ ] **Apply the chosen look.** Tokens for the magenta hype accent, stronger glow, ~15° slot slant, ~11px
+  corners, scanlines on camera surfaces only; Move screen gets the glowing skeleton over the live camera with a
+  giant pulsing count. Graffiti direction to be folded in once cv picks a look code. (M)
+- [ ] **Idle budget.** Measure idle CPU and RAM of the app in the tray; add a check that fails if idle CPU or
+  memory grows past the budget in `docs/TASTE.md`. (S)
 
-## Phase 2: Every camera, plus a phone view
+## Phase 2: Integrations first (Streamlabs/OBS, Discord)
 
-- [ ] **Frame-source layer.** Refactor `CameraService` so the pose worker takes frames from any source
-  (webcam, phone stream, MJPEG URL, test video) behind one interface. No behaviour change; tests prove it. (M)
-- [ ] **Device placement guides.** Desktop webcam vs laptop-on-the-floor vs phone, with angle hints per
-  exercise, remembered per camera. (M)
-- [ ] **Phone pairing spike.** Short design doc in `docs/` comparing: local HTTPS page + WebRTC with a
-  self-generated certificate pinned through the QR code, vs other options. Decide with the owner. (S)
-- [ ] **Phone as a camera.** QR code in camera setup; phone opens LevelUp's local page on the same Wi-Fi and
-  streams its camera to the PC. Off until used; nothing leaves the local network. (L, split after the spike)
-- [ ] **Phone view (remote).** The same pairing shows a big count, timer, start/pause and the Ready moment on
-  the phone. (M)
-- [ ] `needs-cv` Test phone camera and phone view on the owner's phone.
-
-## Phase 3: Discord
-
-- [ ] **Rich Presence.** Opt-in setting. Shows phase, timer/count and level through the local Discord app
-  (IPC, no account linking). Off by default; test that nothing is sent while off. (M)
-- [ ] **Level-up / streak webhook.** Opt-in: post a styled card to a Discord channel webhook the user pastes. (S)
-- [ ] **Squad ready check spike.** Design doc: friends' checks go gold together before queueing; compare a
-  small relay vs Discord Social SDK lobbies. (S)
+- [ ] **Stream widget.** Local browser source on `127.0.0.1` for Streamlabs Desktop and OBS: ready-check bar,
+  live count, XP, fighter, hype alerts in magenta. Opt-in, off by default. (M)
+- [ ] **Discord Rich Presence.** Opt-in; phase, count, level and fighter via the local Discord app. (M)
+- [ ] **Discord bot spike.** A bot needs to be online, so it needs a small hosted service. Design doc: hosting,
+  what data leaves the PC (counts, levels, streaks only), slash commands (`/levelup stats`, `/levelup
+  leaderboard`, `/levelup challenge @friend`), daily quota pings, opt-in account linking. Decide with cv. (S)
+- [ ] **Discord bot.** Built from the spike, in slices. (L, split after the spike)
+- [ ] **Share cards.** Auto-made image cards for level-ups, streaks and wins, for Discord and socials. (M)
+- [ ] **Compete with friends.** Weekly leagues and head-to-head rep battles, through the bot. (L, split)
 - [ ] `needs-cv` Create the Discord application and share its client ID.
+
+## Phase 3: FPS lock (skip your set, lose your frames)
+
+- [ ] **FPS lock spike.** Design doc. If you skip your set, cap the chosen game to 15–30 FPS; finish it and the
+  original cap comes back. Routes in order: NVIDIA driver profile frame limiter (NVAPI DRS), AMD Radeon Chill /
+  frame target, then RTSS profiles if installed. Driver and limiter settings only, never game memory, so
+  anti-cheat isn't touched. Read and save the original value first; restore on completion, on app exit and at
+  startup after a crash. Opt-in per game with a clear warning. (S)
+- [ ] **FPS lock, first route.** Built from the spike. (L, split after the spike)
+- [ ] `needs-cv` Test on cv's GPU with each game.
 
 ## Phase 4: Twitch
 
-- [ ] **OBS overlay.** Local browser source on `localhost` showing the ready-check bar, count and XP, styled
-  to match. Opt-in, bound to 127.0.0.1 only. (M)
-- [ ] **Twitch sign-in.** Device-code OAuth (no password typed into LevelUp), token stored with Electron
-  `safeStorage`. (M)
+- [ ] **Twitch sign-in.** Device-code OAuth, token in Electron `safeStorage`. (M)
 - [ ] **Viewer challenges.** EventSub WebSocket: channel-point redemptions and `!pushups N` queue a Move set,
-  with cooldowns, max reps and a pause-all switch. (L, split)
+  with cooldowns, max reps and a pause-all switch; shown on the stream widget. (L, split)
 - [ ] `needs-cv` Register the Twitch application and test on a real stream.
 
-## Phase 5: Arduino
+## Phase 5: Every camera, plus a phone view
 
-- [ ] **ESP32-CAM firmware.** Arduino sketch in `hardware/esp32-cam/` streaming MJPEG on Wi-Fi, with a
-  README (board, wiring, flashing). (M)
-- [ ] **ESP32-CAM source.** Add it as a frame source (Phase 2 layer) with discovery or a pasted address. (M)
-- [ ] **Ready-check LED strip and button.** Optional USB-serial board: LEDs follow moonlight → ember → gold,
-  button starts focus or confirms Launch. Sketch in `hardware/ready-light/`. (M)
+- [ ] **Frame-source layer.** One interface for webcam, phone stream, MJPEG URL and test video. (M)
+- [ ] **Device placement guides.** Desktop webcam vs laptop on the floor vs phone, per exercise. (M)
+- [ ] **Phone pairing spike.** Local HTTPS + WebRTC with a self-made certificate pinned through the QR code,
+  vs alternatives. (S)
+- [ ] **Phone as a camera** and **phone view (remote).** (L, split after the spike)
+- [ ] `needs-cv` Test on cv's phone.
+
+## Phase 6: Arduino
+
+- [ ] **ESP32-CAM firmware** in `hardware/esp32-cam/`, streaming MJPEG on Wi-Fi. (M)
+- [ ] **ESP32-CAM source** through the frame-source layer. (M)
+- [ ] **Ready-check LED strip and button** over USB serial, sketch in `hardware/ready-light/`. (M)
 - [ ] `needs-cv` Flash and test on real hardware.
 
-## Phase 6: Ship it properly
+## Phase 7: Ship it properly
 
 - [ ] `needs-cv` Code signing certificate.
 - [ ] Opt-in auto-update.
