@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { TwitchStatusView } from '@shared/ipc'
+import type { ChallengeView, TwitchStatusView } from '@shared/ipc'
 import { EXERCISE_LIST } from '@readyup/exercise'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
@@ -235,10 +235,13 @@ function TwitchSettings(): React.JSX.Element {
         </div>
       )}
       {st.state === 'signed_in' && (
-        <div className="row">
-          <p className="ok" data-testid="twitch-status">Signed in as <b>{st.login}</b>.</p>
-          <button className="btn ghost small" onClick={() => act(window.readyup.twitchSignOut())} data-testid="twitch-sign-out">Sign out</button>
-        </div>
+        <>
+          <div className="row">
+            <p className="ok" data-testid="twitch-status">Signed in as <b>{st.login}</b>.</p>
+            <button className="btn ghost small" onClick={() => act(window.readyup.twitchSignOut())} data-testid="twitch-sign-out">Sign out</button>
+          </div>
+          <ChallengeSettings />
+        </>
       )}
       {st.state === 'error' && (
         <div className="row">
@@ -246,7 +249,70 @@ function TwitchSettings(): React.JSX.Element {
           <button className="btn small" onClick={() => act(window.readyup.twitchSignIn())}>Try again</button>
         </div>
       )}
-      <p className="fine">Optional. LevelUp asks only to read channel-point redemptions and chat, for viewer challenges coming next. It can't post or change your channel. The sign-in is stored encrypted on this PC; Sign out deletes it and tells Twitch to cancel it.</p>
+      <p className="fine">Optional. LevelUp asks only to read channel-point redemptions and chat, for viewer challenges. It can't post or change your channel. The sign-in is stored encrypted on this PC; Sign out deletes it and tells Twitch to cancel it.</p>
+    </div>
+  )
+}
+
+const LINK_COPY: Record<ChallengeView['status'], string> = {
+  off: 'Not listening.',
+  connecting: 'Connecting to your chat…',
+  live: 'Listening to your chat and channel points.',
+  retrying: "Lost the connection to Twitch. Trying again in a few seconds."
+}
+
+/** Viewer challenges: "!pushups 20" in chat or a "Push-ups" channel-point reward queues a set. Off by default. */
+function ChallengeSettings(): React.JSX.Element {
+  const rules = useStore((s) => s.settings.challenges)
+  const [view, setView] = useState<ChallengeView | null>(null)
+  useEffect(() => {
+    let live = true
+    void window.readyup.challengeState().then((v) => { if (live) setView(v) })
+    const off = window.readyup.onChallenge((v) => setView(v))
+    return () => { live = false; off() }
+  }, [])
+  const set = (patch: Partial<typeof rules>): void => void C.updateSettings({ challenges: { ...rules, ...patch } })
+  const toggleExercise = (id: string, on: boolean): void =>
+    set({ allowed: on ? [...new Set([...rules.allowed, id])] : rules.allowed.filter((x) => x !== id) })
+  const queued = view?.state.queue.length ?? 0
+  return (
+    <div className="challenge-set" data-testid="challenge-settings">
+      <label className="check">
+        <input type="checkbox" checked={rules.enabled} data-testid="challenge-setting" onChange={(e) => set({ enabled: e.target.checked })} />
+        Let viewers challenge me to sets
+      </label>
+      {rules.enabled && (
+        <>
+          <p className="fine" role="status" data-testid="challenge-status">
+            {LINK_COPY[view?.status ?? 'off']}
+            {queued > 0 && <> <b>{queued}</b> {queued === 1 ? 'challenge' : 'challenges'} waiting.</>}
+            {view?.state.streamReps ? <> {view.state.streamReps} of {rules.maxRepsPerStream} reps taken this stream.</> : null}
+          </p>
+          <label className="check">
+            <input type="checkbox" checked={rules.paused} data-testid="challenge-pause" onChange={(e) => set({ paused: e.target.checked })} />
+            Pause new challenges
+          </label>
+          <fieldset className="radios">
+            <legend className="field-label">Viewers can pick</legend>
+            {EXERCISE_LIST.filter((e) => !e.beta).map((e) => (
+              <label key={e.id} className="check">
+                <input type="checkbox" checked={rules.allowed.includes(e.id)} onChange={(ev) => toggleExercise(e.id, ev.target.checked)} />
+                {e.name}
+              </label>
+            ))}
+          </fieldset>
+          <div className="set-grid">
+            <Stepper label="Most per challenge" value={rules.maxRepsPerChallenge} min={5} max={100} step={5} unit="reps" onChange={(v) => set({ maxRepsPerChallenge: v })} />
+            <Stepper label="Most per stream" value={rules.maxRepsPerStream} min={50} max={1000} step={50} unit="reps" onChange={(v) => set({ maxRepsPerStream: v })} />
+            <Stepper label="Same viewer again after" value={Math.round(rules.viewerCooldownMs / 60_000)} min={1} max={60} unit="min" onChange={(v) => set({ viewerCooldownMs: v * 60_000 })} />
+          </div>
+          <div className="row tight">
+            <button className="btn ghost small" disabled={!queued} onClick={() => void window.readyup.challengeSkip().then(setView)}>Skip the next one</button>
+            <button className="btn ghost small" onClick={() => void window.readyup.challengeReset().then(setView)} data-testid="challenge-reset">New stream: clear the queue</button>
+          </div>
+          <p className="fine">Viewers type <b>!pushups 20</b> or <b>!squats 15</b>, or redeem a channel-point reward named after an exercise. Asks over your caps get trimmed, everything else waits in a short queue. LevelUp never posts in your chat.</p>
+        </>
+      )}
     </div>
   )
 }

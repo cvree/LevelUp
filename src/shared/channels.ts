@@ -37,5 +37,9 @@ export const IPC = {
   twitchSignIn: 'twitch:sign-in',
   twitchCancel: 'twitch:cancel',
   twitchSignOut: 'twitch:sign-out',
-  twitchOpenActivate: 'twitch:open-activate'
+  twitchOpenActivate: 'twitch:open-activate',
+  challengeState: 'challenges:state',
+  challengeSkip: 'challenges:skip',
+  challengeReset: 'challenges:reset',
+  challengeEvent: 'challenges:event'
 } as const

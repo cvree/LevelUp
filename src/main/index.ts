@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { MatchSchema, SessionRecordSchema, flexIsLate, flexStatus, progressState, quotaNudge } from '@readyup/session'
 import {
   ExportPayloadSchema, GameSchema, LogEventSchema, SettingsPatchSchema, WidgetStateSchema,
-  type ExportResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
+  type ChallengeView, type ExportResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
 } from '../shared/ipc'
 import { launchGame, pickShortcut, testLaunches, validateGame } from './launcher'
 import { EventLog, buildExport } from './log'
@@ -20,6 +20,7 @@ import { getSystemInfo } from './system'
 import { cardFileName, decodeCardPng } from './share'
 import { FlexStore, decodeFlexJpeg, type KeyProtector } from './flex'
 import { TWITCH_ACTIVATE_URL, TWITCH_CLIENT_ID, TWITCH_HOST, TwitchAuth } from './twitch'
+import { TwitchEvents } from './twitch-events'
 import { MIN_SIZE, placeWindow, readWindowState, type WindowState } from './window-state'
 
 const processStart = Date.now() - process.uptime() * 1000
@@ -74,6 +75,13 @@ let history: HistoryStore
 let active: ActiveSessionStore
 let flex: FlexStore
 let twitch: TwitchAuth
+let challenges: TwitchEvents
+let lastVerdict: ChallengeView['verdict'] = null
+const challengeView = (): ChallengeView => ({ status: challenges.getStatus(), state: challenges.getState(), verdict: lastVerdict })
+/** Connects EventSub only while signed in to Twitch AND challenges are switched on. */
+function syncChallenges(): void {
+  challenges?.sync(store.get().challenges, twitch.getStatus().state === 'signed_in')
+}
 
 /**
  * The flex check key is protected by the OS (DPAPI on Windows). Linux's plain-text fallback isn't real protection,
@@ -253,6 +261,7 @@ function registerIpc(): void {
     const next = store.update(SettingsPatchSchema.parse(patch))
     await syncWidget()
     syncMinuteTimer()
+    syncChallenges()
     return next
   })
   handle(IPC.widgetStatus, () => widget.status())
@@ -266,6 +275,9 @@ function registerIpc(): void {
   handle(IPC.twitchSignIn, () => twitch.signIn())
   handle(IPC.twitchCancel, () => { twitch.cancel(); return twitch.getStatus() })
   handle(IPC.twitchSignOut, () => twitch.signOut())
+  handle(IPC.challengeState, () => challengeView())
+  handle(IPC.challengeSkip, () => { challenges.skipHead(); return challengeView() })
+  handle(IPC.challengeReset, () => { lastVerdict = null; challenges.reset(); return challengeView() })
   handle(IPC.twitchOpenActivate, async () => {
     if (E2E) return true
     await shell.openExternal(TWITCH_ACTIVATE_URL)
@@ -523,8 +535,23 @@ app.whenReady().then(() => {
     flexProtector,
     (E2E && process.env.READYUP_E2E_TWITCH_BASE) || TWITCH_HOST,
     fetch,
-    (type, data) => log.add({ type, data })
+    (type, data) => {
+      log.add({ type, data })
+      if (type === 'twitch.signed_in' || type === 'twitch.signed_out') syncChallenges()
+    }
   )
+  challenges = new TwitchEvents({
+    clientId: (E2E && process.env.READYUP_E2E_TWITCH_CLIENT_ID) || TWITCH_CLIENT_ID,
+    token: () => twitch.accessToken(),
+    userId: () => twitch.userId(),
+    eventsubUrl: (E2E && process.env.READYUP_E2E_EVENTSUB_URL) || undefined,
+    helixUrl: (E2E && process.env.READYUP_E2E_HELIX_URL) || undefined,
+    onChange: (_state, verdict) => {
+      if (verdict) lastVerdict = verdict
+      mainWindow?.webContents.send(IPC.challengeEvent, challengeView())
+    },
+    onEvent: (type, data) => log.add({ type, data })
+  })
   // Sleep pauses the focus timer: the renderer applies it and records the pause.
   const sendPower = (ev: PowerEvent) => (): void => {
     log.add({ type: `power.${ev}`, data: {} })
@@ -535,6 +562,7 @@ app.whenReady().then(() => {
   registerIpc()
   void syncWidget()
   syncMinuteTimer()
+  syncChallenges()
   log.add({ type: 'app.start', data: { version: app.getVersion(), packaged: app.isPackaged } })
   createWindow()
 })
@@ -545,6 +573,7 @@ app.on('window-all-closed', () => app.quit())
 app.on('before-quit', () => {
   void widget.stop()
   discord.disconnect()
+  challenges?.stop()
   twitch?.dispose()
   try {
     active?.pauseForQuit(Date.now())

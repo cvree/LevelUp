@@ -49,6 +49,11 @@ export class TwitchAuth {
     return this.status
   }
 
+  /** The signed-in broadcaster's numeric Twitch id, or null. */
+  userId(): string | null {
+    return this.status.state === 'signed_in' ? this.token?.userId ?? null : null
+  }
+
   private form(body: Record<string, string>): RequestInit {
     return { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body).toString() }
   }
@@ -114,7 +119,7 @@ export class TwitchAuth {
     if (!t) return null
     if (t.expiresAt - Date.now() > 60_000) return t.accessToken
     const res = await this.http(`${this.host}/oauth2/token`, this.form({ client_id: this.clientId, grant_type: 'refresh_token', refresh_token: t.refreshToken }))
-    if (!res.ok) { this.forget(); this.status = { state: 'signed_out' }; return null }
+    if (!res.ok) { this.forget(); this.status = { state: 'signed_out' }; this.onEvent('twitch.signed_out', { reason: 'refresh_failed' }); return null }
     const b = (await res.json()) as { access_token: string; refresh_token: string; expires_in?: number }
     this.save({ ...t, accessToken: b.access_token, refreshToken: b.refresh_token, expiresAt: Date.now() + (b.expires_in ?? 3600) * 1000 })
     return b.access_token
@@ -134,8 +139,9 @@ export class TwitchAuth {
     if (t) {
       try { await this.http(`${this.host}/oauth2/revoke`, this.form({ client_id: this.clientId, token: t.accessToken })) } catch { /* deleted locally anyway */ }
     }
+    this.status = this.clientId ? { state: 'signed_out' } : { state: 'not_configured' }
     this.onEvent('twitch.signed_out', {})
-    return (this.status = this.clientId ? { state: 'signed_out' } : { state: 'not_configured' })
+    return this.status
   }
 
   private load(): StoredToken | null {

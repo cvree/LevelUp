@@ -64,6 +64,19 @@ export function parseChatCommand(text: string): { exerciseId: string; reps: numb
 }
 
 /**
+ * Reads a channel-point reward like "20 Push-ups" or "Squats x15". If the title has no number, a number typed
+ * by the viewer counts. Rewards that name no known exercise are ignored (most rewards aren't for LevelUp).
+ */
+export function parseRedemption(rewardTitle: string, userInput = ''): { exerciseId: string; reps: number } | null {
+  const words = rewardTitle.toLowerCase().replace(/[^a-z0-9- ]/g, ' ').split(/\s+/).filter(Boolean)
+  const exerciseId = words.map((w) => ALIASES[w.replace(/x\d+$/, '')]).find(Boolean)
+  if (!exerciseId) return null
+  const n = /(\d{1,4})/.exec(rewardTitle) ?? /(\d{1,4})/.exec(userInput)
+  if (!n) return null
+  return { exerciseId, reps: Number(n[1]) }
+}
+
+/**
  * Decides whether a challenge is accepted. Too many reps are trimmed to the cap (and to what's left of the stream
  * cap) rather than refused, so a viewer's "!pushups 500" still lands as a fair set.
  */

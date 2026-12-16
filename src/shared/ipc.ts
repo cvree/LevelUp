@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { DEFAULT_DAILY_QUOTA, DEFAULT_ROUTINE, RoutineSchema } from '@readyup/session'
+import { DEFAULT_CHALLENGE_RULES, DEFAULT_DAILY_QUOTA, DEFAULT_ROUTINE, RoutineSchema } from '@readyup/session'
+import type { ChallengeState, ChallengeVerdict } from '@readyup/session'
 
 export { IPC } from './channels'
 
@@ -12,6 +13,17 @@ export const GameSchema = z.object({
   target: z.string().min(1).max(1024)
 })
 export type Game = z.infer<typeof GameSchema>
+
+export const ChallengeRulesSchema = z.object({
+  enabled: z.boolean(),
+  paused: z.boolean(),
+  allowed: z.array(z.string().min(1).max(32)).max(16),
+  maxRepsPerChallenge: z.number().int().min(1).max(100),
+  maxRepsPerStream: z.number().int().min(1).max(5000),
+  viewerCooldownMs: z.number().int().min(0).max(6 * 3_600_000),
+  globalCooldownMs: z.number().int().min(0).max(3_600_000),
+  maxQueue: z.number().int().min(1).max(20)
+})
 
 const CameraChoice = z.object({ deviceId: z.string().max(512), label: z.string().max(512) }).nullable()
 
@@ -57,7 +69,9 @@ export const SettingsSchema = SettingsV3Schema.extend({
   /** BeReal-style daily body photo, stored encrypted on this PC only. Off by default. `salt` picks the daily time. */
   flexCheck: z.object({ enabled: z.boolean(), salt: z.number().int().min(0).max(2_147_483_647) }),
   /** One Windows notification in the evening if the daily quota isn't done. Off by default. */
-  quotaNudge: z.object({ enabled: z.boolean(), hour: z.number().int().min(16).max(22) })
+  quotaNudge: z.object({ enabled: z.boolean(), hour: z.number().int().min(16).max(22) }),
+  /** Twitch viewer challenges. Off by default; needs Twitch sign-in too. Added inside v4 (unreleased), so it has a default. */
+  challenges: ChallengeRulesSchema.default({ ...DEFAULT_CHALLENGE_RULES, allowed: [...DEFAULT_CHALLENGE_RULES.allowed] })
 })
 export type Settings = z.infer<typeof SettingsSchema>
 
@@ -67,7 +81,8 @@ export const DEFAULT_SETTINGS: Settings = {
   streamWidget: { enabled: false, port: 47820 },
   discordPresence: false,
   flexCheck: { enabled: false, salt: 0 },
-  quotaNudge: { enabled: false, hour: 19 }
+  quotaNudge: { enabled: false, hour: 19 },
+  challenges: { ...DEFAULT_CHALLENGE_RULES, allowed: [...DEFAULT_CHALLENGE_RULES.allowed] }
 }
 
 /** Upgrades older settings files without losing choices. */
@@ -75,9 +90,9 @@ export function migrateSettings(raw: unknown): Settings | null {
   const v4 = SettingsSchema.safeParse(raw)
   if (v4.success) return v4.data
   const v3 = SettingsV3Schema.safeParse(raw)
-  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge } }
+  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] } }
   const v2 = SettingsV2Schema.safeParse(raw)
-  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge } }
+  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] } }
   const v1 = SettingsV1Schema.safeParse(raw)
   if (v1.success) return { ...DEFAULT_SETTINGS, camera: v1.data.camera, mirror: v1.data.mirror }
   return null
@@ -159,6 +174,10 @@ export type TwitchStatusView =
   | { state: 'waiting'; userCode: string; verificationUri: string; expiresAt: number }
   | { state: 'signed_in'; login: string }
   | { state: 'error'; message: string }
+
+export type ChallengeLinkStatus = 'off' | 'connecting' | 'live' | 'retrying'
+/** Viewer challenges as the renderer sees them: the queue and the last verdict. Text and numbers only. */
+export interface ChallengeView { status: ChallengeLinkStatus; state: ChallengeState; verdict: ChallengeVerdict | null }
 
 export interface FlexEntryView { id: string; takenAt: number; late: boolean }
 export interface FlexListResult { available: boolean; entries: FlexEntryView[] }

@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { IPC } from '../shared/channels'
 import type { ReadyUpApi } from './api'
-import type { PowerEvent } from '../shared/ipc'
+import type { ChallengeView, PowerEvent } from '../shared/ipc'
 
 // The only bridge between the sandboxed UI and the main process. No Node APIs are exposed.
 const api: ReadyUpApi = {
@@ -50,7 +50,15 @@ const api: ReadyUpApi = {
   twitchSignIn: () => ipcRenderer.invoke(IPC.twitchSignIn),
   twitchCancel: () => ipcRenderer.invoke(IPC.twitchCancel),
   twitchSignOut: () => ipcRenderer.invoke(IPC.twitchSignOut),
-  twitchOpenActivate: () => ipcRenderer.invoke(IPC.twitchOpenActivate)
+  twitchOpenActivate: () => ipcRenderer.invoke(IPC.twitchOpenActivate),
+  challengeState: () => ipcRenderer.invoke(IPC.challengeState),
+  challengeSkip: () => ipcRenderer.invoke(IPC.challengeSkip),
+  challengeReset: () => ipcRenderer.invoke(IPC.challengeReset),
+  onChallenge: (cb) => {
+    const listener = (_e: IpcRendererEvent, v: ChallengeView): void => cb(v)
+    ipcRenderer.on(IPC.challengeEvent, listener)
+    return () => ipcRenderer.removeListener(IPC.challengeEvent, listener)
+  }
 }
 
 contextBridge.exposeInMainWorld('readyup', api)

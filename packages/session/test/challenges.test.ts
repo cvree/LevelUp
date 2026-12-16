@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_CHALLENGE_RULES, challengeReply, completeHead, emptyChallengeState, offerChallenge, parseChatCommand, skipHead, type ChallengeRules } from '@readyup/session'
+import { DEFAULT_CHALLENGE_RULES, challengeReply, parseRedemption, completeHead, emptyChallengeState, offerChallenge, parseChatCommand, skipHead, type ChallengeRules } from '@readyup/session'
 
 const R: ChallengeRules = { ...DEFAULT_CHALLENGE_RULES, enabled: true }
 const T = 1_765_000_000_000
@@ -12,6 +12,12 @@ describe('chat commands', () => {
     expect(parseChatCommand('pushups 20')).toBeNull()
     expect(parseChatCommand('!dance 20')).toBeNull()
     expect(parseChatCommand('!pushups')).toBeNull()
+  })
+  it('reads channel-point rewards that name an exercise', () => {
+    expect(parseRedemption('20 Push-ups')).toEqual({ exerciseId: 'push_up', reps: 20 })
+    expect(parseRedemption('Squats x15')).toEqual({ exerciseId: 'squat', reps: 15 })
+    expect(parseRedemption('Make me do pushups', '12 please')).toEqual({ exerciseId: 'push_up', reps: 12 })
+    expect(parseRedemption('Hydrate!')).toBeNull()
   })
 })
 

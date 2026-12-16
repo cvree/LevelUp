@@ -1,6 +1,6 @@
 import type { ActiveSession, SessionRecord } from '@readyup/session'
 import type {
-  ExportPayload, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PickedShortcut, PowerEvent, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, WidgetState
+  ChallengeView, ExportPayload, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PickedShortcut, PowerEvent, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, WidgetState
 } from '../shared/ipc'
 
 export interface ReadyUpApi {
@@ -60,4 +60,10 @@ export interface ReadyUpApi {
   twitchSignOut(): Promise<TwitchStatusView>
   /** Opens twitch.tv/activate in the default browser (that fixed address only). */
   twitchOpenActivate(): Promise<boolean>
+  /** Viewer challenges (needs Twitch sign-in and the switch in Settings). */
+  challengeState(): Promise<ChallengeView>
+  challengeSkip(): Promise<ChallengeView>
+  /** New stream: empties the queue and resets the per-stream cap. */
+  challengeReset(): Promise<ChallengeView>
+  onChallenge(cb: (v: ChallengeView) => void): () => void
 }
