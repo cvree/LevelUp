@@ -41,5 +41,7 @@ export const IPC = {
   challengeState: 'challenges:state',
   challengeSkip: 'challenges:skip',
   challengeReset: 'challenges:reset',
-  challengeEvent: 'challenges:event'
+  challengeEvent: 'challenges:event',
+  fpsLockStatus: 'fpslock:status',
+  fpsLockEvent: 'fpslock:event'
 } as const

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { ChallengeView, TwitchStatusView } from '@shared/ipc'
+import type { ChallengeView, FpsLockView, TwitchStatusView } from '@shared/ipc'
 import { EXERCISE_LIST } from '@readyup/exercise'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
@@ -58,6 +58,7 @@ export function Settings(): React.JSX.Element {
           <h2 id="set-games" className="h2">Games</h2>
           <p className="fine">The selected game is what the Launch button opens. LevelUp opens your shortcut the same way a double-click does; it doesn't block your game any other way, and it never touches the game itself.</p>
           <GamesEditor />
+          <FpsLockSettings />
         </div>
 
         <div className="set-group" aria-labelledby="set-camera">
@@ -313,6 +314,49 @@ function ChallengeSettings(): React.JSX.Element {
           <p className="fine">Viewers type <b>!pushups 20</b> or <b>!squats 15</b>, or redeem a channel-point reward named after an exercise. Asks over your caps get trimmed, everything else waits in a short queue. LevelUp never posts in your chat.</p>
         </>
       )}
+    </div>
+  )
+}
+
+function fpsLockCopy(v: FpsLockView | null): string {
+  if (!v) return ''
+  switch (v.state) {
+    case 'off': return ''
+    case 'no_file': return "Couldn't find Overwatch's settings file in Documents\\Overwatch\\Settings. Open Overwatch once, then come back."
+    case 'locked': return v.running ? 'Overwatch is open. The lock takes hold when it closes.' : `Locked at ${v.fps} FPS. Finish a ready check and launch from LevelUp to play at your own limit.`
+    case 'unlocked': return v.running ? 'Earned: Overwatch is running at your own limit. It locks again when it closes.' : 'Earned: launching at your own limit.'
+    case 'error': return v.message
+  }
+}
+
+/** Overwatch FPS lock (no admin). Off by default. */
+function FpsLockSettings(): React.JSX.Element {
+  const lock = useStore((s) => s.settings.fpsLock)
+  const [view, setView] = useState<FpsLockView | null>(null)
+  useEffect(() => {
+    let live = true
+    void window.readyup.fpsLockStatus().then((v) => { if (live) setView(v) })
+    const off = window.readyup.onFpsLock((e) => setView(e.status))
+    return () => { live = false; off() }
+  }, [])
+  const copy = fpsLockCopy(view)
+  return (
+    <div className="fps-lock" data-testid="fps-lock-settings">
+      <label className="check">
+        <input type="checkbox" checked={lock.overwatch} data-testid="fps-lock-setting"
+          onChange={(e) => void C.updateSettings({ fpsLock: { ...lock, overwatch: e.target.checked } })} />
+        Lock Overwatch's frame rate until I've earned it
+      </label>
+      {lock.overwatch && (
+        <label className="field inline">
+          <span className="field-label">Locked at</span>
+          <select value={lock.fps} data-testid="fps-lock-fps" onChange={(e) => void C.updateSettings({ fpsLock: { ...lock, fps: Number(e.target.value) } })}>
+            {[15, 20, 30].map((f) => <option key={f} value={f}>{f} FPS</option>)}
+          </select>
+        </label>
+      )}
+      {copy && <p className={view?.state === 'error' || view?.state === 'no_file' ? 'fine warn' : 'fine'} role="status" data-testid="fps-lock-status">{copy}</p>}
+      <p className="fine">LevelUp changes one line in Overwatch's own settings file (the frame rate cap) and saves your number first. No admin rights, and it never touches the game itself. Switch this off and your own limit comes straight back.</p>
     </div>
   )
 }

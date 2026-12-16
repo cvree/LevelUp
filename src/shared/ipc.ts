@@ -25,6 +25,8 @@ export const ChallengeRulesSchema = z.object({
   maxQueue: z.number().int().min(1).max(20)
 })
 
+export const FpsLockSchema = z.object({ overwatch: z.boolean(), fps: z.number().int().min(15).max(30) })
+
 const CameraChoice = z.object({ deviceId: z.string().max(512), label: z.string().max(512) }).nullable()
 
 export const SettingsV1Schema = z.object({ version: z.literal(1), camera: CameraChoice, mirror: z.boolean() })
@@ -71,6 +73,8 @@ export const SettingsSchema = SettingsV3Schema.extend({
   /** One Windows notification in the evening if the daily quota isn't done. Off by default. */
   quotaNudge: z.object({ enabled: z.boolean(), hour: z.number().int().min(16).max(22) }),
   /** Twitch viewer challenges. Off by default; needs Twitch sign-in too. Added inside v4 (unreleased), so it has a default. */
+  /** Overwatch FPS lock (no admin): cap in its settings file until the set is done. Off by default. */
+  fpsLock: FpsLockSchema.default({ overwatch: false, fps: 20 }),
   challenges: ChallengeRulesSchema.default({ ...DEFAULT_CHALLENGE_RULES, allowed: [...DEFAULT_CHALLENGE_RULES.allowed] })
 })
 export type Settings = z.infer<typeof SettingsSchema>
@@ -82,7 +86,8 @@ export const DEFAULT_SETTINGS: Settings = {
   discordPresence: false,
   flexCheck: { enabled: false, salt: 0 },
   quotaNudge: { enabled: false, hour: 19 },
-  challenges: { ...DEFAULT_CHALLENGE_RULES, allowed: [...DEFAULT_CHALLENGE_RULES.allowed] }
+  challenges: { ...DEFAULT_CHALLENGE_RULES, allowed: [...DEFAULT_CHALLENGE_RULES.allowed] },
+  fpsLock: { overwatch: false, fps: 20 }
 }
 
 /** Upgrades older settings files without losing choices. */
@@ -90,15 +95,20 @@ export function migrateSettings(raw: unknown): Settings | null {
   const v4 = SettingsSchema.safeParse(raw)
   if (v4.success) return v4.data
   const v3 = SettingsV3Schema.safeParse(raw)
-  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] } }
+  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock } }
   const v2 = SettingsV2Schema.safeParse(raw)
-  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] } }
+  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock } }
   const v1 = SettingsV1Schema.safeParse(raw)
   if (v1.success) return { ...DEFAULT_SETTINGS, camera: v1.data.camera, mirror: v1.data.mirror }
   return null
 }
 
-export const SettingsPatchSchema = SettingsSchema.omit({ version: true }).partial().strict()
+// Fields with a .default() must not fill in their default when a patch leaves them out (that would silently switch
+// them off on every unrelated change), so the patch uses the plain schemas.
+export const SettingsPatchSchema = SettingsSchema.omit({ version: true })
+  .extend({ challenges: ChallengeRulesSchema, fpsLock: FpsLockSchema })
+  .partial()
+  .strict()
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>
 
 /** One diagnostics log event. Small and structured; never image data. */
@@ -144,7 +154,16 @@ export interface RuntimeConfig {
 
 export type PowerEvent = 'suspend' | 'resume'
 
-export type LaunchResult = { ok: true } | { ok: false; error: string }
+export type LaunchResult = { ok: true; capped?: number } | { ok: false; error: string }
+
+/** Overwatch FPS lock as the renderer sees it. */
+export type FpsLockView =
+  | { state: 'off' }
+  | { state: 'no_file' }
+  | { state: 'locked'; fps: number; running: boolean }
+  | { state: 'unlocked'; running: boolean }
+  | { state: 'error'; message: string }
+export interface FpsLockEventView { status: FpsLockView; closed: boolean }
 
 export interface PickedShortcut {
   path: string

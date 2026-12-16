@@ -41,6 +41,9 @@ export async function boot(): Promise<void> {
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => applyMotion(get().settings))
   api().onPower(onPower)
   api().onFlexPrompt(onFlexPrompt)
+  api().onFpsLock((e) => {
+    if (e.closed && e.status.state === 'locked') toast(`Overwatch closed. Your next game is locked at ${e.status.fps} FPS until you earn it: start a ready check.`)
+  })
   if (settings.flexCheck.enabled) void refreshFlex()
   engine.onTally(onTally)
   if (active && active.phase === 'move') engine.setExercise(active.move.exerciseId, { cameraCounted: active.move.cameraCounted, corrections: active.move.corrections })
@@ -258,7 +261,9 @@ export async function launch(): Promise<void> {
   set({ history: await api().listHistory() })
   await persist(null)
   go('lobby')
-  toast(`Opened ${game.name}. Have a good session.`)
+  toast(res.capped
+    ? `Opened ${game.name} at ${res.capped} FPS, because the set was skipped. Finish one next time to play at full speed.`
+    : `Opened ${game.name}. Have a good session.`)
 }
 
 export function notNow(): void {

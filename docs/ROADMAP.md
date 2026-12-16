@@ -97,7 +97,7 @@ The phases below are ordered for that.
   frame target, then RTSS profiles if installed. Driver and limiter settings only, never game memory, so
   anti-cheat isn't touched. Read and save the original value first; restore on completion, on app exit and at
   startup after a crash. Opt-in per game with a clear warning. (S)
-- [ ] **One game per ready check.** cv (2026-12-16): "after you play a game you should have to unlock the next
+- [~] **One game per ready check.** (Overwatch first, with the FPS lock below) cv (2026-12-16): "after you play a game you should have to unlock the next
   game." When the launched game closes, the ready check resets: the next launch needs a new Focus + Move.
   LevelUp notices the game exiting (process watch, no admin) and shows "Game over. Earn the next one." Skipping
   the set still lets you play, with the FPS cap once it exists. (M)
@@ -105,7 +105,7 @@ The phases below are ordered for that.
   cv chose no admin and no RivaTuner (2026-12-16; RivaTuner's license forbids bundling and it needs admin).
   `packages/session/src/fps-config.ts` reads and rewrites each game's own frame-rate limit, keeping every other
   line: Overwatch 2, VALORANT, Marvel Rivals (cv's games), plus Fortnite, Minecraft, CS2. (S)
-- [ ] **FPS lock, slice 2: apply at launch.** If the set was skipped, write the cap (with the original in the
+- [~] **FPS lock, slice 2: apply at launch (Overwatch).** Built as a standing lock: Overwatch stays capped while closed; an earned launch restores the player's limit for that session. If the set was skipped, write the cap (with the original in the
   journal) just before LevelUp launches the game; restore when the game closes, on app start after a crash, and
   from a "Restore my settings" button. Per-game opt-in with a plain warning. (M)
 - [ ] `needs-cv` Check each game honours the file: VALORANT settings may sync from Riot's cloud, Overwatch may

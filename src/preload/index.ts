@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { IPC } from '../shared/channels'
 import type { ReadyUpApi } from './api'
-import type { ChallengeView, PowerEvent } from '../shared/ipc'
+import type { ChallengeView, FpsLockEventView, PowerEvent } from '../shared/ipc'
 
 // The only bridge between the sandboxed UI and the main process. No Node APIs are exposed.
 const api: ReadyUpApi = {
@@ -58,6 +58,12 @@ const api: ReadyUpApi = {
     const listener = (_e: IpcRendererEvent, v: ChallengeView): void => cb(v)
     ipcRenderer.on(IPC.challengeEvent, listener)
     return () => ipcRenderer.removeListener(IPC.challengeEvent, listener)
+  },
+  fpsLockStatus: () => ipcRenderer.invoke(IPC.fpsLockStatus),
+  onFpsLock: (cb) => {
+    const listener = (_e: IpcRendererEvent, v: FpsLockEventView): void => cb(v)
+    ipcRenderer.on(IPC.fpsLockEvent, listener)
+    return () => ipcRenderer.removeListener(IPC.fpsLockEvent, listener)
   }
 }
 

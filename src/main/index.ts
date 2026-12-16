@@ -21,6 +21,7 @@ import { cardFileName, decodeCardPng } from './share'
 import { FlexStore, decodeFlexJpeg, type KeyProtector } from './flex'
 import { TWITCH_ACTIVATE_URL, TWITCH_CLIENT_ID, TWITCH_HOST, TwitchAuth } from './twitch'
 import { TwitchEvents } from './twitch-events'
+import { OverwatchLock, isOverwatch } from './game-lock'
 import { MIN_SIZE, placeWindow, readWindowState, type WindowState } from './window-state'
 
 const processStart = Date.now() - process.uptime() * 1000
@@ -76,6 +77,11 @@ let active: ActiveSessionStore
 let flex: FlexStore
 let twitch: TwitchAuth
 let challenges: TwitchEvents
+let owLock: OverwatchLock
+function syncFpsLock(): Promise<unknown> {
+  const f = store.get().fpsLock
+  return owLock.sync(f.overwatch, f.fps)
+}
 let lastVerdict: ChallengeView['verdict'] = null
 const challengeView = (): ChallengeView => ({ status: challenges.getStatus(), state: challenges.getState(), verdict: lastVerdict })
 /** Connects EventSub only while signed in to Twitch AND challenges are switched on. */
@@ -262,6 +268,7 @@ function registerIpc(): void {
     await syncWidget()
     syncMinuteTimer()
     syncChallenges()
+    await syncFpsLock()
     return next
   })
   handle(IPC.widgetStatus, () => widget.status())
@@ -276,6 +283,7 @@ function registerIpc(): void {
   handle(IPC.twitchCancel, () => { twitch.cancel(); return twitch.getStatus() })
   handle(IPC.twitchSignOut, () => twitch.signOut())
   handle(IPC.challengeState, () => challengeView())
+  handle(IPC.fpsLockStatus, () => owLock.getStatus())
   handle(IPC.challengeSkip, () => { challenges.skipHead(); return challengeView() })
   handle(IPC.challengeReset, () => { lastVerdict = null; challenges.reset(); return challengeView() })
   handle(IPC.twitchOpenActivate, async () => {
@@ -435,10 +443,17 @@ function registerIpc(): void {
     const sid = z.string().max(64).nullable().parse(sessionId ?? null)
     const game = store.get().games.find((g) => g.id === id)
     if (!game) return { ok: false, error: 'That game isn\'t set up any more. Add it again in Settings → Games.' }
+    let capped: number | undefined
+    if (isOverwatch(game) && store.get().fpsLock.overwatch) {
+      // Earned = this ready check finished with the set done, not skipped. Anything else launches capped.
+      const rec = sid ? history.list().find((r) => r.id === sid) : undefined
+      const earned = Boolean(rec && rec.status === 'ready' && rec.move.override === null)
+      if (await owLock.beforeLaunch(earned)) capped = store.get().fpsLock.fps
+    }
     const res = await launchGame(game)
-    log.add({ type: 'game.launch', data: { ok: res.ok, kind: game.kind, ...(res.ok ? {} : { error: res.error }) } })
+    log.add({ type: 'game.launch', data: { ok: res.ok, kind: game.kind, ...(capped ? { capped } : {}), ...(res.ok ? {} : { error: res.error }) } })
     if (sid) history.addLaunch(sid, { at: Date.now(), gameId: game.id, gameName: game.name, ok: res.ok })
-    return res
+    return res.ok && capped ? { ok: true, capped } : res
   })
 
   handle(IPC.notify, (_e, title, body) => {
@@ -540,6 +555,19 @@ app.whenReady().then(() => {
       if (type === 'twitch.signed_in' || type === 'twitch.signed_out') syncChallenges()
     }
   )
+  owLock = new OverwatchLock({
+    file: (E2E && process.env.READYUP_E2E_OW_SETTINGS) || join(app.getPath('documents'), 'Overwatch', 'Settings', 'Settings_v0.ini'),
+    stateFile: join(app.getPath('userData'), 'overwatch-lock.json'),
+    listProcesses: E2E ? async () => (process.env.READYUP_E2E_PROCESSES && existsSync(process.env.READYUP_E2E_PROCESSES) ? readFileSync(process.env.READYUP_E2E_PROCESSES, 'utf8').split('\n').map((x) => x.trim().toLowerCase()).filter(Boolean) : []) : undefined,
+    pollMs: E2E ? 200 : undefined,
+    onChange: (status, closed) => {
+      mainWindow?.webContents.send(IPC.fpsLockEvent, { status, closed })
+      if (closed && !mainWindow?.isFocused() && Notification.isSupported()) {
+        new Notification({ title: 'Overwatch closed', body: 'Your next game is locked at ' + store.get().fpsLock.fps + ' FPS. Do a ready check to earn it back.' }).show()
+      }
+    },
+    onEvent: (type, data) => log.add({ type, data })
+  })
   challenges = new TwitchEvents({
     clientId: (E2E && process.env.READYUP_E2E_TWITCH_CLIENT_ID) || TWITCH_CLIENT_ID,
     token: () => twitch.accessToken(),
@@ -563,6 +591,7 @@ app.whenReady().then(() => {
   void syncWidget()
   syncMinuteTimer()
   syncChallenges()
+  void syncFpsLock()
   log.add({ type: 'app.start', data: { version: app.getVersion(), packaged: app.isPackaged } })
   createWindow()
 })
@@ -574,6 +603,7 @@ app.on('before-quit', () => {
   void widget.stop()
   discord.disconnect()
   challenges?.stop()
+  owLock?.stop()
   twitch?.dispose()
   try {
     active?.pauseForQuit(Date.now())
