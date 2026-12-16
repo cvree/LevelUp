@@ -101,9 +101,15 @@ The phases below are ordered for that.
   game." When the launched game closes, the ready check resets: the next launch needs a new Focus + Move.
   LevelUp notices the game exiting (process watch, no admin) and shows "Game over. Earn the next one." Skipping
   the set still lets you play, with the FPS cap once it exists. (M)
-- [ ] **FPS lock, first route.** Built from the spike. cv prefers no admin: start with routes that run as the
-  normal user (per-game config file limits such as CS2 `fps_max` or Fortnite `FrameRateLimit`, AMD Chill if it
-  allows it) and keep driver-wide routes that need admin for later. (L, split after the spike)
+- [~] **FPS lock, no-admin route, slice 1: settings-file editors.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1))
+  cv chose no admin and no RivaTuner (2026-12-16; RivaTuner's license forbids bundling and it needs admin).
+  `packages/session/src/fps-config.ts` reads and rewrites each game's own frame-rate limit, keeping every other
+  line: Overwatch 2, VALORANT, Marvel Rivals (cv's games), plus Fortnite, Minecraft, CS2. (S)
+- [ ] **FPS lock, slice 2: apply at launch.** If the set was skipped, write the cap (with the original in the
+  journal) just before LevelUp launches the game; restore when the game closes, on app start after a crash, and
+  from a "Restore my settings" button. Per-game opt-in with a plain warning. (M)
+- [ ] `needs-cv` Check each game honours the file: VALORANT settings may sync from Riot's cloud, Overwatch may
+  rewrite the file on exit. Drop any game that ignores it.
 - [ ] `needs-cv` Test on cv's GPU with each game.
 
 ## Phase 4: Twitch

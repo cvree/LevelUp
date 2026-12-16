@@ -3,7 +3,7 @@
  * whatever happens next (finish the set, quit, crash, reboot), these rules decide what must be put back.
  * See docs/spikes/fps-lock.md. The native helper only reads, applies and restores; it never decides.
  */
-export type FpsRoute = 'nvidia_drs' | 'amd_chill' | 'rtss'
+export type FpsRoute = 'game_config' | 'nvidia_drs' | 'amd_chill' | 'rtss'
 
 export interface FpsLockEntry {
   route: FpsRoute
