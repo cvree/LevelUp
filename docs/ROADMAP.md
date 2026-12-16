@@ -36,6 +36,18 @@ Full reasoning: the "LevelUp roadmap and improvement agent" plan (December 2026)
 
 ## Phase 1: Make it feel like a game
 
+- [ ] **Growing avatar, model ("your fighter").** High priority: cv asked for it directly. A stick-figure
+  avatar that slowly builds visible muscle from what you actually do. Pure growth model in `packages/session`
+  with unit tests: each muscle group grows on a slow log curve from its own camera-counted reps (squats → quads,
+  glutes, calves; push-ups and knee push-ups → chest, triceps, shoulders; sit-ups and later plank → core).
+  Never shrinks: earned, not nagged. Overrides and corrections add nothing. (S)
+- [ ] **Growing avatar, UI.** Draw the fighter (glowing stick figure in the chosen look) on the Lobby; a growth
+  moment on Ready in the same brief style as the level-up moment (full and reduced motion). A small version on
+  the stream overlay comes with Phase 4. Visual reference: "05 · Your fighter grows with you" in the look
+  playground. (M)
+- [ ] **Apply the chosen look.** Tokens for the second accent (magenta, hype moments only), stronger glow,
+  ~15° slot slant, ~11px corners, scanlines on camera surfaces only; Move screen gets the glowing skeleton
+  over the live camera with a giant pulsing count. (M)
 - [ ] **XP model in `packages/session`.** Pure functions: XP from measured focus minutes and camera-counted
   reps only (overrides and corrections earn none), level curve, unit tests. No UI yet. (S)
 - [ ] **XP and level in the UI.** Level badge on the Lobby, XP gain shown on Ready, level-up moment in the same

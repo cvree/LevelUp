@@ -16,6 +16,7 @@ examples and every lasting review comment get added below; **their words win ove
 ## Visual rules
 
 - Dark theme. Palette: ink, slate, paper text; one tint per phase: moonlight (Focus) → ember (Move) → gold (Play).
+  Neon magenta is reserved for hype moments (see the owner's examples).
 - Type: Anybody (display, uses the width axis for drama), Instrument Sans (UI), IBM Plex Mono (Diagnostics only).
 - Signature: the ready-check bar, three slots. Only slot *edges* slant; text, numerals, icons, buttons and camera
   overlays stay level.
@@ -41,6 +42,17 @@ _Not filled in yet. Paste here: apps, games, menus and sites they love or hate, 
 summaries of their taste from other chats; screenshots described in words._
 
 - Love:
+  - 2026-12-16 · **The chosen look: a mix of "Ready Check" and "Neon Arcade"** (picked in the look playground,
+    https://claude.ai/artifact/CFp761nssJUS3EN4iqQ77r). Look code: `LU1 hue42 punch90 glow70 motion70 space95
+    round11 slant15 Wide Ink Hype Scanlines`.
+    - Gold (hue 42) stays the brand accent on the ink base, with Anybody Wide display type.
+    - Neon magenta (`hsl(312 100% 68%)`) is a second accent, used **only for hype moments**: combo chips, XP gains,
+      level-ups and stream overlay alerts.
+    - Glow is strong and visible, motion is punchy, slot slant about 15°, corners about 11px.
+    - A faint scanline texture goes only on camera and overlay surfaces.
+  - cv: "stick figure and real camera view is perfect." A glowing pose skeleton drawn over the live camera feed,
+    with a giant pulsing count, is the signature of the Move screen.
+  - cv wants a fighter avatar that "slowly develops more muscles based on what you do over time".
 - Hate:
 
 ## Taste log
