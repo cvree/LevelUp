@@ -39,8 +39,8 @@ The dangerous failure is leaving someone's game capped after a crash. So:
 3. After a successful restore, verify by reading the value back, then delete the journal.
 4. A hard safety net: if the journal is older than 12 hours, restore without asking.
 5. Settings has "Restore my frame limits now" which replays the journal.
-6. The pure part (what to restore, when a journal is stale, how to merge two games' journals) goes in
-   `packages/session` with unit tests; the helper only does `read` / `apply` / `restore`.
+6. Built already: the pure part (what to restore, when a journal is stale, how to merge two games' journals) is in
+   `packages/session/src/fps-lock.ts` with unit tests; the helper only does `read` / `apply` / `restore`.
 
 ## Detecting "skipped"
 
