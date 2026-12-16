@@ -173,7 +173,7 @@ function checkFlexWindow(): void {
 let mainWindow: BrowserWindow | null = null
 const widget = new WidgetServer(join(__dirname, '../renderer'), (type, data) => log.add({ type, data }))
 const discord = new DiscordPresence(
-  (E2E && process.env.READYUP_DISCORD_CLIENT_ID) || DISCORD_CLIENT_ID,
+  E2E && process.env.READYUP_DISCORD_CLIENT_ID !== undefined ? process.env.READYUP_DISCORD_CLIENT_ID : DISCORD_CLIENT_ID,
   E2E && process.env.READYUP_E2E_DISCORD_PIPE ? () => [process.env.READYUP_E2E_DISCORD_PIPE!] : undefined,
   (type, data) => log.add({ type, data })
 )

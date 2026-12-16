@@ -7,8 +7,8 @@ import type { WidgetState } from '../shared/ipc'
  * only ever sends text (phase, count, level, streak).
  */
 
-/** The LevelUp application on the Discord Developer Portal. Empty until it's created (roadmap: needs-cv). */
-export const DISCORD_CLIENT_ID = ''
+/** cv's LevelUp application on the Discord Developer Portal. An application ID is public; there is no secret. */
+export const DISCORD_CLIENT_ID = '1582865486675320834'
 
 export interface DiscordActivity {
   details: string
