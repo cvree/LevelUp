@@ -82,3 +82,21 @@ describe('stream widget server', () => {
     await first.stop()
   })
 })
+
+describe('stream widget fonts', () => {
+  it('serves the bundled display and Street fonts from the app, nothing remote', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const dir = mkdtempSync(join(tmpdir(), 'readyup-widget-'))
+    mkdirSync(join(dir, 'assets'))
+    writeFileSync(join(dir, 'assets', 'chakra-petch-latin-700-normal-abc.woff2'), 'C')
+    writeFileSync(join(dir, 'assets', 'sedgwick-ave-display-latin-400-normal-xyz.woff2'), 'S')
+    server = new WidgetServer(dir)
+    const st = await server.start(0)
+    const port = Number(new URL(st.url!).port)
+    expect(await get(port, '/font.woff2')).toMatchObject({ status: 200, type: 'font/woff2', body: 'C' })
+    expect(await get(port, '/street.woff2')).toMatchObject({ status: 200, type: 'font/woff2', body: 'S' })
+    expect((await get(port, '/widget')).body).toContain('url("/street.woff2")')
+  })
+})

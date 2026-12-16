@@ -10,6 +10,7 @@ export const WIDGET_PAGE = `<!doctype html>
 <title>LevelUp widget</title>
 <style>
 @font-face { font-family: "LU Display"; src: url("/font.woff2") format("woff2"); font-weight: 700; }
+@font-face { font-family: "LU Street"; src: url("/street.woff2") format("woff2"); }
 :root {
   --ink: hsl(113 40% 6%); --ink-2: hsl(113 32% 9%); --line: hsl(113 16% 23%); --mist: hsl(100 10% 68%); --paper: hsl(90 30% 94%);
   --accent: hsl(113 98% 68%); --hype: hsl(180 100% 68%); --moon: hsl(160 70% 70%); --ember: hsl(28 100% 64%);
@@ -50,9 +51,13 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
 .fighter .bones { fill: none; stroke: var(--accent); stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px var(--accent)); }
 .fighter .fist { fill: var(--accent); stroke: none; }
 .fighter ellipse { fill: var(--hype); filter: drop-shadow(0 0 8px var(--hype)); transition: rx .9s, ry .9s, opacity .9s; }
-.alert { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0; }
-.alert span { font-size: 92px; letter-spacing: .02em; color: var(--hype); text-shadow: 0 0 30px var(--hype), 0 0 4px var(--hype); padding: 0 30px; background: color-mix(in srgb, var(--ink) 80%, transparent); transform: skewX(-6deg); }
-.alert.ready span { color: var(--accent); text-shadow: 0 0 30px var(--accent); }
+.alert { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0; border-radius: inherit; background: color-mix(in srgb, var(--ink) 86%, transparent); }
+.alert .tagwrap { display: flex; align-items: center; gap: 22px; padding: 6px 34px 14px; background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 92%, transparent), transparent); transform: rotate(-3deg); }
+.alert .tag { font-family: "LU Street", var(--display); text-transform: none; font-size: 104px; line-height: 1; color: var(--accent);
+  -webkit-text-stroke: 7px #050605; paint-order: stroke fill; text-shadow: 6px 6px 0 hsl(113 90% 28%), 0 0 34px var(--accent); }
+.alert .num { font-size: 64px; color: var(--paper); text-shadow: 0 0 22px var(--hype); }
+.alert.down .tag { color: var(--ember); text-shadow: 6px 6px 0 hsl(20 80% 30%), 0 0 30px var(--ember); }
+.alert.hype .tag { color: var(--hype); text-shadow: 6px 6px 0 hsl(180 80% 26%), 0 0 34px var(--hype); }
 .alert.show { animation: alert 2.4s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes alert { 0% { opacity: 0; transform: scale(1.25); } 10% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ring .n.pop, .alert.show { animation-duration: 1ms; } .alert.show { animation: none; opacity: 1; } }
@@ -74,7 +79,7 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
     <div class="quota" id="quota">0/30 REPS TODAY</div>
   </div>
   <svg class="fighter" id="fighter" viewBox="0 0 200 244"></svg>
-  <div class="alert" id="alert"><span id="alertText"></span></div>
+  <div class="alert" id="alert"><div class="tagwrap"><span class="tag" id="alertText"></span><span class="num" id="alertNum"></span></div></div>
 </div>
 <script>
 (function () {
@@ -96,8 +101,9 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
   var C = 2 * Math.PI * 44; $('arc').setAttribute('stroke-dasharray', C); $('arc').setAttribute('stroke-dashoffset', C);
   var last = null;
   function clock(ms) { var s = Math.max(0, Math.round(ms / 1000)); var m = Math.floor(s / 60); s = s % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
-  function alertNow(text, cls) {
-    var a = $('alert'); $('alertText').textContent = text; a.className = 'alert ' + (cls || ''); void a.offsetWidth; a.className = 'alert show ' + (cls || '');
+  // Street layer: the word is spray-painted, the number stays in the clean display font (Sedgwick's digits read badly).
+  function alertNow(text, cls, num) {
+    var a = $('alert'); $('alertText').textContent = text; $('alertNum').textContent = num || ''; a.className = 'alert ' + (cls || ''); void a.offsetWidth; a.className = 'alert show ' + (cls || '');
   }
   function render(s) {
     if (!s) return;
@@ -124,10 +130,10 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
     });
     if (last) {
       if (counting && s.count > last.count) { var n = $('n'); n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
-      if (s.level > last.level) alertNow('LEVEL UP · LV ' + s.level);
-      else if (s.level < last.level) alertNow('LEVEL DOWN · LV ' + s.level);
-      else if (s.quotaReps >= s.quota && last.quotaReps < last.quota) alertNow('QUOTA SMASHED');
-      else if (s.phase === 'ready' && last.phase !== 'ready') alertNow('READY.', 'ready');
+      if (s.level > last.level) alertNow('LEVEL UP', 'hype', 'LV ' + s.level);
+      else if (s.level < last.level) alertNow('LEVEL DOWN', 'down', 'LV ' + s.level);
+      else if (s.quotaReps >= s.quota && last.quotaReps < last.quota) alertNow('SMASHED', '', s.quotaReps + ' REPS');
+      else if (s.phase === 'ready' && last.phase !== 'ready') alertNow('READY', '');
     }
     last = s;
   }

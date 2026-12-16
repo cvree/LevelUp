@@ -18,7 +18,7 @@ export class WidgetServer {
   private port = 0
   private state: WidgetState | null = null
   private clients = new Set<ServerResponse>()
-  private font: Buffer | null | undefined
+  private fonts = new Map<string, Buffer | null>()
   private lastError: string | null = null
 
   constructor(private readonly rendererDir: string | null, private readonly onEvent: (type: string, data: Record<string, unknown>) => void = () => {}) {}
@@ -87,8 +87,8 @@ export class WidgetServer {
       req.on('close', () => this.clients.delete(res))
       return
     }
-    if (path === '/font.woff2') {
-      const font = this.loadFont()
+    if (path === '/font.woff2' || path === '/street.woff2') {
+      const font = this.loadFont(path === '/font.woff2' ? /^chakra-petch-latin-700-normal.*\.woff2$/ : /^sedgwick-ave-display-latin-400-normal.*\.woff2$/)
       if (!font) return end(res, 404, 'Not found')
       res.writeHead(200, { ...common, 'Content-Type': 'font/woff2' })
       return void res.end(font)
@@ -96,17 +96,23 @@ export class WidgetServer {
     end(res, 404, 'Not found')
   }
 
-  /** The app's own bundled Chakra Petch, so the widget matches the app without loading anything remote. */
-  private loadFont(): Buffer | null {
-    if (this.font !== undefined) return this.font
-    this.font = null
-    if (!this.rendererDir) return null
-    try {
-      const dir = join(this.rendererDir, 'assets')
-      const file = readdirSync(dir).find((f) => /^chakra-petch-latin-700-normal.*\.woff2$/.test(f))
-      if (file) this.font = readFileSync(join(dir, file))
-    } catch { /* no font: the page falls back to system fonts */ }
-    return this.font
+  /**
+   * The app's own bundled fonts (Chakra Petch for the HUD, Sedgwick Ave Display for Street alerts), so the widget
+   * matches the app without loading anything remote.
+   */
+  private loadFont(pattern: RegExp): Buffer | null {
+    const key = pattern.source
+    if (this.fonts.has(key)) return this.fonts.get(key) ?? null
+    let font: Buffer | null = null
+    if (this.rendererDir) {
+      try {
+        const dir = join(this.rendererDir, 'assets')
+        const file = readdirSync(dir).find((f) => pattern.test(f))
+        if (file) font = readFileSync(join(dir, file))
+      } catch { /* no font: the page falls back to system fonts */ }
+    }
+    this.fonts.set(key, font)
+    return font
   }
 }
 
