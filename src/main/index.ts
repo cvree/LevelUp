@@ -13,6 +13,7 @@ import { EventLog, buildExport } from './log'
 import { handleAppProtocol, registerAppScheme } from './protocol'
 import { APP_ORIGIN, DEV_CSP, isLocalUrl, isTrustedOrigin } from './security'
 import { ActiveSessionStore, HistoryStore, SettingsStore, writeFileAtomic } from './storage'
+import { resolveUserData, type MigrationResult } from './migrate'
 import { getSystemInfo } from './system'
 import { MIN_SIZE, placeWindow, readWindowState, type WindowState } from './window-state'
 
@@ -22,9 +23,13 @@ const devServer = !app.isPackaged && process.env.ELECTRON_RENDERER_URL ? process
 
 // Test isolation: end-to-end tests get their own profile folder.
 if (E2E && process.env.READYUP_USER_DATA) app.setPath('userData', process.env.READYUP_USER_DATA)
-// Renamed from "Ready Up": keep reading and writing the existing data folder (%APPDATA%\Ready Up) so
-// nobody loses settings or history. The roadmap's data-migration item moves it to %APPDATA%\LevelUp.
-else app.setPath('userData', join(app.getPath('appData'), 'Ready Up'))
+// Renamed from "Ready Up": the first LevelUp run copies %APPDATA%\Ready Up into %APPDATA%\LevelUp
+// (copy, verify, mark; the old folder is never touched). Tests point the appData root at a temp folder.
+let migration: MigrationResult | null = null
+if (!(E2E && process.env.READYUP_USER_DATA)) {
+  migration = resolveUserData(E2E && process.env.READYUP_APP_DATA ? process.env.READYUP_APP_DATA : app.getPath('appData'))
+  app.setPath('userData', migration.dir)
+}
 
 if (E2E) {
   // Chromium's synthetic camera, so tests run without hardware. Never enabled in normal use.
@@ -314,6 +319,8 @@ app.whenReady().then(() => {
   handleAppProtocol(join(__dirname, '../renderer'))
   hardenSession()
   const warn = (message: string): void => log.add({ type: 'storage.warning', data: { message } })
+  if (migration?.kind === 'migrated') log.add({ type: 'storage.migrated', data: { files: migration.files } })
+  if (migration?.kind === 'failed') warn(`Couldn't move your data to the LevelUp folder, so it stays where it was: ${migration.error}`)
   store = new SettingsStore(app.getPath('userData'), warn)
   history = new HistoryStore(app.getPath('userData'), warn)
   active = new ActiveSessionStore(app.getPath('userData'), warn)

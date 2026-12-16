@@ -21,11 +21,11 @@ Full reasoning: the "LevelUp roadmap and improvement agent" plan (December 2026)
   README, landing page (`site/`), installer artifact names (`LevelUp-Setup-x64.exe`, `-arm64.exe`), download
   links. Keep "ready check" as the name of the core mechanic. (M)
   _Done when:_ `grep -ri "ready up"` only finds historical docs and the migration code.
-- [ ] **Rename to LevelUp: data migration.** On first launch, move settings, history and logs from
-  `%APPDATA%\Ready Up` to `%APPDATA%\LevelUp` (copy, verify, then leave a marker; never delete the old folder
-  on failure). Update `appId` in `electron-builder.yml` so the new installer upgrades cleanly. End-to-end test
-  with a seeded old folder. (M)
-  _Done when:_ an existing user's history appears after upgrading.
+- [~] **Rename to LevelUp: data migration.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) First launch
+  copies settings, history, the active session and window state from `%APPDATA%\Ready Up` into
+  `%APPDATA%\LevelUp`, verifies every byte, then writes a marker; the old folder is never touched, and on any
+  failure the app keeps using it. `appId` stays the same on purpose so the new installer upgrades the old one in
+  place. Unit tests plus an end-to-end upgrade test.
 - [ ] `needs-cv` **Enable GitHub Pages** (repo Settings → Pages → Source: GitHub Actions) and re-run the
   "Landing page" workflow.
 - [ ] `needs-cv` **Rename the GitHub repository** to `LevelUp` (GitHub redirects old URLs), then the agent
