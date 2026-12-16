@@ -54,7 +54,7 @@ The phases below are ordered for that.
   at the bottom of the look playground, https://claude.ai/artifact/CFp761nssJUS3EN4iqQ77r (M)
 - [~] **XP, levels and losing them.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) XP from measured focus and camera-counted reps; a missed daily quota
   costs XP and can drop a level. Copy is fun, not cruel ("Your fighter got a little soft. Win it back."). (M)
-- [~] **Daily quota, auto-counted (Duolingo-style).** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); evening nudges still to do) Confirmed by cv. Set reps per day once; the camera counts
+- [~] **Daily quota, auto-counted (Duolingo-style).** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); evening nudge done: opt-in, one a day after a chosen hour, copy in `packages/session/src/nudge.ts`) Confirmed by cv. Set reps per day once; the camera counts
   toward it across every session. Lobby shows the quota ring and streak flame; a missed quota breaks the streak
   and fades the fighter (pure logic in `packages/session` first, then UI). Cheeky Windows nudges in the evening
   if the quota isn't done, opt-in, never more than one a day. Streak freeze earned by overshooting. (M)

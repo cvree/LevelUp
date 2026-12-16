@@ -1,9 +1,9 @@
 import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, ClipboardItem, safeStorage, powerMonitor, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { IPC } from '../shared/channels'
 import { z } from 'zod'
-import { MatchSchema, SessionRecordSchema, flexIsLate, flexStatus } from '@readyup/session'
+import { MatchSchema, SessionRecordSchema, flexIsLate, flexStatus, progressState, quotaNudge } from '@readyup/session'
 import {
   ExportPayloadSchema, GameSchema, LogEventSchema, SettingsPatchSchema, WidgetStateSchema,
   type ExportResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
@@ -90,13 +90,48 @@ function currentFlexStatus(now: number, salt: number, taken: number[]): ReturnTy
   return runtime.flexOpenNow && st.phase !== 'done' ? { ...st, phase: 'open', remainingMs: 90_000 } : st
 }
 
-/** Once a minute while flex check is on: when today's window opens, one notification. Clicking it opens the camera. */
-let flexTimer: NodeJS.Timeout | null = null
+/**
+ * One cheap timer, once a minute, only while flex check or the evening nudge is on (nothing runs otherwise, to
+ * keep idle cost at zero). Flex: when today's window opens, one notification. Nudge: one per day after the chosen
+ * hour if the daily quota isn't done.
+ */
+let minuteTimer: NodeJS.Timeout | null = null
 let flexNotifiedDay = ''
-function syncFlexTimer(): void {
-  const on = store.get().flexCheck.enabled
-  if (!on && flexTimer) { clearInterval(flexTimer); flexTimer = null }
-  if (on && !flexTimer) { flexTimer = setInterval(checkFlexWindow, 60_000); checkFlexWindow() }
+function syncMinuteTimer(): void {
+  const s = store.get()
+  const on = s.flexCheck.enabled || s.quotaNudge.enabled
+  const tick = (): void => { checkFlexWindow(); checkQuotaNudge() }
+  if (!on && minuteTimer) { clearInterval(minuteTimer); minuteTimer = null }
+  if (on && !minuteTimer) { minuteTimer = setInterval(tick, 60_000); tick() }
+}
+
+function focusMain(): void {
+  if (!mainWindow) return
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+}
+
+function checkQuotaNudge(): void {
+  const { enabled, hour } = store.get().quotaNudge
+  if (!enabled) return
+  const now = new Date()
+  const forced = E2E && process.env.READYUP_E2E_NUDGE_NOW === '1'
+  if (!forced && now.getHours() < hour) return
+  const day = now.toDateString()
+  const statePath = join(app.getPath('userData'), 'nudge-state.json')
+  try {
+    if (existsSync(statePath) && JSON.parse(readFileSync(statePath, 'utf8')).day === day) return
+  } catch { /* unreadable state: treat as not nudged */ }
+  const nudge = quotaNudge(progressState(history.list(), now.getTime(), store.get().dailyQuota))
+  if (!nudge) return
+  writeFileAtomic(statePath, JSON.stringify({ day }))
+  log.add({ type: 'nudge.sent', data: { title: nudge.title } })
+  if (Notification.isSupported()) {
+    const n = new Notification({ title: nudge.title, body: nudge.body })
+    n.on('click', focusMain)
+    n.show()
+  }
 }
 function checkFlexWindow(): void {
   const { enabled, salt } = store.get().flexCheck
@@ -111,11 +146,8 @@ function checkFlexWindow(): void {
   if (Notification.isSupported()) {
     const n = new Notification({ title: 'Flex check', body: 'Two minutes. No posing, no filters. Show the fighter who did the reps.' })
     n.on('click', () => {
-      if (!mainWindow) return
-      if (mainWindow.isMinimized()) mainWindow.restore()
-      mainWindow.show()
-      mainWindow.focus()
-      mainWindow.webContents.send(IPC.flexPrompt)
+      focusMain()
+      mainWindow?.webContents.send(IPC.flexPrompt)
     })
     n.show()
   }
@@ -218,7 +250,7 @@ function registerIpc(): void {
   handle(IPC.updateSettings, async (_e, patch) => {
     const next = store.update(SettingsPatchSchema.parse(patch))
     await syncWidget()
-    syncFlexTimer()
+    syncMinuteTimer()
     return next
   })
   handle(IPC.widgetStatus, () => widget.status())
@@ -255,6 +287,7 @@ function registerIpc(): void {
   handle(IPC.flexDelete, (_e, id) => flex.remove(z.string().max(32).parse(id)))
   handle(IPC.flexDeleteAll, () => {
     flex.removeAll()
+    rmSync(join(app.getPath('userData'), 'nudge-state.json'), { force: true })
     log.add({ type: 'flex.deleted_all', data: {} })
     return true
   })
@@ -479,7 +512,7 @@ app.whenReady().then(() => {
   powerMonitor.on('resume', sendPower('resume'))
   registerIpc()
   void syncWidget()
-  syncFlexTimer()
+  syncMinuteTimer()
   log.add({ type: 'app.start', data: { version: app.getVersion(), packaged: app.isPackaged } })
   createWindow()
 })

@@ -35,6 +35,21 @@ export function Settings(): React.JSX.Element {
             </label>
           </div>
           <p className="fine">The daily quota counts camera-counted reps from every set that day. Miss it and your streak breaks, you lose some XP and your fighter goes a little soft. Double it to earn a streak freeze.</p>
+          <div className="nudge-row">
+            <label className="check">
+              <input type="checkbox" checked={settings.quotaNudge.enabled} data-testid="nudge-setting"
+                onChange={(e) => void C.updateSettings({ quotaNudge: { ...settings.quotaNudge, enabled: e.target.checked } })} />
+              Nudge me in the evening if my quota isn't done
+            </label>
+            {settings.quotaNudge.enabled && (
+              <label className="field inline">
+                <span className="field-label">after</span>
+                <select value={settings.quotaNudge.hour} onChange={(e) => void C.updateSettings({ quotaNudge: { ...settings.quotaNudge, hour: Number(e.target.value) } })}>
+                  {[16, 17, 18, 19, 20, 21, 22].map((h) => <option key={h} value={h}>{new Date(2026, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' })}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
           <p className="fine">Rep standards are provisional and visible in Diagnostics. Knee push-ups are their own exercise, never counted as failed push-ups. Sit-up detection is in Beta.</p>
         </div>
 

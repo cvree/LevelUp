@@ -386,3 +386,5 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; box-sh
 .flex-banner b { color: var(--hype); font-family: var(--display); text-transform: uppercase; letter-spacing: .06em; }
 .fighter-card .row { justify-content: center; flex-wrap: wrap; }
 .linkish { background: none; border: 0; padding: 0; color: var(--gold); font: inherit; text-decoration: underline; cursor: pointer; }
+.nudge-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.field.inline { flex-direction: row; align-items: center; gap: 8px; }

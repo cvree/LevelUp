@@ -55,7 +55,9 @@ export const SettingsV3Schema = z.object({
 export const SettingsSchema = SettingsV3Schema.extend({
   version: z.literal(4),
   /** BeReal-style daily body photo, stored encrypted on this PC only. Off by default. `salt` picks the daily time. */
-  flexCheck: z.object({ enabled: z.boolean(), salt: z.number().int().min(0).max(2_147_483_647) })
+  flexCheck: z.object({ enabled: z.boolean(), salt: z.number().int().min(0).max(2_147_483_647) }),
+  /** One Windows notification in the evening if the daily quota isn't done. Off by default. */
+  quotaNudge: z.object({ enabled: z.boolean(), hour: z.number().int().min(16).max(22) })
 })
 export type Settings = z.infer<typeof SettingsSchema>
 
@@ -64,7 +66,8 @@ export const DEFAULT_SETTINGS: Settings = {
   dailyQuota: DEFAULT_DAILY_QUOTA,
   streamWidget: { enabled: false, port: 47820 },
   discordPresence: false,
-  flexCheck: { enabled: false, salt: 0 }
+  flexCheck: { enabled: false, salt: 0 },
+  quotaNudge: { enabled: false, hour: 19 }
 }
 
 /** Upgrades older settings files without losing choices. */
@@ -72,9 +75,9 @@ export function migrateSettings(raw: unknown): Settings | null {
   const v4 = SettingsSchema.safeParse(raw)
   if (v4.success) return v4.data
   const v3 = SettingsV3Schema.safeParse(raw)
-  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck } }
+  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge } }
   const v2 = SettingsV2Schema.safeParse(raw)
-  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck } }
+  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge } }
   const v1 = SettingsV1Schema.safeParse(raw)
   if (v1.success) return { ...DEFAULT_SETTINGS, camera: v1.data.camera, mirror: v1.data.mirror }
   return null

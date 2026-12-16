@@ -27,7 +27,7 @@ describe('settings storage', () => {
       games: [{ id: 'g1', name: 'Overwatch 2', kind: 'url', target: 'battlenet://Pro' }], motion: 'reduced', sound: true, lastSetupOkAt: 5 }
     writeFileSync(join(d, 'settings.json'), JSON.stringify(v2))
     const s = new SettingsStore(d).get()
-    expect(s).toEqual({ ...v2, version: 4, dailyQuota: 30, streamWidget: { enabled: false, port: 47820 }, discordPresence: false, flexCheck: { enabled: false, salt: 0 } })
+    expect(s).toEqual({ ...v2, version: 4, dailyQuota: 30, streamWidget: { enabled: false, port: 47820 }, discordPresence: false, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 } })
     expect(JSON.parse(readFileSync(join(d, 'settings.json'), 'utf8')).dailyQuota).toBe(30)
   })
   it('migrates version 3 settings to 4 with flex check off', () => {
@@ -35,7 +35,7 @@ describe('settings storage', () => {
     const v3 = { version: 3, camera: null, mirror: true, onboarded: true, routine: { focusMinutes: 25, exerciseId: 'squat', reps: 10, gameId: null },
       games: [], motion: 'system', sound: false, lastSetupOkAt: null, dailyQuota: 50, streamWidget: { enabled: true, port: 47821 }, discordPresence: true }
     writeFileSync(join(d, 'settings.json'), JSON.stringify(v3))
-    expect(new SettingsStore(d).get()).toEqual({ ...v3, version: 4, flexCheck: { enabled: false, salt: 0 } })
+    expect(new SettingsStore(d).get()).toEqual({ ...v3, version: 4, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 } })
   })
   it('migrates milestone 1 settings without losing the camera choice', () => {
     const d = dir()
