@@ -63,7 +63,7 @@ The phases below are ordered for that.
   Electron `safeStorage`, in its own folder, deletable in one click), shown as a timeline next to the fighter.
   Never uploaded; sharing is an explicit per-photo action later. The privacy e2e test keeps failing on any image
   outside that opt-in folder, and a new test proves nothing is written while the setting is off. (M)
-- [~] **Apply the chosen look (Neon).** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); Move-screen skeleton and giant count still to do) New tokens from the final look in `docs/TASTE.md`: acid-green accent,
+- [~] **Apply the chosen look (Neon).** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) New tokens from the final look in `docs/TASTE.md`: acid-green accent,
   cyan hype accent, green-tinted ink, Chakra Petch display (bundle the font, OFL, add to notices), 6px corners,
   3° slot slant, glow and grain. Move screen: glowing skeleton over the live camera with a giant pulsing count.
   Check contrast with axe. (M)

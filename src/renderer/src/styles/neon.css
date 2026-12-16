@@ -44,3 +44,18 @@ input, select, textarea { border-radius: var(--radius); }
 .readyword { font-size: clamp(80px, min(13vw, 22vh), 170px); line-height: .85; }
 .ready { gap: 22px; }
 .fighter-muscles ellipse { fill: var(--hype); }
+
+/* Move: glowing skeleton over the live camera, and a giant pulsing count. */
+.camview { background: radial-gradient(120% 90% at 30% 20%, hsl(113 30% 12%) 0%, hsl(113 35% 7%) 55%, hsl(113 40% 4%) 100%); }
+.cam-hud { top: 56px; }
+.hud-count { width: clamp(120px, 20vh, 170px); height: clamp(120px, 20vh, 170px); background: color-mix(in srgb, var(--ink) 84%, transparent); box-shadow: 0 0 40px -8px color-mix(in srgb, var(--gold) 50%, transparent); }
+.hud-track { stroke: color-mix(in srgb, var(--gold) 14%, transparent); }
+.hud-arc { stroke: var(--gold); filter: drop-shadow(0 0 6px var(--gold)); }
+.hud-n { font-size: clamp(52px, 9vh, 80px); text-shadow: 0 0 22px color-mix(in srgb, var(--gold) 65%, transparent); animation: hudpop-neon 420ms cubic-bezier(.2,.9,.3,1.3); }
+@keyframes hudpop-neon { 0% { transform: scale(1.6); color: var(--hype); text-shadow: 0 0 40px var(--hype); } 100% { transform: scale(1); } }
+.camview.expanded .hud-count { width: clamp(180px, 32vh, 300px); height: clamp(180px, 32vh, 300px); }
+.camview.expanded .hud-n { font-size: clamp(90px, 16vh, 150px); }
+.hud-of, .hud-hint { background: color-mix(in srgb, var(--ink) 84%, transparent); }
+.hud-hint { border-left-color: var(--gold); }
+:root[data-motion="reduced"] .hud-n { animation: none; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .hud-n { animation: none; } }
