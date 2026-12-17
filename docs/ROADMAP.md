@@ -65,7 +65,7 @@ The phases below are ordered for that.
   toward it across every session. Lobby shows the quota ring and streak flame; a missed quota breaks the streak
   and fades the fighter (pure logic in `packages/session` first, then UI). Cheeky Windows nudges in the evening
   if the quota isn't done, opt-in, never more than one a day. Streak freeze earned by overshooting. (M)
-- [~] **Flex check: body progress photos, asked for inside a ready check.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1), reworked in PR_LINK) Opt-in only (Settings v4, off by default).
+- [~] **Flex check: body progress photos, asked for inside a ready check.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1), reworked in [PR 9](https://github.com/cvree/ReadyUp/pull/9)) Opt-in only (Settings v4, off by default).
   No surprise time. Once a day it asks for one specific shot (face, bicep, front, side, back or legs check) and comes
   up at random either just before the set or right after the last rep, with two minutes to take it. "Not now"
   carries on and it asks again on the next set that day; taking it later from the timeline marks it late. One a day.
