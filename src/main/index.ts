@@ -1,11 +1,12 @@
-import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, ClipboardItem, safeStorage, powerMonitor, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import { BrowserWindow, Menu, Notification, Tray, nativeImage, app, clipboard, dialog, ipcMain, ClipboardItem, safeStorage, powerMonitor, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { IPC } from '../shared/channels'
 import { z } from 'zod'
 import { MatchSchema, SessionRecordSchema, flexIsLate, flexStatus, progressState, quotaNudge } from '@readyup/session'
 import {
-  ExportPayloadSchema, GameSchema, LogEventSchema, SettingsPatchSchema, WidgetStateSchema,
+  ExportPayloadSchema, GameSchema, type DetectGamesResult, LogEventSchema, SettingsPatchSchema, WidgetStateSchema,
   type ChallengeView, type ExportResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
 } from '../shared/ipc'
 import { launchGame, pickShortcut, testLaunches, validateGame } from './launcher'
@@ -22,6 +23,7 @@ import { FlexStore, decodeFlexJpeg, type KeyProtector } from './flex'
 import { TWITCH_ACTIVATE_URL, TWITCH_CLIENT_ID, TWITCH_HOST, TwitchAuth } from './twitch'
 import { TwitchEvents } from './twitch-events'
 import { OverwatchLock, isOverwatch } from './game-lock'
+import { detectGames, mergeDetected } from './game-detect'
 import { MIN_SIZE, placeWindow, readWindowState, type WindowState } from './window-state'
 
 const processStart = Date.now() - process.uptime() * 1000
@@ -123,6 +125,34 @@ function syncMinuteTimer(): void {
   if (on && !minuteTimer) { minuteTimer = setInterval(tick, 60_000); tick() }
 }
 
+/** Start at Windows sign-in, minimized to the tray. Only for the installed app (never in dev or tests). */
+const startedHidden = process.argv.includes('--hidden')
+function syncAutoStart(): void {
+  if (process.platform !== 'win32' || !app.isPackaged || E2E) return
+  app.setLoginItemSettings({ openAtLogin: store.get().autoStart, args: ['--hidden'] })
+}
+
+let tray: Tray | null = null
+let quitting = false
+/** A tray icon so LevelUp can keep running quietly while you work or play. Closing the window hides it there. */
+function createTray(): void {
+  if (E2E || tray) return
+  try {
+    const file = app.isPackaged ? join(process.resourcesPath, 'tray.png') : join(__dirname, '../../build/icon.png')
+    tray = new Tray(nativeImage.createFromPath(file).resize({ width: 16, height: 16 }))
+    tray.setToolTip('LevelUp')
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: 'Open LevelUp', click: focusMain },
+      { type: 'separator' },
+      { label: 'Quit LevelUp', click: () => { quitting = true; app.quit() } }
+    ]))
+    tray.on('click', focusMain)
+  } catch (e) {
+    tray = null
+    log.add({ type: 'tray.failed', data: { message: (e as Error).message } })
+  }
+}
+
 function focusMain(): void {
   if (!mainWindow) return
   if (mainWindow.isMinimized()) mainWindow.restore()
@@ -192,12 +222,7 @@ let systemInfo: Promise<SystemInfo> | null = null
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  app.on('second-instance', () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore()
-      mainWindow.focus()
-    }
-  })
+  app.on('second-instance', () => focusMain())
 }
 
 function hardenSession(): void {
@@ -271,6 +296,7 @@ function registerIpc(): void {
     syncMinuteTimer()
     syncChallenges()
     await syncFpsLock()
+    syncAutoStart()
     return next
   })
   handle(IPC.widgetStatus, () => widget.status())
@@ -440,6 +466,13 @@ function registerIpc(): void {
 
   // ---- games ----
   handle(IPC.gamesPick, () => pickShortcut(mainWindow))
+  handle(IPC.gamesDetect, async (): Promise<DetectGamesResult> => {
+    const found = await detectGames(E2E ? process.env.READYUP_E2E_INSTALL_FACTS || undefined : undefined)
+    const { games, added } = mergeDetected(store.get().games, found, randomUUID)
+    const settings = store.update({ games, gamesScanned: true })
+    log.add({ type: 'games.detected', data: { found: found.length, added: added.length } })
+    return { added, found: found.length, settings }
+  })
   handle(IPC.gamesValidate, (_e, raw) => {
     const game = GameSchema.safeParse(raw)
     return game.success ? validateGame(game.data) : { ok: false, error: 'Fill in a name and a shortcut or link.' }
@@ -511,12 +544,17 @@ function createWindow(): void {
     }
   })
   if (place.maximized) win.maximize()
-  win.on('close', () => {
+  win.on('close', (e) => {
     try {
       const state: WindowState = { ...win.getNormalBounds(), maximized: win.isMaximized() }
       writeFileAtomic(stateFile, JSON.stringify(state))
     } catch {
       /* the window just opens at the default size next time */
+    }
+    // With a tray, closing hides LevelUp so it can still notice games and time your sets. Quit from the tray.
+    if (tray && !quitting) {
+      e.preventDefault()
+      win.hide()
     }
   })
   // F11 switches full screen, as in most Windows apps. (The packaged app has no menu to do it.)
@@ -530,7 +568,7 @@ function createWindow(): void {
   win.once('ready-to-show', () => {
     startup.windowReadyMs = Date.now() - processStart
     log.add({ type: 'app.window_ready', data: { ms: startup.windowReadyMs } })
-    if (process.env.READYUP_HIDDEN !== '1') win.show()
+    if (process.env.READYUP_HIDDEN !== '1' && !startedHidden) win.show()
   })
   win.webContents.on('render-process-gone', (_e, details) => log.add({ type: 'renderer.gone', data: { reason: details.reason } }))
   win.on('closed', () => {
@@ -598,7 +636,9 @@ app.whenReady().then(() => {
   syncMinuteTimer()
   syncChallenges()
   void syncFpsLock()
-  log.add({ type: 'app.start', data: { version: app.getVersion(), packaged: app.isPackaged } })
+  syncAutoStart()
+  createTray()
+  log.add({ type: 'app.start', data: { version: app.getVersion(), packaged: app.isPackaged, hidden: startedHidden } })
   createWindow()
 })
 
@@ -606,6 +646,7 @@ app.on('window-all-closed', () => app.quit())
 
 // A clean quit pauses a running focus timer, so time while the app was closed is never counted.
 app.on('before-quit', () => {
+  quitting = true
   void widget.stop()
   discord.disconnect()
   challenges?.stop()

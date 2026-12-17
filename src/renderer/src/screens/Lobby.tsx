@@ -56,7 +56,7 @@ export function Lobby(): React.JSX.Element {
             <h1 className="display">Ready.</h1>
             <ReadyCheck {...slots} />
             <div className="row">
-              <button className="btn gold big" onClick={() => void C.launch()}>{game ? `Launch ${game.name}` : 'Add a game'} <Kbd>Enter</Kbd></button>
+              <button className="btn gold big" onClick={() => void C.launch()}>{game ? `Launch ${game.name}` : 'Pick a game'} <Kbd>Enter</Kbd></button>
               <button className="btn" onClick={() => void C.discardActive()}>Start a new ready check</button>
             </div>
           </>

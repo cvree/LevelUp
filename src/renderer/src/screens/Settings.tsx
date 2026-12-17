@@ -59,6 +59,7 @@ export function Settings(): React.JSX.Element {
           <p className="fine">The selected game is what the Launch button opens. LevelUp opens your shortcut the same way a double-click does; it doesn't block your game any other way, and it never touches the game itself.</p>
           <GamesEditor />
           <FpsLockSettings />
+          <label className="check"><input type="checkbox" checked={settings.autoStart} onChange={(e) => void C.updateSettings({ autoStart: e.target.checked })} data-testid="autostart" /> Start LevelUp when I sign in to Windows. It waits in the tray and notices when you play.</label>
         </div>
 
         <div className="set-group" aria-labelledby="set-camera">

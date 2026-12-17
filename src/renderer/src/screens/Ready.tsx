@@ -42,7 +42,7 @@ export function Ready(): React.JSX.Element {
         <GrowthMoment history={history} sessionId={active.id} quota={settings.dailyQuota} reduced={reduced} />
         </div>
         <div className="row">
-          <button ref={launchRef} className="btn gold big launch" onClick={() => void C.launch()}>{game ? `Launch ${game.name}` : 'Add a game to launch'} <Kbd>Enter</Kbd></button>
+          <button ref={launchRef} className="btn gold big launch" onClick={() => void C.launch()}>{game ? `Launch ${game.name}` : 'Pick a game to launch'} <Kbd>Enter</Kbd></button>
           <button className="btn ghost" onClick={() => setSharing(true)} data-testid="share-open">Share card <Kbd>S</Kbd></button>
           <button className="btn ghost" onClick={() => C.notNow()}>Not now</button>
         </div>

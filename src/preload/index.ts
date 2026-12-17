@@ -30,6 +30,7 @@ const api: ReadyUpApi = {
   pickShortcut: () => ipcRenderer.invoke(IPC.gamesPick),
   validateGame: (game) => ipcRenderer.invoke(IPC.gamesValidate, game),
   launchGame: (gameId, sessionId) => ipcRenderer.invoke(IPC.gamesLaunch, gameId, sessionId),
+  detectGames: () => ipcRenderer.invoke(IPC.gamesDetect),
   pushWidgetState: (state) => ipcRenderer.send(IPC.widgetState, state),
   widgetStatus: () => ipcRenderer.invoke(IPC.widgetStatus),
   copyText: (text) => ipcRenderer.invoke(IPC.copyText, text),

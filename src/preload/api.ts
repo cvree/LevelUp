@@ -1,6 +1,6 @@
 import type { ActiveSession, SessionRecord } from '@readyup/session'
 import type {
-  ChallengeView, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PickedShortcut, PowerEvent, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, WidgetState
+  ChallengeView, DetectGamesResult, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PickedShortcut, PowerEvent, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, WidgetState
 } from '../shared/ipc'
 
 export interface ReadyUpApi {
@@ -31,6 +31,8 @@ export interface ReadyUpApi {
   pickShortcut(): Promise<PickedShortcut | null>
   validateGame(game: Game): Promise<LaunchResult>
   launchGame(gameId: string, sessionId: string | null): Promise<LaunchResult>
+  /** Looks for installed games (Steam, shortcuts, installed apps; local and read-only) and adds new ones. */
+  detectGames(): Promise<DetectGamesResult>
 
   /** Sends the latest state to the stream widget (ignored while it's off). */
   pushWidgetState(state: WidgetState): void

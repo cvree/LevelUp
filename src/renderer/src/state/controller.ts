@@ -50,6 +50,8 @@ export async function boot(): Promise<void> {
   engine.onTally(onTally)
   if (active && active.phase === 'move') engine.setExercise(active.move.exerciseId, { cameraCounted: active.move.cameraCounted, corrections: active.move.corrections })
   set({ screen: settings.onboarded ? 'lobby' : 'onboarding' })
+  // First run: add the games already installed on this PC (local, read-only), once.
+  if (!settings.gamesScanned) void findGames().then((added) => { if (added.length && get().screen === 'lobby') toast(`Found ${added.join(', ')}. Pick which one your ready check launches in Settings.`) })
   // Featherweight when idle: the pose model loads only once a ready check is under way (during Focus there is
   // plenty of time), so LevelUp sitting on the Lobby or in the tray stays light. Camera screens load it too.
   if (active && active.phase !== 'ready') warmSoon()
@@ -251,8 +253,16 @@ async function goReady(): Promise<void> {
 
 // ---------------------------------------------------------------- ready → play
 
+/** The game you picked. No pick means no game: LevelUp never falls back to whatever is first in the list. */
 export function chosenGame(s: Settings = get().settings): Settings['games'][number] | null {
-  return s.games.find((g) => g.id === s.routine.gameId) ?? s.games[0] ?? null
+  return s.games.find((g) => g.id === s.routine.gameId) ?? null
+}
+
+/** Looks for installed games and adds new ones (never picks a default). */
+export async function findGames(): Promise<string[]> {
+  const r = await api().detectGames()
+  set({ settings: r.settings })
+  return r.added
 }
 
 export async function launch(): Promise<void> {

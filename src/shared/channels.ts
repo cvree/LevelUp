@@ -21,6 +21,7 @@ export const IPC = {
   gamesPick: 'games:pick',
   gamesValidate: 'games:validate',
   gamesLaunch: 'games:launch',
+  gamesDetect: 'games:detect',
   widgetState: 'widget:state',
   widgetStatus: 'widget:status',
   copyText: 'platform:copy-text',
