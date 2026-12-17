@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
-import { elapsedMs, fighterState, nextGear, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
+import { FEEDS, elapsedMs, fighterState, nextGear, nextPart, type MuscleGroup, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { Fighter } from '../ui/Fighter'
@@ -112,7 +112,7 @@ export function Lobby(): React.JSX.Element {
           <li>chest <b>{fighter.muscles.chest.level}</b></li>
           <li>core <b>{fighter.muscles.core.level}</b></li>
         </ul>
-        <p className="fighter-note">{fighterNote(fighter, progress.level)}</p>
+        <p className="fighter-note">{fighterNote(fighter, progress.level, (FEEDS[settings.routine.exerciseId] ?? []).map((x) => x.group), exerciseById(settings.routine.exerciseId).copy.unit)}</p>
         <div className="row">
           <button className="btn ghost small share-btn" onClick={() => setSharing(true)} data-testid="share-open">Make a share card</button>
           <button className="btn ghost small" onClick={() => C.go('flex')} data-testid="flex-open">{settings.flexCheck.enabled ? 'Flex timeline' : 'Flex check'}</button>
@@ -148,10 +148,12 @@ function FlexBanner({ phase }: { phase: 'open' | 'late' }): React.JSX.Element {
   )
 }
 
-function fighterNote(f: ReturnType<typeof fighterState>, level: number): string {
+function fighterNote(f: ReturnType<typeof fighterState>, level: number, routineGroups: readonly MuscleGroup[], unit: string): string {
   const total = f.muscles.legs.lifetimeReps + f.muscles.arms.lifetimeReps + f.muscles.core.lifetimeReps
   if (total === 0) return 'Every camera-counted rep builds muscle. Start with one set.'
   if (f.faded) return 'Gone a little soft from missed quotas. One set starts winning it back.'
+  const part = nextPart(f, routineGroups)
+  if (part) return `${part.reps} more ${unit} and your fighter grows ${part.name.toLowerCase()}.`
   const next = nextGear(level)
   return next ? `Built from camera-counted reps only. ${next.name} unlocks at LV ${next.level}.` : 'Every piece of gear earned. Keep it: levels can drop.'
 }

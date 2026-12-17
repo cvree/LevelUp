@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
-import { GEAR_LEVELS, fighterState, formatClock, progressState, type FighterState, type MuscleGroup } from '@readyup/session'
+import { GEAR_LEVELS, fighterState, newParts, formatClock, progressState, type FighterState, type MuscleGroup } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { Fighter } from '../ui/Fighter'
@@ -89,6 +89,8 @@ function gainedGroups(before: FighterState, after: FighterState): MuscleGroup[] 
 function growthLine(before: FighterState, after: FighterState): string | null {
   const groups = gainedGroups(before, after)
   if (groups.length === 0) return null
+  const fresh = newParts(before, after)
+  if (fresh.length > 0) return `New muscle: ${fresh.join(' + ').toLowerCase()}.`
   const up = groups.filter((g) => after.muscles[g].level > before.muscles[g].level)
   if (up.length > 0) return `${up.map((g) => `${WORD[g]} LV ${after.muscles[g].level}`).join(' · ')}. Level up.`
   return `${groups.map((g) => WORD[g]).join(' + ')} getting stronger`

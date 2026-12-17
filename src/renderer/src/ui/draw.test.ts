@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Landmark } from '@readyup/pose-types'
-import { smoothLandmarks } from './draw'
+import { drawPose, smoothLandmarks } from './draw'
 
 const pose = (dx: number, vis = 1): Landmark[] => Array.from({ length: 33 }, (_, i) => ({ x: 0.3 + i * 0.01 + dx, y: 0.5, z: 0, visibility: vis }))
 
@@ -21,5 +21,22 @@ describe('smoothLandmarks (display only)', () => {
     const prev = pose(0)
     smoothLandmarks(prev, pose(0.02))
     expect(prev[11]!.x).toBeCloseTo(0.41)
+  })
+})
+
+describe('drawPose framing', () => {
+  const calls: string[] = []
+  const ctx = new Proxy({}, { get: (_t, k: string) => (...a: unknown[]) => void calls.push(`${k}(${a.join(',')})`) }) as unknown as CanvasRenderingContext2D
+  const view = { source: 'live', frame: { t: 0, width: 640, height: 360, landmarks: null }, thresholds: { minVisibility: 0.6 } } as unknown as Parameters<typeof drawPose>[1]
+  it('clips bones to the picture for users, so predicted joints never hang past the edge', () => {
+    calls.length = 0
+    drawPose(ctx, view, { x: 10, y: 20, w: 300, h: 200 }, false, 1)
+    expect(calls).toContain('rect(10,20,300,200)')
+    expect(calls).toContain('clip()')
+  })
+  it('draws everything in the developer view', () => {
+    calls.length = 0
+    drawPose(ctx, view, { x: 10, y: 20, w: 300, h: 200 }, false, 1, true)
+    expect(calls).not.toContain('clip()')
   })
 })

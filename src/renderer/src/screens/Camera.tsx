@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { EXERCISE_LIST, exerciseById } from '@readyup/exercise'
+import { EXERCISE_LIST, HoldToStart, exerciseById, setupReady } from '@readyup/exercise'
 import { moveTotal } from '@readyup/session'
 import { cameraDisplayName } from '../camera/CameraService'
 import { engine, type FrameView } from '../engine/engine'
@@ -22,14 +22,16 @@ export interface CameraHud {
 }
 
 const FLASH_MS = 650
-const HANDS_FREE_SECONDS = 3
+const HANDS_FREE_MS = 2000
 
 /**
  * Live camera with the skeleton overlay, a status line and quick controls (switch camera, mirror,
  * fill the window). The camera runs only while this is on screen.
  */
-export function CameraView({ ghost, onOverride, hud, frameOk, overlay }: {
+export function CameraView({ ghost, onOverride, hud, frameOk, overlay, debug = false }: {
   ghost?: string
+  /** Developer view: also draws joints predicted outside the picture. */
+  debug?: boolean
   onOverride?: () => void
   hud?: CameraHud
   /** Camera setup: corner marks that turn green when every check passes. */
@@ -48,6 +50,8 @@ export function CameraView({ ghost, onOverride, hud, frameOk, overlay }: {
   const [flash, setFlash] = useState<'counted' | 'missed' | null>(null)
   const mirrorRef = useRef(mirror)
   mirrorRef.current = mirror
+  const debugRef = useRef(debug)
+  debugRef.current = debug
   const live = source === 'live'
   const canSwitch = live && deviceCount > 1
 
@@ -74,7 +78,7 @@ export function CameraView({ ghost, onOverride, hud, frameOk, overlay }: {
         canvas.height = Math.round(height * dpr)
       }
       ctx.clearRect(0, 0, canvas.width, canvas.height)
-      if (last) drawPose(ctx, last, containRect(width, height, last.frame.width, last.frame.height), mirrorRef.current && last.source === 'live', dpr)
+      if (last) drawPose(ctx, last, containRect(width, height, last.frame.width, last.frame.height), mirrorRef.current && last.source === 'live', dpr, debugRef.current)
     }
     const unsub = engine.subscribe((v) => {
       // Smooth for display only; the counter has already seen the raw frame.
@@ -284,40 +288,42 @@ export function CameraSetup(): React.JSX.Element {
   const camera = useApp((s) => s.camera)
   const mirror = useApp((s) => s.mirror)
   const [phoneHelp, setPhoneHelp] = useState(false)
-  // Hands-free: during a ready check, holding a good position starts the set without a keypress.
-  // Touching anything on this screen means you're adjusting things, so it waits for you instead.
-  const [handsFree, setHandsFree] = useState(returnTo === 'move')
-  const [secs, setSecs] = useState<number | null>(null)
+  // Hands-free, always: get into position and hold still; nobody should have to leave a plank to press a button.
+  // Touching the screen restarts the countdown (you're adjusting things), it never switches hands-free off.
+  const hold = useRef(new HoldToStart(HANDS_FREE_MS))
+  const [msLeft, setMsLeft] = useState<number | null>(null)
   const exerciseId = active?.phase === 'move' ? active.move.exerciseId : settings.routine.exerciseId
   const def = exerciseById(exerciseId)
-  const allPass = !!checks && checks.every((c) => c.pass)
+  const allPass = setupReady(checks)
   const leave = (): void => C.go(returnTo ?? 'lobby')
+  const startsSet = returnTo === 'move'
 
   useEffect(() => {
     if (useApp.getState().exerciseId !== exerciseId) engine.setExercise(exerciseId)
   }, [exerciseId])
   useKeys({ Enter: () => (allPass ? void C.setupPassed() : undefined), Escape: leave })
   useEffect(() => {
-    if (!handsFree || !allPass) {
-      setSecs(null)
-      return
-    }
-    setSecs(HANDS_FREE_SECONDS)
-    const id = window.setInterval(() => setSecs((v) => (v === null ? null : Math.max(0, v - 1))), 1000)
+    let done = false
+    const id = window.setInterval(() => {
+      const left = hold.current.update(performance.now(), setupReady(useApp.getState().setup))
+      setMsLeft(left)
+      if (left === 0 && !done) {
+        done = true
+        void C.setupPassed()
+      }
+    }, 100)
     return () => window.clearInterval(id)
-  }, [handsFree, allPass])
-  useEffect(() => {
-    if (secs === 0) void C.setupPassed()
-  }, [secs])
+  }, [])
+  const secs = msLeft === null ? null : Math.max(1, Math.ceil(msLeft / 1000))
 
   return (
     <Shell title="Camera setup">
-      <section className="setup" onPointerDown={() => setHandsFree(false)}>
+      <section className="setup" onPointerDown={() => hold.current.reset()}>
         <div className="setup-cam">
           <CameraView
             ghost={exerciseId}
             frameOk={allPass}
-            overlay={secs !== null && secs > 0 ? <div className="cam-countdown" role="status"><span>{secs}</span><small>Hold it there. Starting by itself.</small></div> : null}
+            overlay={secs !== null ? <div className="cam-countdown" role="status" data-testid="hold-countdown"><span key={secs}>{secs}</span><small>{startsSet ? 'Hold it. Your set starts by itself.' : 'Hold it. Saving your setup.'}</small></div> : null}
           />
           <p className="fine">Line up roughly with the dashed outline. {def.view === 'side' ? 'Side-on, about 2–3 m away, camera near hip height.' : 'Side-on or at an angle, about 2–3 m away.'}</p>
         </div>
@@ -326,7 +332,7 @@ export function CameraSetup(): React.JSX.Element {
           <h1 className="h1">For {def.name.toLowerCase()} {def.beta && <Beta />}</h1>
           <ul className="checks" aria-label="Camera checks" aria-live="polite">
             {(checks ?? []).map((c) => (
-              <li key={c.id} className={c.pass ? 'pass' : 'hint'}>
+              <li key={c.id} className={c.pass ? (c.advice ? 'pass advice' : 'pass') : 'hint'}>
                 <span className="dot" aria-hidden="true">{c.pass ? '✓' : '!'}</span>
                 <span><strong>{c.label}</strong><small>{c.hint}</small></span>
               </li>
@@ -344,7 +350,7 @@ export function CameraSetup(): React.JSX.Element {
             <label className="check"><input type="checkbox" checked={mirror} onChange={(e) => void engine.setMirror(e.target.checked)} /> Mirror preview</label>
             <button className="btn link" onClick={() => setPhoneHelp(true)}>Use your phone as a camera</button>
           </div>
-          {handsFree && <p className="fine" data-testid="hands-free">Hands-free: once every check is green, hold the position for {HANDS_FREE_SECONDS} seconds and your set starts by itself.</p>}
+          <p className="fine" data-testid="hands-free">Hands-free: get into position and hold still for {HANDS_FREE_MS / 1000} seconds once the checks are green. {startsSet ? 'Your set starts by itself.' : 'No need to touch anything.'}</p>
           <div className="row stick-bottom">
             <button className="btn primary big" disabled={!allPass} onClick={() => void C.setupPassed()}>I'm set <Kbd>Enter</Kbd></button>
             <button className="btn ghost" onClick={leave}>{returnTo === 'move' ? 'Continue anyway' : 'Back'}</button>

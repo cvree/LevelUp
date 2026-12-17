@@ -163,6 +163,7 @@
 .checks .dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
 .checks li.pass .dot { background: color-mix(in oklab, var(--ok) 22%, transparent); color: var(--ok); }
 .checks li.hint .dot { background: color-mix(in oklab, var(--warn) 22%, transparent); color: var(--warn); }
+.checks li.advice .dot { box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--warn) 70%, transparent); }
 .checks strong { display: block; font-size: 15px; }
 .checks small { display: block; color: var(--mist); font-size: 14px; margin-top: 2px; }
 .stick-bottom { margin-top: auto; justify-content: flex-start; }
@@ -296,8 +297,11 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; box-sh
 .fighter { display: block; overflow: visible; }
 .fighter-bones { fill: none; stroke: var(--gold); stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gold) 55%, transparent)); transition: stroke-width 900ms cubic-bezier(.2,.8,.2,1); }
 .fighter-bones .fist { fill: var(--gold); stroke: none; }
-.fighter-muscles ellipse { fill: var(--hype); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--hype) 70%, transparent)); transition: rx 900ms cubic-bezier(.2,.9,.3,1.2), ry 900ms cubic-bezier(.2,.9,.3,1.2), opacity 900ms ease-out; }
-.fighter.faded .fighter-muscles ellipse { filter: none; }
+/* One glow for the whole group (not one filter layer per part) and no layers at all for locked parts: idle budget. */
+.fighter-muscles { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--hype) 70%, transparent)); }
+.fighter-muscles g[data-on="false"] { display: none; }
+.fighter-muscles ellipse { fill: var(--hype); transition: rx 900ms cubic-bezier(.2,.9,.3,1.2), ry 900ms cubic-bezier(.2,.9,.3,1.2), opacity 900ms ease-out; }
+.fighter.faded .fighter-muscles { filter: none; }
 .lobby-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(24px, 4vw, 64px); align-items: start; }
 .fighter-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 22px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--ink-2); }
 .fighter-card .eyebrow { margin: 0; }

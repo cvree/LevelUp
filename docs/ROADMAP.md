@@ -82,6 +82,12 @@ The phases below are ordered for that.
 - [~] **Idle budget.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Measure idle CPU and RAM of the app in the tray; add a check that fails if idle CPU or
   memory grows past the budget in `docs/TASTE.md`. (S)
 
+- [~] **Hands-free camera setup and a fighter that grows part by part.** (PR 7) cv (2026-12-17): setup was "so so hard" and
+  "I'm set" needed a mouse from a push-up position. Setup is now never stricter than the counter: only an unseen joint, no head or
+  facing the camera blocks; framing, distance and light are advice. Holding still for 2 s passes setup everywhere, no click.
+  Fighter: level 1 is bones only; 12 body parts unlock at rep milestones per group and fill out (`FIGHTER_PARTS`).
+  Bones are clipped to the picture for users; joints predicted off-picture only show in Diagnostics (cv 12-17).
+
 ## Phase 2: Integrations first (Streamlabs/OBS, Discord)
 
 - [~] **Stream widget.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Local browser source on `127.0.0.1` for Streamlabs Desktop and OBS: ready-check bar,

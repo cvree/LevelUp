@@ -53,7 +53,7 @@ test('first run → focus → task → move → ready → launch → history, us
     await expect(win.locator('.summary')).toContainText('you marked it done')
     await expect(win.locator('.summary')).toContainText('camera-counted')
     // The fighter grows from those camera-counted push-ups.
-    await expect(win.getByTestId('growth-line')).toHaveText('Arms + Chest getting stronger')
+    await expect(win.getByTestId('growth-line')).toHaveText('New muscle: biceps + chest.')
     await expect(win.getByTestId('xp-gain')).toContainText('XP')
 
     // Ready: Enter launches the chosen game (recorded, not opened, in tests).

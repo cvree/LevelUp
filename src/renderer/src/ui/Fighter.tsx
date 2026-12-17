@@ -1,17 +1,14 @@
 import { useEffect, useState } from 'react'
-import { gearFor, type FighterState, type MuscleGroup } from '@readyup/session'
-import { BONES, MUSCLES, lerp } from './fighter-geometry'
+import { fighterParts, gearFor, type FighterPart, type FighterState, type MuscleGroup } from '@readyup/session'
+import { BONES, MUSCLES } from './fighter-geometry'
 
 /**
- * "Your fighter": a glowing stick figure in a double-bicep flex. Bones use the accent; muscles glow in the hype
- * colour and grow with each group's growth (0–1). With `from`, muscles start at the earlier size and grow into
- * the new one once (the growth moment); reduced motion shows the new size straight away.
+ * "Your fighter": a glowing stick figure in a double-bicep flex. At level 1 it is bones only. Each body part
+ * appears the first time its group earns enough camera-counted reps, then fills out (see FIGHTER_PARTS). With
+ * `from`, parts start at the earlier size and grow into the new one once (the growth moment); reduced motion
+ * shows the new size straight away.
  */
-type Growth = Record<MuscleGroup, number>
-
-const growthOf = (f: FighterState): Growth => ({
-  legs: f.muscles.legs.growth, arms: f.muscles.arms.growth, chest: f.muscles.chest.growth, core: f.muscles.core.growth
-})
+type Sizes = Record<FighterPart, number>
 
 const GROUP_WORD: Record<MuscleGroup, string> = { legs: 'legs', arms: 'arms', chest: 'chest', core: 'core' }
 
@@ -37,12 +34,12 @@ export function Fighter({ state, from, pulse = [], size = 220, reduced = false, 
   gearLevel?: number
 }): React.JSX.Element {
   const gear = new Set(gearFor(gearLevel))
-  const target = growthOf(state)
-  const [shown, setShown] = useState<Growth>(() => (from && !reduced ? growthOf(from) : target))
+  const target = fighterParts(state)
+  const [shown, setShown] = useState<Sizes>(() => (from && !reduced ? fighterParts(from) : target))
   const key = JSON.stringify(target)
   useEffect(() => {
     // Next frame, so the browser paints the starting size before transitioning to the new one.
-    const id = requestAnimationFrame(() => setShown(JSON.parse(key) as Growth))
+    const id = requestAnimationFrame(() => setShown(JSON.parse(key) as Sizes))
     return () => cancelAnimationFrame(id)
   }, [key])
 
@@ -56,7 +53,8 @@ export function Fighter({ state, from, pulse = [], size = 220, reduced = false, 
     return () => window.clearTimeout(id)
   }, [alive, reduced, wake])
 
-  const avg = (shown.legs + shown.arms + shown.chest + shown.core) / 4
+  const g = state.muscles
+  const avg = (g.legs.growth + g.arms.growth + g.chest.growth + g.core.growth) / 4
   const bone = 5 + 2.5 * avg
   return (
     <svg className={`fighter ${state.faded ? 'faded' : ''} ${alive && !reduced ? 'alive' : ''} ${alive && !reduced && !awake ? 'resting' : ''} ${className}`} viewBox="-20 -24 240 280" width={size * (240 / 280)} height={size}
@@ -71,11 +69,11 @@ export function Fighter({ state, from, pulse = [], size = 220, reduced = false, 
       <g className="fighter-body">
       <g className="fighter-muscles">
         {MUSCLES.map((m, i) => {
-          const g = shown[m.group]
+          const k = shown[m.part]
           return (
-            <g key={i} transform={`rotate(${m.rot} ${m.cx} ${m.cy})`}>
-              <ellipse className={pulse.includes(m.group) ? 'pulse' : undefined} cx={m.cx} cy={m.cy}
-                style={{ rx: lerp(m.rx, g), ry: lerp(m.ry, g), opacity: 0.3 + 0.6 * g }} />
+            <g key={i} transform={`rotate(${m.rot} ${m.cx} ${m.cy})`} data-part={m.part} data-on={k > 0}>
+              <ellipse className={pulse.includes(m.group) && k > 0 ? 'pulse' : undefined} cx={m.cx} cy={m.cy}
+                style={{ rx: m.rx * k, ry: m.ry * k, opacity: k > 0 ? 0.55 + 0.4 * k : 0 }} />
             </g>
           )
         })}
