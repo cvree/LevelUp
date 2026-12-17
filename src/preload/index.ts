@@ -38,14 +38,9 @@ const api: ReadyUpApi = {
   copyShareCard: (png) => ipcRenderer.invoke(IPC.shareCardCopy, png),
   flexList: () => ipcRenderer.invoke(IPC.flexList),
   flexRead: (id) => ipcRenderer.invoke(IPC.flexRead, id),
-  flexSave: (jpeg) => ipcRenderer.invoke(IPC.flexSave, jpeg),
+  flexSave: (jpeg, late) => ipcRenderer.invoke(IPC.flexSave, jpeg, late),
   flexDelete: (id) => ipcRenderer.invoke(IPC.flexDelete, id),
-  flexDeleteAll: () => ipcRenderer.invoke(IPC.flexDeleteAll),
-  onFlexPrompt: (cb) => {
-    const listener = (): void => cb()
-    ipcRenderer.on(IPC.flexPrompt, listener)
-    return () => ipcRenderer.removeListener(IPC.flexPrompt, listener)
-  },
+  flexDeleteAll: (confirm) => ipcRenderer.invoke(IPC.flexDeleteAll, confirm),
   twitchStatus: () => ipcRenderer.invoke(IPC.twitchStatus),
   twitchSignIn: () => ipcRenderer.invoke(IPC.twitchSignIn),
   twitchCancel: () => ipcRenderer.invoke(IPC.twitchCancel),

@@ -25,9 +25,6 @@ export function Lobby(): React.JSX.Element {
   const game = C.chosenGame(settings)
   const isReady = active?.phase === 'ready'
   const inProgress = active && !isReady
-  const flex = useStore((s) => s.flex)
-  const fs = settings.flexCheck.enabled && flex?.available ? C.flexNow(t, settings.flexCheck.salt, flex.taken).phase : null
-  const flexOpen = fs === 'open' || fs === 'late' ? fs : null
 
   useKeys({
     Enter: () => (isReady ? void C.launch() : inProgress ? C.continueActive() : void C.startFocus(task)),
@@ -47,7 +44,6 @@ export function Lobby(): React.JSX.Element {
     <Shell title="Home">
       <div className="lobby-grid">
       <section className="lobby">
-        {flexOpen && <FlexBanner phase={flexOpen} />}
         <ChallengeBanner />
         <p className="eyebrow">{partOfDay(t)}</p>
 
@@ -135,15 +131,6 @@ function ChallengeBanner(): React.JSX.Element | null {
     <div className="flex-banner challenge-banner" role="status" data-testid="challenge-banner">
       <span><b>{head.viewer} challenged you: {head.reps} {exerciseById(head.exerciseId).name.toLowerCase()}</b> Your next set takes it.{more > 0 ? ` ${more} more waiting.` : ''}</span>
       <button className="btn ghost small" onClick={() => void window.readyup.challengeSkip()}>Skip</button>
-    </div>
-  )
-}
-
-function FlexBanner({ phase }: { phase: 'open' | 'late' }): React.JSX.Element {
-  return (
-    <div className="flex-banner" role="status">
-      <span><b>Flex check{phase === 'open' ? ' is open' : ''}</b> {phase === 'open' ? 'Two minutes, no posing.' : "Missed the ping? Take it now, it'll be marked late."}</span>
-      <button className="btn small" onClick={() => C.go('flex')} data-testid="flex-banner">Take it</button>
     </div>
   )
 }

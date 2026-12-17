@@ -1,6 +1,6 @@
 import {
-  answerTask, applyOverride, routineForChallenge, setAnswersChallenge, elapsedMs, endFocus, flexStatus, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
-  type ActiveSession, type FlexStatus, type MoveOverride, type TaskResult
+  answerTask, applyOverride, routineForChallenge, setAnswersChallenge, elapsedMs, endFocus, flexDueAt, flexPlan, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
+  type ActiveSession, type FlexPlan, type FlexSlot, type MoveOverride, type TaskResult
 } from '@readyup/session'
 import { EXERCISE_NAMES, exerciseById } from '@readyup/exercise'
 import type { Settings, SettingsPatch } from '@shared/ipc'
@@ -40,7 +40,6 @@ export async function boot(): Promise<void> {
   applyMotion(settings)
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => applyMotion(get().settings))
   api().onPower(onPower)
-  api().onFlexPrompt(onFlexPrompt)
   api().onChallenge((challenges) => set({ challenges }))
   void api().challengeState().then((challenges) => set({ challenges }))
   api().onFpsLock((e) => {
@@ -153,23 +152,38 @@ export async function completeFocus(early: boolean): Promise<void> {
   go('review')
 }
 
-/** Today's flex check status (tests can force the window open). */
-export function flexNow(t: number, salt: number, taken: readonly number[]): FlexStatus {
-  const st = flexStatus(t, salt, taken)
-  return get().runtime.flexOpenNow && st.phase !== 'done' ? { ...st, phase: 'open', remainingMs: 90_000 } : st
+/** Today's flex check: which shot, and whether it comes before or after the set. Null while it's off. Wall-clock, like main. */
+export function flexToday(t: number = Date.now()): FlexPlan | null {
+  const { settings, flex, runtime } = get()
+  if (!settings.flexCheck.enabled || !flex?.available) return null
+  const plan = flexPlan(t, settings.flexCheck.salt, flex.taken)
+  return runtime.flexSlot ? { ...plan, slot: runtime.flexSlot } : plan
+}
+
+/** Stops the ready check for today's flex check if it's due here. Returns false when the flow should carry on. */
+function flexInterrupt(slot: FlexSlot, next: Screen, returnTo: Screen | null): boolean {
+  const plan = flexToday()
+  if (!plan || !flexDueAt(plan, slot)) return false
+  // Wall-clock, not now(): the two minutes are real minutes even when tests speed up the focus timer.
+  set({ flexPrompt: { slot, openedAt: Date.now(), next, returnTo } })
+  api().log('flex.prompt', { slot })
+  go('flex')
+  return true
+}
+
+/** The flex check prompt is finished (kept or Not now): carry on with the ready check. */
+export function flexPromptDone(): void {
+  const p = get().flexPrompt
+  set({ flexPrompt: null })
+  if (!p) return
+  go(p.next, p.returnTo)
+  if (p.next === 'ready' && get().settings.sound) playReadyChord()
 }
 
 /** Reloads the flex check list (dates only; photos stay encrypted until shown). */
 export async function refreshFlex(): Promise<void> {
   const r = await api().flexList()
   set({ flex: { available: r.available, taken: r.entries.map((e) => e.takenAt) } })
-}
-
-/** Today's flex check window opened. Never interrupt a focus block or a set: it waits for the Lobby. */
-function onFlexPrompt(): void {
-  const s = get().screen
-  if (s === 'lobby' || s === 'history' || s === 'settings' || s === 'ready') go('flex')
-  else if (s !== 'flex') toast('Flex check is open. Finish this first; it will wait for you.')
 }
 
 function onPower(e: 'suspend' | 'resume'): void {
@@ -189,8 +203,9 @@ export async function answer(result: Exclude<TaskResult, null>): Promise<void> {
   await persist(next)
   engine.setExercise(next.move.exerciseId)
   const last = get().settings.lastSetupOkAt
-  if (last === null || now() - last > SETUP_VALID_MS) go('setup', 'move')
-  else go('move')
+  const [to, returnTo]: [Screen, Screen | null] = last === null || now() - last > SETUP_VALID_MS ? ['setup', 'move'] : ['move', null]
+  // Today's flex check may come first, just before the set.
+  if (!flexInterrupt('before', to, returnTo)) go(to, returnTo)
 }
 
 export async function setupPassed(): Promise<void> {
@@ -245,6 +260,8 @@ async function goReady(): Promise<void> {
     toast(`Challenge done: ${head.reps} ${exerciseById(head.exerciseId).name.toLowerCase()} for ${head.viewer}.`)
   }
   api().log('session.ready', { cameraCounted: ready.move.cameraCounted, corrections: ready.move.corrections.length, override: ready.move.override?.reason ?? null })
+  // Today's flex check may come right after the last rep, before the Ready moment.
+  if (flexInterrupt('after', 'ready', null)) return
   go('ready')
   if (get().settings.sound) playReadyChord()
 }

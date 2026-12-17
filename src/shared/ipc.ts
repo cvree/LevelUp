@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { DEFAULT_CHALLENGE_RULES, DEFAULT_DAILY_QUOTA, DEFAULT_ROUTINE, RoutineSchema } from '@readyup/session'
-import type { ChallengeState, ChallengeVerdict } from '@readyup/session'
+import type { ChallengeState, ChallengeVerdict, FlexShotId, FlexSlot } from '@readyup/session'
 
 export { IPC } from './channels'
 
@@ -148,8 +148,8 @@ export interface RuntimeConfig {
   /** Test-only time acceleration for the focus timer. Always 1 in normal use. */
   timeScale: number
   e2e: boolean
-  /** Test-only: today's flex check window counts as open right now. Never set in normal use. */
-  flexOpenNow?: boolean
+  /** Test-only: today's flex check comes up at this point of the ready check. Never set in normal use. */
+  flexSlot?: FlexSlot
 }
 
 export type PowerEvent = 'suspend' | 'resume'
@@ -198,9 +198,11 @@ export type ChallengeLinkStatus = 'off' | 'connecting' | 'live' | 'retrying'
 /** Viewer challenges as the renderer sees them: the queue and the last verdict. Text and numbers only. */
 export interface ChallengeView { status: ChallengeLinkStatus; state: ChallengeState; verdict: ChallengeVerdict | null }
 
-export interface FlexEntryView { id: string; takenAt: number; late: boolean }
+export interface FlexEntryView { id: string; takenAt: number; late: boolean; shot: FlexShotId | null }
 export interface FlexListResult { available: boolean; entries: FlexEntryView[] }
-export type FlexSaveResult = { ok: true; entry: FlexEntryView } | { ok: false; reason: 'off' | 'unavailable' | 'done_today' | 'not_yet' | 'invalid' | 'error' }
+export type FlexSaveResult = { ok: true; entry: FlexEntryView } | { ok: false; reason: 'off' | 'unavailable' | 'done_today' | 'invalid' | 'error' }
+/** What the user types to delete every flex check photo. */
+export const FLEX_DELETE_ALL_PHRASE = 'delete my photos'
 
 export type ExportResult = { ok: true; path: string; bytes: number } | { ok: false; reason: 'cancelled' | 'error'; message?: string }
 

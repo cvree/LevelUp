@@ -1,40 +1,38 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { fighterState, formatClock, type FlexStatus } from '@readyup/session'
+import { FLEX_WINDOW_MS, fighterState, flexShot, formatClock, type FlexPlan, type FlexShot, type FlexSlot } from '@readyup/session'
 import type { FlexEntryView } from '@shared/ipc'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
-import { Kbd, Sheet, Shell, useKeys } from '../ui/kit'
+import { Kbd, Shell, useKeys } from '../ui/kit'
 
 /**
- * Flex check: a BeReal-style daily body photo. Opt-in, one a day at a surprise time, two minutes to take it.
- * Photos are encrypted on this PC and shown only here. Nothing is uploaded, ever.
+ * Flex check: one honest body photo a day, a specific shot, asked for during a ready check (before or after the set).
+ * Opt-in. Photos are encrypted on this PC and shown only here. Nothing is uploaded, ever.
  */
 export function Flex(): React.JSX.Element {
   const settings = useStore((s) => s.settings)
   const flex = useStore((s) => s.flex)
+  const prompt = useStore((s) => s.flexPrompt)
   const [mode, setMode] = useState<'home' | 'camera'>('home')
-  const [now, setNow] = useState(() => C.now())
-  useEffect(() => {
-    const id = setInterval(() => setNow(C.now()), 1000)
-    return () => clearInterval(id)
-  }, [])
   useEffect(() => {
     if (settings.flexCheck.enabled) void C.refreshFlex()
   }, [settings.flexCheck.enabled])
 
   if (!settings.flexCheck.enabled) return <Shell title="Flex check"><FlexIntro /></Shell>
-  if (!flex) return <Shell title="Flex check"><p className="lead">Loading…</p></Shell>
-  const status = C.flexNow(now, settings.flexCheck.salt, flex.taken)
+  const plan = flex ? C.flexToday() : null
+  if (!flex || (flex.available && !plan)) return <Shell title="Flex check"><p className="lead">Loading…</p></Shell>
 
   return (
     <Shell title="Flex check">
       <section className="flex-page">
-        {mode === 'camera'
-          ? <FlexCamera status={status} onDone={() => setMode('home')} />
-          : <>
-              <FlexHeader status={status} available={flex.available} onTake={() => setMode('camera')} />
-              <FlexTimeline />
-            </>}
+        {prompt && plan
+          ? <FlexCamera shot={plan.shot} slot={prompt.slot} openedAt={prompt.openedAt} onDone={C.flexPromptDone} />
+          : mode === 'camera' && plan
+            ? <FlexCamera shot={plan.shot} slot={null} openedAt={null} onDone={() => setMode('home')} />
+            : <>
+                <FlexHeader plan={plan} available={flex.available} onTake={() => setMode('camera')} />
+                <FlexTimeline />
+              </>}
       </section>
     </Shell>
   )
@@ -53,11 +51,11 @@ function FlexIntro(): React.JSX.Element {
     <section className="flex-page flex-intro">
       <p className="eyebrow">New · off until you turn it on</p>
       <h1>Flex check</h1>
-      <p className="lead">Once a day, at a surprise time, LevelUp pings you. You get two minutes to snap one honest photo: no posing, no filters. Over weeks it becomes a timeline of the body behind the reps, next to your fighter.</p>
+      <p className="lead">Once a day, LevelUp asks for one specific shot: a face check, a bicep check, a side check. It comes up during a ready check, just before your set or just after it, and you get two minutes. Over weeks it becomes a timeline of the body behind the reps, next to your fighter.</p>
       <ul className="flex-promises">
         <li><b>Stays on this PC.</b> Never uploaded, never shared unless you export one yourself.</li>
         <li><b>Encrypted.</b> Locked with a key that Windows protects for your account; the files aren't viewable as pictures.</li>
-        <li><b>One click to delete.</b> One photo, or all of them, any time.</li>
+        <li><b>Yours to delete.</b> Any photo, any time. Deleting all of them lives in Settings.</li>
       </ul>
       {unavailable
         ? <p className="flex-warn" role="alert">This PC can't protect the encryption key, so flex check stays off here.</p>
@@ -66,33 +64,34 @@ function FlexIntro(): React.JSX.Element {
   )
 }
 
-function FlexHeader({ status, available, onTake }: { status: FlexStatus; available: boolean; onTake: () => void }): React.JSX.Element {
-  const canTake = available && (status.phase === 'open' || status.phase === 'late')
+function FlexHeader({ plan, available, onTake }: { plan: FlexPlan | null; available: boolean; onTake: () => void }): React.JSX.Element {
+  const canTake = available && plan !== null && !plan.done
   useKeys({ Enter: () => { if (canTake) onTake() } })
-  const head: Record<FlexStatus['phase'], [string, string]> = {
-    waiting: ['Waiting for the ping', "Today's flex check comes at a surprise time. Keep doing the reps."],
-    open: [`Flex check is open · ${formatClock(status.remainingMs)}`, 'Two minutes. Stand back, natural light, no posing.'],
-    late: ['You missed the window', "Take it anyway. It'll be marked late, and it still counts for your timeline."],
-    done: ['Done for today', 'See you at tomorrow’s surprise time.']
-  }
-  const [title, line] = head[status.phase]
+  const [title, line] = !plan
+    ? ['Flex check', '']
+    : plan.done
+      ? ['Done for today', 'Tomorrow asks for a different shot.']
+      : [`Today: ${plan.shot.name}`, 'It comes up during your next ready check, just before the set or just after it.']
   return (
-    <header className={`flex-head ${status.phase}`}>
+    <header className={`flex-head ${plan?.done ? 'done' : 'due'}`}>
       <div>
         <p className="eyebrow">Flex check</p>
-        <h1 data-testid="flex-phase" data-phase={status.phase}>{title}</h1>
-        <p className="lead">{line}</p>
+        <h1 data-testid="flex-phase" data-phase={plan?.done ? 'done' : 'due'}>{title}</h1>
+        {line && <p className="lead">{line}</p>}
         {!available && <p className="flex-warn" role="alert">This PC can't protect the encryption key right now, so new photos can't be saved.</p>}
       </div>
-      {canTake && <button className="btn gold big" onClick={onTake} data-testid="flex-take">Open the camera <Kbd>Enter</Kbd></button>}
+      {canTake && <button className="btn ghost" onClick={onTake} data-testid="flex-take">Take it now, marked late <Kbd>Enter</Kbd></button>}
     </header>
   )
 }
 
 const MAX_W = 720
 
-/** Live camera → 3-2-1 → one still → keep or retake. The stream stops the moment this view closes. */
-function FlexCamera({ status, onDone }: { status: FlexStatus; onDone: () => void }): React.JSX.Element {
+/**
+ * Live camera → 3-2-1 → one still → keep or retake. The stream stops the moment this view closes.
+ * `slot`/`openedAt`: set when a ready check stopped for it; two minutes from then counts as on time.
+ */
+function FlexCamera({ shot: ask, slot, openedAt, onDone }: { shot: FlexShot; slot: FlexSlot | null; openedAt: number | null; onDone: () => void }): React.JSX.Element {
   const settings = useStore((s) => s.settings)
   const reduced = useStore((s) => s.reducedMotion)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -101,6 +100,13 @@ function FlexCamera({ status, onDone }: { status: FlexStatus; onDone: () => void
   const [count, setCount] = useState<number | null>(null)
   const [shot, setShot] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (openedAt === null) return
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [openedAt])
+  const remainingMs = openedAt === null ? 0 : Math.max(0, openedAt + FLEX_WINDOW_MS - now)
 
   useEffect(() => {
     let live = true
@@ -149,14 +155,15 @@ function FlexCamera({ status, onDone }: { status: FlexStatus; onDone: () => void
   const keep = async (): Promise<void> => {
     if (!shot || saving) return
     setSaving(true)
-    const res = await window.readyup.flexSave(shot)
+    const late = openedAt === null || Date.now() > openedAt + FLEX_WINDOW_MS
+    const res = await window.readyup.flexSave(shot, late)
     setSaving(false)
     if (res.ok) {
       await C.refreshFlex()
-      C.toast(res.entry.late ? 'Saved, marked late. Encrypted on this PC.' : 'Saved. Encrypted on this PC.')
       onDone()
+      C.toast(res.entry.late ? `${ask.name} saved, marked late. Encrypted on this PC.` : `${ask.name} saved. Encrypted on this PC.`)
     } else {
-      const why = { off: 'Flex check is off.', unavailable: "This PC can't encrypt it, so it wasn't saved.", done_today: "You've already done today's flex check.", not_yet: "Today's window hasn't opened yet. Wait for the ping.", invalid: "That photo didn't come through. Try again.", error: "Couldn't save it. Try again." }
+      const why = { off: 'Flex check is off.', unavailable: "This PC can't encrypt it, so it wasn't saved.", done_today: "You've already done today's flex check.", invalid: "That photo didn't come through. Try again.", error: "Couldn't save it. Try again." }
       C.toast(why[res.reason], 'error')
     }
   }
@@ -170,9 +177,14 @@ function FlexCamera({ status, onDone }: { status: FlexStatus; onDone: () => void
   return (
     <div className="flex-cam">
       <div className="flex-cam-top">
-        <h1>{shot ? 'Keep this one?' : 'Show the fighter who did the reps'}</h1>
-        {status.phase === 'open' && <span className="flex-timer" data-testid="flex-timer">{formatClock(status.remainingMs)}</span>}
-        {status.phase === 'late' && <span className="flex-timer late">late</span>}
+        <div>
+          <p className="eyebrow">{slot === 'before' ? 'Flex check · before your set' : slot === 'after' ? 'Flex check · set done' : 'Flex check'}</p>
+          <h1 data-testid="flex-ask">{shot ? 'Keep this one?' : ask.name}</h1>
+          <p className="lead">{ask.cue}</p>
+        </div>
+        {openedAt !== null && (remainingMs > 0
+          ? <span className="flex-timer" data-testid="flex-timer">{formatClock(remainingMs)}</span>
+          : <span className="flex-timer late">late</span>)}
       </div>
       <div className={`flex-stage ${reduced ? 'calm' : ''}`}>
         <video ref={videoRef} muted playsInline className={settings.mirror ? 'mirror' : ''} hidden={Boolean(shot)} aria-label="Camera preview" />
@@ -188,16 +200,15 @@ function FlexCamera({ status, onDone }: { status: FlexStatus; onDone: () => void
               <button className="btn ghost" onClick={() => setShot(null)}>Retake <Kbd>R</Kbd></button>
             </>
           : <button className="btn gold big" onClick={snap} disabled={Boolean(error) || count !== null} data-testid="flex-snap">Snap <Kbd>Enter</Kbd></button>}
-        <button className="btn ghost" onClick={onDone}>Cancel <Kbd>Esc</Kbd></button>
+        <button className="btn ghost" onClick={onDone} data-testid="flex-cancel">{slot ? 'Not now' : 'Cancel'} <Kbd>Esc</Kbd></button>
       </div>
-      <p className="fine">Saved encrypted on this PC only. The camera turns off as soon as you leave this view.</p>
+      <p className="fine">{slot ? 'Not now carries on with your ready check; it asks again on your next set today. ' : ''}Saved encrypted on this PC only. The camera turns off as soon as you leave this view.</p>
     </div>
   )
 }
 
 function FlexTimeline(): React.JSX.Element {
   const [entries, setEntries] = useState<FlexEntryView[] | null>(null)
-  const [confirmAll, setConfirmAll] = useState(false)
   const taken = useStore((s) => s.flex?.taken.length ?? 0)
   useEffect(() => {
     void window.readyup.flexList().then((r) => setEntries(r.entries))
@@ -207,33 +218,17 @@ function FlexTimeline(): React.JSX.Element {
     await window.readyup.flexDelete(id)
     await C.refreshFlex()
   }
-  const removeAll = async (): Promise<void> => {
-    await window.readyup.flexDeleteAll()
-    setConfirmAll(false)
-    await C.refreshFlex()
-    C.toast('Every flex check photo is deleted.')
-  }
 
   if (!entries) return <p className="fine">Loading your timeline…</p>
   return (
     <section className="flex-timeline" aria-label="Your flex check timeline">
       <div className="flex-tl-head">
         <h2>Timeline <span className="fine">{entries.length === 1 ? '1 photo' : `${entries.length} photos`}</span></h2>
-        <div className="row">
-          {entries.length > 0 && <button className="btn ghost small" onClick={() => setConfirmAll(true)} data-testid="flex-delete-all">Delete all</button>}
-          <button className="btn ghost small" onClick={() => C.go('settings')}>Flex check settings</button>
-        </div>
+        <button className="btn ghost small" onClick={() => C.go('settings')}>Flex check settings</button>
       </div>
       {entries.length === 0
         ? <p className="fine">Your first flex check shows up here. Compare week one with week ten.</p>
         : <ol className="flex-grid">{entries.map((e) => <FlexCard key={e.id} entry={e} onDelete={() => void removeOne(e.id)} />)}</ol>}
-      <Sheet open={confirmAll} title="Delete every flex check photo?" onClose={() => setConfirmAll(false)}
-        actions={<>
-          <button className="btn ghost" onClick={() => setConfirmAll(false)}>Keep them</button>
-          <button className="btn danger" onClick={() => void removeAll()} data-testid="flex-delete-all-confirm">Delete all photos</button>
-        </>}>
-        <p>This removes all {entries.length} photos and their key from this PC. It can't be undone.</p>
-      </Sheet>
     </section>
   )
 }
@@ -250,12 +245,13 @@ function FlexCard({ entry, onDelete }: { entry: FlexEntryView; onDelete: () => v
   const lvl = fighterState(history.filter((r) => r.completedAt <= entry.takenAt), entry.takenAt).level
   const d = new Date(entry.takenAt)
   const date = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+  const shotName = flexShot(entry.shot ?? undefined)?.name ?? null
   return (
     <li className="flex-card" data-testid="flex-card">
       <div className="flex-photo">{src ? <img src={src} alt={`Flex check, ${date}`} /> : <span className="fine">Unlocking…</span>}</div>
       <div className="flex-meta">
         <span><b>{date}</b>{entry.late && <em className="flex-late">late</em>}</span>
-        <span className="fine">Fighter LV {lvl}</span>
+        <span className="fine">{shotName && <><span data-testid="flex-card-shot">{shotName}</span> · </>}LV {lvl}</span>
       </div>
       <button className={`btn ghost small ${sure ? 'danger' : ''}`} onClick={() => (sure ? onDelete() : setSure(true))} onBlur={() => setSure(false)}>
         {sure ? 'Really delete?' : 'Delete'}

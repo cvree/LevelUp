@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { ActiveSession, SessionRecord } from '@readyup/session'
+import type { ActiveSession, FlexSlot, SessionRecord } from '@readyup/session'
 import { DEFAULT_SETTINGS, type ChallengeView, type RuntimeConfig, type Settings } from '@shared/ipc'
 
 export type Screen =
@@ -21,6 +21,8 @@ export interface AppStore {
   reducedMotion: boolean
   /** Flex check: whether this PC can encrypt photos, and when photos were taken. Loaded only when the feature is on. */
   flex: { available: boolean; taken: number[] } | null
+  /** Today's flex check stopped the ready check here; after the photo (or Not now) it carries on to `next`. */
+  flexPrompt: { slot: FlexSlot; openedAt: number; next: Screen; returnTo: Screen | null } | null
   /** Twitch viewer challenges (queue and connection), kept fresh by the main process. */
   challenges: ChallengeView | null
 }
@@ -37,5 +39,6 @@ export const useStore = create<AppStore>(() => ({
   toast: null,
   reducedMotion: false,
   flex: null,
+  flexPrompt: null,
   challenges: null
 }))

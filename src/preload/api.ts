@@ -47,11 +47,11 @@ export interface ReadyUpApi {
   flexList(): Promise<FlexListResult>
   /** Decrypts one photo for display (JPEG data URL), or null. */
   flexRead(id: string): Promise<string | null>
-  flexSave(jpegDataUrl: string): Promise<FlexSaveResult>
+  /** Saves today's flex check. `late`: taken outside its two minutes in a ready check. */
+  flexSave(jpegDataUrl: string, late: boolean): Promise<FlexSaveResult>
   flexDelete(id: string): Promise<boolean>
-  flexDeleteAll(): Promise<boolean>
-  /** Fires when today's flex check window opens (or the notification is clicked). */
-  onFlexPrompt(cb: () => void): () => void
+  /** Deletes every photo and the key. `confirm` must be the phrase the user typed (FLEX_DELETE_ALL_PHRASE). */
+  flexDeleteAll(confirm: string): Promise<boolean>
 
   /** Twitch (opt-in by signing in). Device code flow; the token never reaches the renderer. */
   twitchStatus(): Promise<TwitchStatusView>

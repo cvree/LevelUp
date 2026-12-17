@@ -65,13 +65,15 @@ The phases below are ordered for that.
   toward it across every session. Lobby shows the quota ring and streak flame; a missed quota breaks the streak
   and fades the fighter (pure logic in `packages/session` first, then UI). Cheeky Windows nudges in the evening
   if the quota isn't done, opt-in, never more than one a day. Streak freeze earned by overshooting. (M)
-- [~] **Flex check: BeReal-style body progress photos.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Opt-in only (Settings v4, off by default). Once a day at a
-  surprise time (11:00–20:00, seeded per install) a two-minute window opens with one Windows notification; late
-  shots are allowed and marked late; one a day. Photos are AES-256-GCM encrypted with a random key that Electron
-  `safeStorage` (DPAPI) protects, stored as `.lufx` ciphertext in `flex-check/` only, and shown as a timeline with
-  the fighter level of that day. Delete one or all; Delete all data removes them too. Never interrupts focus or a
-  set. e2e proves nothing is written while off, files hold no image bytes, and the camera stops when the view
-  closes. `needs-cv`: try it on Windows (DPAPI) with the real camera. (M)
+- [~] **Flex check: body progress photos, asked for inside a ready check.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1), reworked in PR_LINK) Opt-in only (Settings v4, off by default).
+  No surprise time. Once a day it asks for one specific shot (face, bicep, front, side, back or legs check) and comes
+  up at random either just before the set or right after the last rep, with two minutes to take it. "Not now"
+  carries on and it asks again on the next set that day; taking it later from the timeline marks it late. One a day.
+  Photos are AES-256-GCM encrypted with a random key that Electron `safeStorage` (DPAPI) protects, stored as `.lufx`
+  ciphertext in `flex-check/` only (file name holds time, late, shot), and shown as a timeline with the shot and
+  fighter level. Delete one from the timeline; deleting all lives in Settings behind a typed phrase. e2e proves
+  nothing is written while off, files hold no image bytes, and the camera stops when the view closes.
+  `needs-cv`: try it on Windows (DPAPI) with the real camera. (M)
 - [~] **Apply the chosen look (Neon).** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) New tokens from the final look in `docs/TASTE.md`: acid-green accent,
   cyan hype accent, green-tinted ink, Chakra Petch display (bundle the font, OFL, add to notices), 6px corners,
   3° slot slant, glow and grain. Move screen: glowing skeleton over the live camera with a giant pulsing count.
