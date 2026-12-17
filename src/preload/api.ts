@@ -1,6 +1,6 @@
 import type { ActiveSession, SessionRecord } from '@readyup/session'
 import type {
-  ChallengeView, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PickedShortcut, PowerEvent, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, WidgetState
+  ChallengeView, CoachView, DetectGamesResult, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PickedShortcut, PowerEvent, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, WidgetState
 } from '../shared/ipc'
 
 export interface ReadyUpApi {
@@ -31,6 +31,8 @@ export interface ReadyUpApi {
   pickShortcut(): Promise<PickedShortcut | null>
   validateGame(game: Game): Promise<LaunchResult>
   launchGame(gameId: string, sessionId: string | null): Promise<LaunchResult>
+  /** Looks for installed games (Steam, shortcuts, installed apps; local and read-only) and adds new ones. */
+  detectGames(): Promise<DetectGamesResult>
 
   /** Sends the latest state to the stream widget (ignored while it's off). */
   pushWidgetState(state: WidgetState): void
@@ -71,4 +73,12 @@ export interface ReadyUpApi {
   /** Overwatch FPS lock (switched in Settings → Games). */
   fpsLockStatus(): Promise<FpsLockView>
   onFpsLock(cb: (e: FpsLockEventView) => void): () => void
+  /** Set coach: alarms after games and on the work loop. */
+  coachState(): Promise<CoachView>
+  onCoach(cb: (v: CoachView) => void): () => void
+  coachSnooze(): Promise<CoachView>
+  /** A set was finished (camera-counted or self-reported, not skipped). */
+  coachSetDone(): Promise<CoachView>
+  /** A ready check is under way, so the coach must not ring over it. */
+  coachBusy(busy: boolean): void
 }

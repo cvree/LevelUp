@@ -121,6 +121,18 @@ The phases below are ordered for that.
 - [~] **FPS lock, slice 2: apply at launch (Overwatch).** Built as a standing lock: Overwatch stays capped while closed; an earned launch restores the player's limit for that session. If the set was skipped, write the cap (with the original in the
   journal) just before LevelUp launches the game; restore when the game closes, on app start after a crash, and
   from a "Restore my settings" button. Per-game opt-in with a plain warning. (M)
+- [~] **Find my games, start with Windows, no default game.** (PR 8) cv (2026-12-17): "auto detect user games. auto launch on
+  startup. if no game is attached do not show me this play overwatch 2". First run adds installed games from Steam's
+  manifests, Start Menu/desktop shortcuts and Windows' installed apps list (local, read-only, `packages/session/src/games.ts`);
+  nothing becomes the default until you pick it. LevelUp starts minimized at sign-in (on by default, switch in Settings) and
+  closing the window keeps it in the tray.
+- [~] **Sets between games (set coach).** (PR 8) cv (2026-12-17): "if im playing i do not want the timer to go off during my
+  gameplay ... after every game. after every other ... start beeping and make me get up". Never mid-match. VALORANT's match
+  phase comes from the Riot Client's own loopback API (127.0.0.1 only); Overwatch 2 and Marvel Rivals share nothing, so a game
+  counts when it closes or when you press Ctrl+Alt+M. With no game open, a work loop (45 min default). Strict square-wave alarm
+  until you start the set (two 5-minute snoozes), arcade fanfare on completion. Pure rules in `packages/session/src/coach.ts`.
+- [ ] `needs-cv` **Match end for Overwatch 2 and Marvel Rivals without the hotkey.** Neither has a local API. A screenshot
+  check (read in memory, never saved) needs real captures of each game's end screen to tune against.
 - [ ] `needs-cv` Check each game honours the file: VALORANT settings may sync from Riot's cloud, Overwatch may
   rewrite the file on exit. Drop any game that ignores it.
 - [ ] `needs-cv` Test on cv's GPU with each game.

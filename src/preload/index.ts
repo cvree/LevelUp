@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { IPC } from '../shared/channels'
 import type { ReadyUpApi } from './api'
-import type { ChallengeView, FpsLockEventView, PowerEvent } from '../shared/ipc'
+import type { ChallengeView, CoachView, FpsLockEventView, PowerEvent } from '../shared/ipc'
 
 // The only bridge between the sandboxed UI and the main process. No Node APIs are exposed.
 const api: ReadyUpApi = {
@@ -30,6 +30,7 @@ const api: ReadyUpApi = {
   pickShortcut: () => ipcRenderer.invoke(IPC.gamesPick),
   validateGame: (game) => ipcRenderer.invoke(IPC.gamesValidate, game),
   launchGame: (gameId, sessionId) => ipcRenderer.invoke(IPC.gamesLaunch, gameId, sessionId),
+  detectGames: () => ipcRenderer.invoke(IPC.gamesDetect),
   pushWidgetState: (state) => ipcRenderer.send(IPC.widgetState, state),
   widgetStatus: () => ipcRenderer.invoke(IPC.widgetStatus),
   copyText: (text) => ipcRenderer.invoke(IPC.copyText, text),
@@ -65,7 +66,16 @@ const api: ReadyUpApi = {
     const listener = (_e: IpcRendererEvent, v: FpsLockEventView): void => cb(v)
     ipcRenderer.on(IPC.fpsLockEvent, listener)
     return () => ipcRenderer.removeListener(IPC.fpsLockEvent, listener)
-  }
+  },
+  coachState: () => ipcRenderer.invoke(IPC.coachState),
+  onCoach: (cb) => {
+    const listener = (_e: IpcRendererEvent, v: CoachView): void => cb(v)
+    ipcRenderer.on(IPC.coachEvent, listener)
+    return () => ipcRenderer.removeListener(IPC.coachEvent, listener)
+  },
+  coachSnooze: () => ipcRenderer.invoke(IPC.coachSnooze),
+  coachSetDone: () => ipcRenderer.invoke(IPC.coachSetDone),
+  coachBusy: (busy) => ipcRenderer.send(IPC.coachBusy, Boolean(busy))
 }
 
 contextBridge.exposeInMainWorld('readyup', api)

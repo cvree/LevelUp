@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest'
+import { coachStep, isRinging, newCoach, nextWorkAlarm, valorantPhase, type CoachInput, type CoachRules, type CoachState } from '../src/coach'
+
+const R: CoachRules = { enabled: true, everyGames: 1, workLoop: true, workMinutes: 45, }
+const MIN = 60_000
+const run = (inputs: CoachInput[], rules = R, s: CoachState = newCoach(0)): CoachState => inputs.reduce((acc, i) => coachStep(acc, i, rules), s)
+const tick = (now: number, game: CoachState['game'] = null, phase: CoachState['phase'] = null): CoachInput => ({ type: 'tick', now, game, phase })
+
+describe('set coach', () => {
+  it('work loop: rings after the chosen minutes with no game open, and a set restarts the loop', () => {
+    let s = run([tick(44 * MIN)])
+    expect(isRinging(s, 44 * MIN)).toBe(false)
+    expect(nextWorkAlarm(s, R)).toBe(45 * MIN)
+    s = run([tick(45 * MIN)], R, s)
+    expect(s.due?.reason).toBe('work')
+    expect(isRinging(s, 45 * MIN)).toBe(true)
+    s = run([{ type: 'set_done', now: 46 * MIN }, tick(47 * MIN)], R, s)
+    expect(s.due).toBeNull()
+    expect(nextWorkAlarm(s, R)).toBe(91 * MIN)
+  })
+
+  it('never rings over a ready check in the app', () => {
+    const s = run([{ type: 'busy', now: 0, busy: true }, tick(50 * MIN)])
+    expect(s.due).toBeNull()
+  })
+
+  it('Overwatch (no match data): playing pauses the loop; closing the game rings once', () => {
+    let s = run([tick(10 * MIN, 'overwatch2'), tick(80 * MIN, 'overwatch2')])
+    expect(s.due).toBeNull()
+    s = run([tick(81 * MIN)], R, s)
+    expect(s.due?.reason).toBe('game_closed')
+    expect(isRinging(s, 81 * MIN)).toBe(true)
+  })
+
+  it('the match-over hotkey counts a game, and closing right after doesn\'t count it twice', () => {
+    const two = { ...R, everyGames: 2 }
+    let s = run([tick(0, 'overwatch2'), { type: 'match_over', now: 10 * MIN }], two)
+    expect(s.gamesSinceSet).toBe(1)
+    expect(s.due).toBeNull()
+    s = run([tick(11 * MIN)], two, s)
+    expect(s.gamesSinceSet).toBe(1)
+    expect(s.due).toBeNull()
+    s = run([tick(12 * MIN, 'overwatch2'), { type: 'match_over', now: 30 * MIN }], two, s)
+    expect(s.due?.reason).toBe('match')
+  })
+
+  it('VALORANT: never rings mid-match; rings when the match ends; after every other game when asked', () => {
+    const two = { ...R, everyGames: 2 }
+    let s = run([tick(0, 'valorant', 'menus'), tick(1, 'valorant', 'pregame'), tick(2, 'valorant', 'ingame'), tick(40 * MIN, 'valorant', 'menus')], two)
+    expect(s.gamesSinceSet).toBe(1)
+    expect(s.due).toBeNull()
+    s = run([tick(41 * MIN, 'valorant', 'ingame'), tick(80 * MIN, 'valorant', 'menus')], two, s)
+    expect(s.due?.reason).toBe('match')
+    expect(isRinging(s, 80 * MIN)).toBe(true)
+    // Queued straight into another match: silent until that one ends too.
+    s = run([tick(81 * MIN, 'valorant', 'ingame')], two, s)
+    expect(isRinging(s, 81 * MIN)).toBe(false)
+    s = run([tick(120 * MIN, 'valorant', 'menus')], two, s)
+    expect(isRinging(s, 120 * MIN)).toBe(true)
+    // Closing from the menus after a counted match doesn't add another game.
+    s = run([{ type: 'set_done', now: 121 * MIN }, tick(122 * MIN)], two, s)
+    expect(s.gamesSinceSet).toBe(0)
+  })
+
+  it('VALORANT opened and closed without a match isn\'t a game', () => {
+    const s = run([tick(0, 'valorant', 'menus'), tick(5 * MIN)])
+    expect(s.gamesSinceSet).toBe(0)
+    expect(s.due).toBeNull()
+  })
+
+  it('snooze: five minutes at a time, twice at most', () => {
+    let s = run([tick(45 * MIN)])
+    s = run([{ type: 'snooze', now: 45 * MIN }], R, s)
+    expect(isRinging(s, 47 * MIN)).toBe(false)
+    expect(isRinging(s, 50 * MIN)).toBe(true)
+    s = run([{ type: 'snooze', now: 50 * MIN }, { type: 'snooze', now: 55 * MIN }], R, s)
+    expect(s.snoozes).toBe(2)
+    expect(isRinging(s, 55 * MIN)).toBe(true)
+  })
+
+  it('switched off: never due', () => {
+    const s = run([tick(500 * MIN)], { ...R, enabled: false })
+    expect(s.due).toBeNull()
+  })
+
+  it('reads VALORANT\'s session loop state, old and new presence shapes', () => {
+    expect(valorantPhase({ sessionLoopState: 'INGAME' })).toBe('ingame')
+    expect(valorantPhase({ matchPresenceData: { sessionLoopState: 'MENUS' } })).toBe('menus')
+    expect(valorantPhase({ matchPresenceData: { sessionLoopState: 'PREGAME' } })).toBe('pregame')
+    expect(valorantPhase(null)).toBeNull()
+    expect(valorantPhase({ other: 1 })).toBeNull()
+  })
+})

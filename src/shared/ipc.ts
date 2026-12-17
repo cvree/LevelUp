@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { DEFAULT_CHALLENGE_RULES, DEFAULT_DAILY_QUOTA, DEFAULT_ROUTINE, RoutineSchema } from '@readyup/session'
-import type { ChallengeState, ChallengeVerdict } from '@readyup/session'
+import { DEFAULT_CHALLENGE_RULES, DEFAULT_COACH, DEFAULT_DAILY_QUOTA, DEFAULT_ROUTINE, RoutineSchema } from '@readyup/session'
+import type { ChallengeState, ChallengeVerdict, DueReason, MatchPhase } from '@readyup/session'
 
 export { IPC } from './channels'
 
@@ -23,6 +23,16 @@ export const ChallengeRulesSchema = z.object({
   viewerCooldownMs: z.number().int().min(0).max(6 * 3_600_000),
   globalCooldownMs: z.number().int().min(0).max(3_600_000),
   maxQueue: z.number().int().min(1).max(20)
+})
+
+export const CoachSchema = z.object({
+  enabled: z.boolean(),
+  /** 1 = a set after every game, 2 = after every other game, 3 = every third. */
+  everyGames: z.number().int().min(1).max(3),
+  workLoop: z.boolean(),
+  workMinutes: z.number().int().min(15).max(180),
+  /** Strict alarm and the completion fanfare. */
+  sounds: z.boolean()
 })
 
 export const FpsLockSchema = z.object({ overwatch: z.boolean(), fps: z.number().int().min(15).max(30) })
@@ -75,7 +85,13 @@ export const SettingsSchema = SettingsV3Schema.extend({
   /** Twitch viewer challenges. Off by default; needs Twitch sign-in too. Added inside v4 (unreleased), so it has a default. */
   /** Overwatch FPS lock (no admin): cap in its settings file until the set is done. Off by default. */
   fpsLock: FpsLockSchema.default({ overwatch: false, fps: 20 }),
-  challenges: ChallengeRulesSchema.default({ ...DEFAULT_CHALLENGE_RULES, allowed: [...DEFAULT_CHALLENGE_RULES.allowed] })
+  challenges: ChallengeRulesSchema.default({ ...DEFAULT_CHALLENGE_RULES, allowed: [...DEFAULT_CHALLENGE_RULES.allowed] }),
+  /** Start LevelUp (minimized, in the tray) when you sign in to Windows. On by default (cv, 2026-12-17). */
+  autoStart: z.boolean().default(true),
+  /** Installed games were looked for once and added. The Games editor can look again. */
+  gamesScanned: z.boolean().default(false),
+  /** Set coach: an alarm and a set after every game (never mid-match), and a work loop with no game open. On by default (cv). */
+  coach: CoachSchema.default({ ...DEFAULT_COACH })
 })
 export type Settings = z.infer<typeof SettingsSchema>
 
@@ -87,7 +103,10 @@ export const DEFAULT_SETTINGS: Settings = {
   flexCheck: { enabled: false, salt: 0 },
   quotaNudge: { enabled: false, hour: 19 },
   challenges: { ...DEFAULT_CHALLENGE_RULES, allowed: [...DEFAULT_CHALLENGE_RULES.allowed] },
-  fpsLock: { overwatch: false, fps: 20 }
+  fpsLock: { overwatch: false, fps: 20 },
+  autoStart: true,
+  gamesScanned: false,
+  coach: { ...DEFAULT_COACH }
 }
 
 /** Upgrades older settings files without losing choices. */
@@ -95,9 +114,9 @@ export function migrateSettings(raw: unknown): Settings | null {
   const v4 = SettingsSchema.safeParse(raw)
   if (v4.success) return v4.data
   const v3 = SettingsV3Schema.safeParse(raw)
-  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock } }
+  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH } }
   const v2 = SettingsV2Schema.safeParse(raw)
-  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock } }
+  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH } }
   const v1 = SettingsV1Schema.safeParse(raw)
   if (v1.success) return { ...DEFAULT_SETTINGS, camera: v1.data.camera, mirror: v1.data.mirror }
   return null
@@ -106,7 +125,7 @@ export function migrateSettings(raw: unknown): Settings | null {
 // Fields with a .default() must not fill in their default when a patch leaves them out (that would silently switch
 // them off on every unrelated change), so the patch uses the plain schemas.
 export const SettingsPatchSchema = SettingsSchema.omit({ version: true })
-  .extend({ challenges: ChallengeRulesSchema, fpsLock: FpsLockSchema })
+  .extend({ challenges: ChallengeRulesSchema, fpsLock: FpsLockSchema, autoStart: z.boolean(), gamesScanned: z.boolean(), coach: CoachSchema })
   .partial()
   .strict()
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>
@@ -164,6 +183,26 @@ export type FpsLockView =
   | { state: 'unlocked'; running: boolean }
   | { state: 'error'; message: string }
 export interface FpsLockEventView { status: FpsLockView; closed: boolean }
+
+/** Installed games found and added (names), and the settings after adding them. */
+export interface DetectGamesResult { added: string[]; found: number; settings: Settings }
+
+/** The set coach as the renderer sees it. */
+export interface CoachView {
+  enabled: boolean
+  mode: 'off' | 'work' | 'game'
+  game: string | null
+  phase: MatchPhase | null
+  /** How LevelUp learns a match ended: the game's own local client, or your hotkey (and the game closing). */
+  matchData: 'client' | 'hotkey' | null
+  gamesSinceSet: number
+  everyGames: number
+  nextWorkAt: number | null
+  ringing: boolean
+  reason: DueReason | null
+  snoozesLeft: number
+  snoozedUntil: number | null
+}
 
 export interface PickedShortcut {
   path: string

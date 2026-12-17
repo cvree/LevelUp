@@ -21,6 +21,7 @@ export const IPC = {
   gamesPick: 'games:pick',
   gamesValidate: 'games:validate',
   gamesLaunch: 'games:launch',
+  gamesDetect: 'games:detect',
   widgetState: 'widget:state',
   widgetStatus: 'widget:status',
   copyText: 'platform:copy-text',
@@ -44,5 +45,10 @@ export const IPC = {
   challengeReset: 'challenges:reset',
   challengeEvent: 'challenges:event',
   fpsLockStatus: 'fpslock:status',
-  fpsLockEvent: 'fpslock:event'
+  fpsLockEvent: 'fpslock:event',
+  coachState: 'coach:state',
+  coachEvent: 'coach:event',
+  coachSnooze: 'coach:snooze',
+  coachSetDone: 'coach:set-done',
+  coachBusy: 'coach:busy'
 } as const

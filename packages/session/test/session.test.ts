@@ -113,3 +113,15 @@ describe('weekly stats', () => {
     expect(t.readyChecks).toBe(2)
   })
 })
+
+describe('quick set (set coach)', () => {
+  it('goes straight to Move with no focus time recorded', async () => {
+    const { quickSet, isQuickSet, toRecord, DEFAULT_ROUTINE } = await import('../src')
+    const s = quickSet({ ...DEFAULT_ROUTINE, gameId: 'g' }, 'Set after VALORANT', 1000, 'q1')
+    expect(s.phase).toBe('move')
+    expect(isQuickSet(s)).toBe(true)
+    expect(s.routine.gameId).toBeNull()
+    const r = toRecord(s, 'ready', 2000)
+    expect(r.focus).toEqual({ measuredMs: 0, targetMs: 0, pauseCount: 0, endedEarly: false })
+  })
+})

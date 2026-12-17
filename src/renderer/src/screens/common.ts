@@ -11,7 +11,7 @@ export function routineMove(s: Settings): string {
 /** Ready-check slots for the current state. */
 export function slotsFor(settings: Settings, a: ActiveSession | null, t: number): { focus: Slot; move: Slot; play: Slot } {
   const game = C.chosenGame(settings)
-  const play: Slot = { state: 'locked', value: game ? game.name : 'Add a game' }
+  const play: Slot = { state: 'locked', value: game ? game.name : 'No game picked' }
   if (!a) {
     return { focus: { state: 'active', value: formatClock(settings.routine.focusMinutes * 60_000), progress: 0 }, move: { state: 'idle', value: routineMove(settings) }, play }
   }
