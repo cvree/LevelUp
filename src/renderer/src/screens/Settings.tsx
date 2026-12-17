@@ -3,7 +3,7 @@ import type { ChallengeView, FpsLockView, TwitchStatusView } from '@shared/ipc'
 import { EXERCISE_LIST } from '@readyup/exercise'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
-import { playReadyChord } from '../state/sound'
+import { playFanfare, playReadyChord, startAlarm } from '../state/sound'
 import { Sheet, Shell, Stepper, useKeys } from '../ui/kit'
 import { PhoneHelp } from './Camera'
 import { GamesEditor } from './Games'
@@ -61,6 +61,8 @@ export function Settings(): React.JSX.Element {
           <FpsLockSettings />
           <label className="check"><input type="checkbox" checked={settings.autoStart} onChange={(e) => void C.updateSettings({ autoStart: e.target.checked })} data-testid="autostart" /> Start LevelUp when I sign in to Windows. It waits in the tray and notices when you play.</label>
         </div>
+
+        <CoachSettings />
 
         <div className="set-group" aria-labelledby="set-camera">
           <h2 id="set-camera" className="h2">Camera</h2>
@@ -358,6 +360,41 @@ function FpsLockSettings(): React.JSX.Element {
       )}
       {copy && <p className={view?.state === 'error' || view?.state === 'no_file' ? 'fine warn' : 'fine'} role="status" data-testid="fps-lock-status">{copy}</p>}
       <p className="fine">LevelUp changes one line in Overwatch's own settings file (the frame rate cap) and saves your number first. No admin rights, and it never touches the game itself. Switch this off and your own limit comes straight back.</p>
+    </div>
+  )
+}
+
+/** Set coach: a set after every game (never mid-match), and a work loop when no game is open. */
+function CoachSettings(): React.JSX.Element {
+  const settings = useStore((s) => s.settings)
+  const c = settings.coach
+  const set = (patch: Partial<typeof c>): void => void C.updateSettings({ coach: { ...c, ...patch } })
+  const preview = (): void => {
+    const stop = startAlarm()
+    window.setTimeout(stop, 1500)
+  }
+  return (
+    <div className="set-group" aria-labelledby="set-coach">
+      <h2 id="set-coach" className="h2">Sets between games</h2>
+      <label className="check"><input type="checkbox" checked={c.enabled} onChange={(e) => set({ enabled: e.target.checked })} data-testid="coach-enabled" /> Ring for a set after games and during work</label>
+      {c.enabled && (
+        <>
+          <fieldset className="radios">
+            <legend className="field-label">While you play</legend>
+            {([[1, 'After every game'], [2, 'After every other game'], [3, 'After every third game']] as const).map(([n, label]) => (
+              <label key={n} className="radio"><input type="radio" name="every-games" checked={c.everyGames === n} onChange={() => set({ everyGames: n })} /> {label}</label>
+            ))}
+          </fieldset>
+          <p className="fine">Never mid-match. VALORANT tells LevelUp when a match ends through the Riot Client on this PC. Overwatch 2 and Marvel Rivals don't share that, so press <span className="mono">Ctrl+Alt+M</span> when a match ends, or LevelUp counts the game when you close it.</p>
+          <label className="check"><input type="checkbox" checked={c.workLoop} onChange={(e) => set({ workLoop: e.target.checked })} /> With no game open, ring on a work loop</label>
+          {c.workLoop && <Stepper label="Work loop" value={c.workMinutes} min={15} max={180} step={5} unit="min" onChange={(v) => set({ workMinutes: v })} />}
+          <div className="row tight">
+            <label className="check"><input type="checkbox" checked={c.sounds} onChange={(e) => set({ sounds: e.target.checked })} /> Alarm and set-complete sounds</label>
+            <button className="btn small ghost" onClick={preview}>Hear the alarm</button>
+            <button className="btn small ghost" onClick={() => playFanfare()}>Hear the finish</button>
+          </div>
+        </>
+      )}
     </div>
   )
 }

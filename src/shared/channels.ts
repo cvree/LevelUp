@@ -45,5 +45,10 @@ export const IPC = {
   challengeReset: 'challenges:reset',
   challengeEvent: 'challenges:event',
   fpsLockStatus: 'fpslock:status',
-  fpsLockEvent: 'fpslock:event'
+  fpsLockEvent: 'fpslock:event',
+  coachState: 'coach:state',
+  coachEvent: 'coach:event',
+  coachSnooze: 'coach:snooze',
+  coachSetDone: 'coach:set-done',
+  coachBusy: 'coach:busy'
 } as const

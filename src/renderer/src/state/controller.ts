@@ -1,12 +1,12 @@
 import {
-  answerTask, applyOverride, routineForChallenge, setAnswersChallenge, elapsedMs, endFocus, flexStatus, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
+  answerTask, applyOverride, isQuickSet, quickSet, routineForChallenge, setAnswersChallenge, elapsedMs, endFocus, flexStatus, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
   type ActiveSession, type FlexStatus, type MoveOverride, type TaskResult
 } from '@readyup/session'
 import { EXERCISE_NAMES, exerciseById } from '@readyup/exercise'
-import type { Settings, SettingsPatch } from '@shared/ipc'
+import type { CoachView, Settings, SettingsPatch } from '@shared/ipc'
 import { engine, type TallyView } from '../engine/engine'
 import { useApp } from '../engine/store'
-import { playReadyChord } from './sound'
+import { playFanfare, playReadyChord } from './sound'
 import { useStore, type Screen } from './store'
 import { startWidgetFeed } from './widget-feed'
 
@@ -46,6 +46,9 @@ export async function boot(): Promise<void> {
   api().onFpsLock((e) => {
     if (e.closed && e.status.state === 'locked') toast(`Overwatch closed. Your next game is locked at ${e.status.fps} FPS until you earn it: start a ready check.`)
   })
+  reportBusy(active)
+  api().onCoach(onCoach)
+  void api().coachState().then(onCoach)
   if (settings.flexCheck.enabled) void refreshFlex()
   engine.onTally(onTally)
   if (active && active.phase === 'move') engine.setExercise(active.move.exerciseId, { cameraCounted: active.move.cameraCounted, corrections: active.move.corrections })
@@ -99,6 +102,7 @@ function warmSoon(): void {
 let lastSave = 0
 async function persist(a: ActiveSession | null): Promise<void> {
   set({ active: a })
+  reportBusy(a)
   if (!a) {
     await api().clearActiveSession()
     return
@@ -107,6 +111,55 @@ async function persist(a: ActiveSession | null): Promise<void> {
   lastSave = Date.now()
   set({ active: stamped })
   await api().saveActiveSession(stamped)
+}
+
+// ---------------------------------------------------------------- set coach
+
+let lastBusy: boolean | null = null
+/** The coach never rings over a ready check that's under way. */
+function reportBusy(a: ActiveSession | null): void {
+  const busy = a !== null && a.phase !== 'ready'
+  if (busy !== lastBusy) api().coachBusy(busy)
+  lastBusy = busy
+}
+
+/** Screens the alarm may take over. Never Focus, a set, camera setup or onboarding. */
+const ALARM_OK: ReadonlySet<Screen> = new Set(['lobby', 'history', 'settings', 'ready', 'flex', 'diagnostics'])
+
+function onCoach(v: CoachView): void {
+  set({ coach: v })
+  const s = get().screen
+  if (v.ringing && ALARM_OK.has(s) && get().settings.onboarded) go('alarm')
+  else if (!v.ringing && s === 'alarm') go('lobby')
+}
+
+export async function snoozeAlarm(): Promise<void> {
+  const v = await api().coachSnooze()
+  set({ coach: v })
+  go('lobby')
+  if (v.snoozedUntil) toast(`Five minutes. ${v.snoozesLeft === 0 ? 'That was your last snooze.' : `${v.snoozesLeft} snooze${v.snoozesLeft === 1 ? '' : 's'} left.`}`)
+}
+
+/** The alarm's main action: a set on its own, straight to Move (camera setup first if it's due). */
+export async function startCoachSet(): Promise<void> {
+  const { settings, coach, active } = get()
+  if (active && active.phase === 'ready') await api().clearActiveSession()
+  const label = coach?.reason === 'work' ? 'Work-loop set' : coach?.game ? `Set after ${coach.game}` : 'Set between games'
+  const s = quickSet(settings.routine, label, now(), uid())
+  set({ recovered: false })
+  await persist(s)
+  api().log('coach.set_started', { reason: coach?.reason ?? null })
+  engine.setExercise(s.move.exerciseId)
+  warmSoon()
+  const last = settings.lastSetupOkAt
+  if (last === null || now() - last > SETUP_VALID_MS) go('setup', 'move')
+  else go('move')
+}
+
+function celebrate(): void {
+  const s = get().settings
+  if (s.coach.sounds) playFanfare()
+  else if (s.sound) playReadyChord()
 }
 
 // ---------------------------------------------------------------- focus
@@ -247,8 +300,16 @@ async function goReady(): Promise<void> {
     toast(`Challenge done: ${head.reps} ${exerciseById(head.exerciseId).name.toLowerCase()} for ${head.viewer}.`)
   }
   api().log('session.ready', { cameraCounted: ready.move.cameraCounted, corrections: ready.move.corrections.length, override: ready.move.override?.reason ?? null })
+  // Any finished set resets the coach (an override is recorded as one, honestly, in history).
+  set({ coach: await api().coachSetDone() })
+  celebrate()
+  if (isQuickSet(ready)) {
+    await persist(null)
+    go('lobby')
+    toast(ready.move.override ? 'Set logged as an override. Back to it.' : `Set done: ${ready.move.cameraCounted} ${exerciseById(ready.move.exerciseId).copy.unit}, camera-counted. Back to it.`)
+    return
+  }
   go('ready')
-  if (get().settings.sound) playReadyChord()
 }
 
 // ---------------------------------------------------------------- ready → play
@@ -330,5 +391,5 @@ export function exerciseLabel(id: string): string {
 
 const exported = {
   startFocus, togglePause, completeFocus, answer, setupPassed, switchExercise, override, launch, notNow, continueActive, discardActive,
-  logMatch, updateSettings, finishOnboarding, go, now
+  logMatch, updateSettings, finishOnboarding, go, now, startCoachSet, snoozeAlarm
 }

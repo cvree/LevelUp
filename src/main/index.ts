@@ -1,4 +1,4 @@
-import { BrowserWindow, Menu, Notification, Tray, nativeImage, app, clipboard, dialog, ipcMain, ClipboardItem, safeStorage, powerMonitor, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import { BrowserWindow, Menu, Notification, Tray, globalShortcut, nativeImage, app, clipboard, dialog, ipcMain, ClipboardItem, safeStorage, powerMonitor, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
@@ -6,7 +6,7 @@ import { IPC } from '../shared/channels'
 import { z } from 'zod'
 import { MatchSchema, SessionRecordSchema, flexIsLate, flexStatus, progressState, quotaNudge } from '@readyup/session'
 import {
-  ExportPayloadSchema, GameSchema, type DetectGamesResult, LogEventSchema, SettingsPatchSchema, WidgetStateSchema,
+  ExportPayloadSchema, GameSchema, type CoachView, type DetectGamesResult, LogEventSchema, SettingsPatchSchema, WidgetStateSchema,
   type ChallengeView, type ExportResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
 } from '../shared/ipc'
 import { launchGame, pickShortcut, testLaunches, validateGame } from './launcher'
@@ -22,8 +22,10 @@ import { cardFileName, decodeCardPng } from './share'
 import { FlexStore, decodeFlexJpeg, type KeyProtector } from './flex'
 import { TWITCH_ACTIVATE_URL, TWITCH_CLIENT_ID, TWITCH_HOST, TwitchAuth } from './twitch'
 import { TwitchEvents } from './twitch-events'
-import { OverwatchLock, isOverwatch } from './game-lock'
+import { OverwatchLock, isOverwatch, listWindowsProcesses } from './game-lock'
 import { detectGames, mergeDetected } from './game-detect'
+import { CoachRunner, MATCH_OVER_HOTKEY } from './coach'
+import { valorantMatchPhase } from './riot-local'
 import { MIN_SIZE, placeWindow, readWindowState, type WindowState } from './window-state'
 
 const processStart = Date.now() - process.uptime() * 1000
@@ -82,6 +84,36 @@ let twitch: TwitchAuth
 const twitchClientId = (): string => (E2E && process.env.READYUP_E2E_TWITCH_CLIENT_ID !== undefined ? process.env.READYUP_E2E_TWITCH_CLIENT_ID : TWITCH_CLIENT_ID)
 let challenges: TwitchEvents
 let owLock: OverwatchLock
+let coach: CoachRunner
+/** Tests drive the process list and VALORANT's phase through files. */
+const e2eLines = (file: string | undefined): string[] => (file && existsSync(file) ? readFileSync(file, 'utf8').split('\n').map((x) => x.trim().toLowerCase()).filter(Boolean) : [])
+
+let hotkeyOn = false
+let alarmOnTop = false
+/** Reacts to the coach: the match-over hotkey only while a game runs; on ringing, LevelUp comes to the front. */
+function onCoachView(v: CoachView, startedRinging: boolean): void {
+  mainWindow?.webContents.send(IPC.coachEvent, v)
+  const wantHotkey = v.mode === 'game' && !E2E
+  if (wantHotkey && !hotkeyOn) hotkeyOn = globalShortcut.register(MATCH_OVER_HOTKEY, () => { log.add({ type: 'coach.match_over_hotkey', data: {} }); coach.input({ type: 'match_over' }) })
+  if (!wantHotkey && hotkeyOn) { globalShortcut.unregister(MATCH_OVER_HOTKEY); hotkeyOn = false }
+  if (startedRinging) {
+    log.add({ type: 'coach.ring', data: { reason: v.reason, mode: v.mode } })
+    focusMain()
+    mainWindow?.setAlwaysOnTop(true, 'screen-saver')
+    mainWindow?.flashFrame(true)
+    alarmOnTop = true
+    if (Notification.isSupported() && !E2E) {
+      const n = new Notification({ title: 'Set time', body: v.reason === 'work' ? 'Time to move. Your set is waiting.' : 'Game over. Get up and do your set.' })
+      n.on('click', focusMain)
+      n.show()
+    }
+  }
+  if (!v.ringing && alarmOnTop) {
+    alarmOnTop = false
+    mainWindow?.setAlwaysOnTop(false)
+    mainWindow?.flashFrame(false)
+  }
+}
 function syncFpsLock(): Promise<unknown> {
   const f = store.get().fpsLock
   return owLock.sync(f.overwatch, f.fps)
@@ -297,6 +329,7 @@ function registerIpc(): void {
     syncChallenges()
     await syncFpsLock()
     syncAutoStart()
+    coach.refresh()
     return next
   })
   handle(IPC.widgetStatus, () => widget.status())
@@ -312,6 +345,19 @@ function registerIpc(): void {
   handle(IPC.twitchSignOut, () => twitch.signOut())
   handle(IPC.challengeState, () => challengeView())
   handle(IPC.fpsLockStatus, () => owLock.getStatus())
+  handle(IPC.coachState, () => coach.view())
+  handle(IPC.coachSnooze, () => coach.input({ type: 'snooze' }))
+  handle(IPC.coachSetDone, () => {
+    const wasGame = coach.view().mode === 'game'
+    const v = coach.input({ type: 'set_done' })
+    log.add({ type: 'coach.set_done', data: { mode: v.mode } })
+    // Back to your game: get out of the way.
+    if (wasGame && !E2E) mainWindow?.minimize()
+    return v
+  })
+  ipcMain.on(IPC.coachBusy, (e, busy) => {
+    if (trustedSender(e)) coach.input({ type: 'busy', busy: busy === true })
+  })
   handle(IPC.challengeSkip, () => { challenges.skipHead(); return challengeView() })
   handle(IPC.challengeComplete, (_e, id) => {
     if (challenges.getState().queue[0]?.id === z.string().max(80).parse(id)) challenges.completeHead()
@@ -612,6 +658,22 @@ app.whenReady().then(() => {
     },
     onEvent: (type, data) => log.add({ type, data })
   })
+  coach = new CoachRunner({
+    listProcesses: E2E ? async () => e2eLines(process.env.READYUP_E2E_PROCESSES) : listWindowsProcesses,
+    phaseFor: async (game) => {
+      if (E2E) {
+        const p = e2eLines(process.env.READYUP_E2E_MATCH_PHASE)[0]
+        return p === 'menus' || p === 'pregame' || p === 'ingame' ? p : null
+      }
+      return game === 'valorant' ? valorantMatchPhase() : null
+    },
+    rules: () => {
+      const c = store.get().coach
+      return E2E && process.env.READYUP_E2E_WORK_MS ? { ...c, workMinutes: Number(process.env.READYUP_E2E_WORK_MS) / 60_000 } : c
+    },
+    onView: onCoachView,
+    pollMs: E2E ? { game: 150, idle: 150 } : undefined
+  })
   challenges = new TwitchEvents({
     clientId: twitchClientId(),
     token: () => twitch.accessToken(),
@@ -638,6 +700,7 @@ app.whenReady().then(() => {
   void syncFpsLock()
   syncAutoStart()
   createTray()
+  coach.start()
   log.add({ type: 'app.start', data: { version: app.getVersion(), packaged: app.isPackaged, hidden: startedHidden } })
   createWindow()
 })
@@ -651,6 +714,8 @@ app.on('before-quit', () => {
   discord.disconnect()
   challenges?.stop()
   owLock?.stop()
+  coach?.stop()
+  globalShortcut.unregisterAll()
   twitch?.dispose()
   try {
     active?.pauseForQuit(Date.now())

@@ -3,6 +3,7 @@ import { exerciseById } from '@readyup/exercise'
 import { FEEDS, elapsedMs, fighterState, nextGear, nextPart, type MuscleGroup, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
+import { CoachLine } from '../ui/CoachLine'
 import { Fighter } from '../ui/Fighter'
 import { ShareCardSheet } from '../ui/ShareCardSheet'
 import { QuotaRow, XpBar } from '../ui/Progress'
@@ -50,6 +51,7 @@ export function Lobby(): React.JSX.Element {
         {flexOpen && <FlexBanner phase={flexOpen} />}
         <ChallengeBanner />
         <p className="eyebrow">{partOfDay(t)}</p>
+        <CoachLine />
 
         {isReady && (
           <>
