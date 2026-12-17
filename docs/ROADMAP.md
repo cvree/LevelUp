@@ -52,6 +52,13 @@ The phases below are ordered for that.
   and opacity scale with growth, bone stroke thickening slightly. On the Lobby, plus a growth (or fade) moment
   on Ready in the same brief style as level-up, full and reduced motion. Reference: "05 · Your fighter grows"
   at the bottom of the look playground, https://claude.ai/artifact/CFp761nssJUS3EN4iqQ77r (M)
+- [~] **Living fighter, gear and the LEVEL UP moment.** (PR 6) cv asked for "visuals, assets, gifs" to be impressed.
+  The fighter breathes and flexes for 5 s on arrival or hover, then rests (idle budget stays under 1% CPU). Gear by
+  player LV: headband 3, wraps 6, aura 10, sparks 15, halo 25. Levelling up gets a ~2 s full-screen Street "LEVEL UP"
+  takeover with the new LV and any new gear; reduced motion skips it. README hero GIFs and a 1280×640 social card. (M)
+- [~] **See yourself with bones.** (PR 6) cv: "ensure the user can see themselves... key and core". Move shows your live
+  camera with a bold neon skeleton: under-stroke for contrast, widths scale with the picture, head ring and neck, joints
+  ringed, display-only smoothing (counting reads raw frames). Camera column widened to ~70% of the screen. (S)
 - [~] **XP, levels and losing them.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) XP from measured focus and camera-counted reps; a missed daily quota
   costs XP and can drop a level. Copy is fun, not cruel ("Your fighter got a little soft. Win it back."). (M)
 - [~] **Daily quota, auto-counted (Duolingo-style).** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); evening nudge done: opt-in, one a day after a chosen hour, copy in `packages/session/src/nudge.ts`) Confirmed by cv. Set reps per day once; the camera counts
