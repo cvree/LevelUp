@@ -117,3 +117,26 @@ export function fighterState(records: readonly SessionRecord[], now: number, mis
   const level = Math.floor(MUSCLE_GROUPS.reduce((sum, g) => sum + muscles[g].level, 0) / MUSCLE_GROUPS.length)
   return { muscles, level, missedDays: missedCount, faded }
 }
+
+/**
+ * Gear the fighter wears at each player level (the LV shown everywhere, from XP). Purely visual. XP comes only from
+ * camera-counted reps, and levels can be lost, so gear can be lost too.
+ */
+export type FighterGear = 'headband' | 'wraps' | 'aura' | 'sparks' | 'halo'
+export const GEAR_LEVELS: ReadonlyArray<{ gear: FighterGear; level: number; name: string }> = [
+  { gear: 'headband', level: 3, name: 'Headband' },
+  { gear: 'wraps', level: 6, name: 'Hand wraps' },
+  { gear: 'aura', level: 10, name: 'Aura' },
+  { gear: 'sparks', level: 15, name: 'Lightning fists' },
+  { gear: 'halo', level: 25, name: 'Halo' }
+]
+
+export function gearFor(level: number): FighterGear[] {
+  return GEAR_LEVELS.filter((g) => level >= g.level).map((g) => g.gear)
+}
+
+/** The next piece of gear to chase, or null at max. */
+export function nextGear(level: number): { name: string; level: number } | null {
+  const g = GEAR_LEVELS.find((x) => level < x.level)
+  return g ? { name: g.name, level: g.level } : null
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
-import { elapsedMs, fighterState, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
+import { elapsedMs, fighterState, nextGear, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { Fighter } from '../ui/Fighter'
@@ -104,7 +104,7 @@ export function Lobby(): React.JSX.Element {
       </section>
       <aside className="fighter-card" aria-label="Your fighter">
         <p className="eyebrow">Your fighter</p>
-        <Fighter state={fighter} size={200} reduced={reduced} />
+        <Fighter state={fighter} size={220} reduced={reduced} alive gearLevel={progress.level} />
         <XpBar p={progress} />
         <ul className="fighter-groups">
           <li>legs <b>{fighter.muscles.legs.level}</b></li>
@@ -112,7 +112,7 @@ export function Lobby(): React.JSX.Element {
           <li>chest <b>{fighter.muscles.chest.level}</b></li>
           <li>core <b>{fighter.muscles.core.level}</b></li>
         </ul>
-        <p className="fighter-note">{fighterNote(fighter)}</p>
+        <p className="fighter-note">{fighterNote(fighter, progress.level)}</p>
         <div className="row">
           <button className="btn ghost small share-btn" onClick={() => setSharing(true)} data-testid="share-open">Make a share card</button>
           <button className="btn ghost small" onClick={() => C.go('flex')} data-testid="flex-open">{settings.flexCheck.enabled ? 'Flex timeline' : 'Flex check'}</button>
@@ -148,9 +148,10 @@ function FlexBanner({ phase }: { phase: 'open' | 'late' }): React.JSX.Element {
   )
 }
 
-function fighterNote(f: ReturnType<typeof fighterState>): string {
+function fighterNote(f: ReturnType<typeof fighterState>, level: number): string {
   const total = f.muscles.legs.lifetimeReps + f.muscles.arms.lifetimeReps + f.muscles.core.lifetimeReps
   if (total === 0) return 'Every camera-counted rep builds muscle. Start with one set.'
   if (f.faded) return 'Gone a little soft from missed quotas. One set starts winning it back.'
-  return 'Built from camera-counted reps only.'
+  const next = nextGear(level)
+  return next ? `Built from camera-counted reps only. ${next.name} unlocks at LV ${next.level}.` : 'Every piece of gear earned. Keep it: levels can drop.'
 }

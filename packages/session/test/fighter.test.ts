@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FADE_FLOOR, fighterState, growthFromReps, levelFromGrowth, type SessionRecord } from '@readyup/session'
+import { FADE_FLOOR, fighterState, gearFor, nextGear, growthFromReps, levelFromGrowth, type SessionRecord } from '@readyup/session'
 
 const DAY = 86_400_000
 // Noon local time, so day boundaries are unambiguous.
@@ -89,5 +89,16 @@ describe('your fighter', () => {
   it('order of records does not matter', () => {
     const a = [rec(0, 'squat', 50), rec(2, 'push_up', 40), rec(5, 'sit_up', 30)]
     expect(fighterState([...a].reverse(), D0 + 9 * DAY)).toEqual(fighterState(a, D0 + 9 * DAY))
+  })
+})
+
+describe('fighter gear', () => {
+  it('unlocks gear by level and names the next one to chase', () => {
+    expect(gearFor(1)).toEqual([])
+    expect(gearFor(6)).toEqual(['headband', 'wraps'])
+    expect(gearFor(25)).toEqual(['headband', 'wraps', 'aura', 'sparks', 'halo'])
+    expect(nextGear(1)).toEqual({ name: 'Headband', level: 3 })
+    expect(nextGear(12)).toEqual({ name: 'Lightning fists', level: 15 })
+    expect(nextGear(25)).toBeNull()
   })
 })

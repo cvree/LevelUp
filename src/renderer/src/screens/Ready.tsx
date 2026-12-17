@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
-import { fighterState, formatClock, progressState, type FighterState, type MuscleGroup } from '@readyup/session'
+import { GEAR_LEVELS, fighterState, formatClock, progressState, type FighterState, type MuscleGroup } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { Fighter } from '../ui/Fighter'
+import { LevelUpBurst } from '../ui/LevelUpBurst'
 import { ShareCardSheet } from '../ui/ShareCardSheet'
 import { Kbd, ReadyCheck, Shell, useKeys } from '../ui/kit'
 import { moveSummary, slotsFor, taskWord } from './common'
@@ -67,9 +68,12 @@ function GrowthMoment({ history, sessionId, quota, reduced }: { history: ReturnT
   const xp = pAfter.xp - pBefore.xp
   const quotaJustMet = pAfter.today.met && !pBefore.today.met
   if (!line && xp <= 0) return null
+  const newGear = GEAR_LEVELS.find((g) => pBefore.level < g.level && pAfter.level >= g.level)?.name ?? null
+  const leveled = pAfter.level > pBefore.level || newGear !== null
   return (
     <div className="growth">
-      <Fighter state={after} from={before} pulse={gainedGroups(before, after)} size={150} reduced={reduced} />
+      {leveled && <LevelUpBurst level={pAfter.level} gear={newGear} reduced={reduced} />}
+      <Fighter state={after} from={before} pulse={gainedGroups(before, after)} size={170} reduced={reduced} alive gearLevel={pAfter.level} />
       {line && <p className="growth-line" data-testid="growth-line">{line}</p>}
       {xp > 0 && <p className="xp-gain" data-testid="xp-gain">+{xp} XP{pAfter.level > pBefore.level ? ` · LV ${pAfter.level}` : ''}</p>}
       {quotaJustMet && <p className="growth-line">Daily quota done{pAfter.streak > 1 ? ` · ${pAfter.streak}-day streak` : ''}</p>}

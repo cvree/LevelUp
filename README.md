@@ -2,6 +2,12 @@
 
 Study, move, then play. A Windows desktop app that turns a study session and a short camera-counted exercise set into a "ready check" before gaming. Everything runs locally; video never leaves the computer and is never written to disk.
 
+<p align="center"><img src="docs/media/level-up.gif" width="720" alt="Finishing a set: the counter hits 31 of 31, LEVEL UP slams onto the screen with LV 10 and new gear, then the Ready screen."></p>
+
+<p align="center"><img src="docs/media/fighter.gif" width="720" alt="The home screen: a glowing stick-figure fighter at LV 33 breathes and flexes, wearing a halo, headband, sparks and an aura earned from real reps."></p>
+
+Your fighter grows from real, camera-counted reps and earns gear as you level up: a headband at LV 3, hand wraps at 6, an aura at 10, sparks at 15 and a halo at 25. Skip your sets and levels can drop.
+
 ### [⬇ Download LevelUp for Windows](https://github.com/cvree/ReadyUp/releases/latest/download/LevelUp-Setup-x64.exe)
 
 > **Not published yet.** No release has been tagged, so the download links below start working with the first release. Until then, get the installers from the latest CI run (GitHub → Actions → CI → Artifacts → `ready-up-windows-installers`) or run from source.
