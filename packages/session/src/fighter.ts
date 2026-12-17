@@ -140,3 +140,63 @@ export function nextGear(level: number): { name: string; level: number } | null 
   const g = GEAR_LEVELS.find((x) => level < x.level)
   return g ? { name: g.name, level: g.level } : null
 }
+
+/**
+ * The fighter's body parts. Level 1 is a bare stick figure: a part appears the first time its group reaches
+ * `unlock` effective reps, starts small and fills out until `full`. Later parts unlock later, so the body keeps
+ * changing in new places instead of just inflating. Purely visual, derived from the same honest reps.
+ */
+export type FighterPart =
+  | 'biceps' | 'forearms' | 'delts'
+  | 'pecs' | 'traps'
+  | 'abs_upper' | 'abs_middle' | 'abs_lower' | 'obliques'
+  | 'quads' | 'calves' | 'teardrops'
+
+export const FIGHTER_PARTS: ReadonlyArray<{ part: FighterPart; group: MuscleGroup; name: string; unlock: number; full: number }> = [
+  { part: 'biceps', group: 'arms', name: 'Biceps', unlock: 1, full: 1500 },
+  { part: 'pecs', group: 'chest', name: 'Chest', unlock: 1, full: 2000 },
+  { part: 'abs_upper', group: 'core', name: 'Top abs', unlock: 1, full: 1200 },
+  { part: 'quads', group: 'legs', name: 'Quads', unlock: 1, full: 2000 },
+  { part: 'forearms', group: 'arms', name: 'Forearms', unlock: 40, full: 3000 },
+  { part: 'calves', group: 'legs', name: 'Calves', unlock: 40, full: 3000 },
+  { part: 'abs_middle', group: 'core', name: 'Middle abs', unlock: 80, full: 2500 },
+  { part: 'delts', group: 'arms', name: 'Shoulders', unlock: 150, full: 5000 },
+  { part: 'traps', group: 'chest', name: 'Traps', unlock: 250, full: 6000 },
+  { part: 'abs_lower', group: 'core', name: 'Six-pack', unlock: 300, full: 4000 },
+  { part: 'teardrops', group: 'legs', name: 'Teardrop quads', unlock: 300, full: 6000 },
+  { part: 'obliques', group: 'core', name: 'Obliques', unlock: 900, full: 8000 }
+]
+
+/** Smallest visible size of a part, so a freshly unlocked one can be seen. */
+export const PART_MIN = 0.15
+
+/** 0 while locked, then PART_MIN rising to 1 on a log curve between `unlock` and `full`. */
+export function partSize(reps: number, unlock: number, full: number): number {
+  if (reps < unlock) return 0
+  const t = Math.log1p(reps - unlock) / Math.log1p(full - unlock)
+  return PART_MIN + (1 - PART_MIN) * Math.min(1, t)
+}
+
+export function fighterParts(f: FighterState): Record<FighterPart, number> {
+  return Object.fromEntries(FIGHTER_PARTS.map((p) => [p.part, partSize(f.muscles[p.group].effectiveReps, p.unlock, p.full)])) as Record<FighterPart, number>
+}
+
+/** Parts that `after` shows and `before` didn't: "New: forearms". */
+export function newParts(before: FighterState, after: FighterState): string[] {
+  const b = fighterParts(before)
+  const a = fighterParts(after)
+  return FIGHTER_PARTS.filter((p) => b[p.part] === 0 && a[p.part] > 0).map((p) => p.name)
+}
+
+/** The closest part still to unlock (optionally only among `groups`), in reps of its group, or null. */
+export function nextPart(f: FighterState, groups?: readonly MuscleGroup[]): { name: string; group: MuscleGroup; reps: number } | null {
+  let best: { name: string; group: MuscleGroup; reps: number } | null = null
+  for (const p of FIGHTER_PARTS) {
+    if (groups && !groups.includes(p.group)) continue
+    const have = f.muscles[p.group].effectiveReps
+    if (have >= p.unlock) continue
+    const reps = Math.ceil(p.unlock - have)
+    if (!best || reps < best.reps) best = { name: p.name, group: p.group, reps }
+  }
+  return best
+}

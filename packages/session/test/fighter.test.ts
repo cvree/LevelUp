@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FADE_FLOOR, fighterState, gearFor, nextGear, growthFromReps, levelFromGrowth, type SessionRecord } from '@readyup/session'
+import { FADE_FLOOR, PART_MIN, fighterParts, fighterState, gearFor, newParts, nextGear, nextPart, partSize, growthFromReps, levelFromGrowth, type SessionRecord } from '@readyup/session'
 
 const DAY = 86_400_000
 // Noon local time, so day boundaries are unambiguous.
@@ -100,5 +100,38 @@ describe('fighter gear', () => {
     expect(nextGear(1)).toEqual({ name: 'Headband', level: 3 })
     expect(nextGear(12)).toEqual({ name: 'Lightning fists', level: 15 })
     expect(nextGear(25)).toBeNull()
+  })
+})
+
+describe('body parts', () => {
+  it('level 1 is a bare stick figure', () => {
+    const f = fighterState([], D0)
+    expect(Object.values(fighterParts(f)).every((s) => s === 0)).toBe(true)
+  })
+  it('first reps unlock the first part of that group only, visibly', () => {
+    const f = fighterState([rec(0, 'push_up', 10)], D0)
+    const p = fighterParts(f)
+    expect(p.biceps).toBeGreaterThan(PART_MIN)
+    expect(p.pecs).toBeGreaterThan(PART_MIN)
+    expect(p.forearms).toBe(0)
+    expect(p.quads).toBe(0)
+  })
+  it('parts grow with reps and cap at full size', () => {
+    expect(partSize(0, 1, 100)).toBe(0)
+    expect(partSize(1, 1, 100)).toBe(PART_MIN)
+    expect(partSize(50, 1, 100)).toBeGreaterThan(partSize(10, 1, 100))
+    expect(partSize(5000, 1, 100)).toBe(1)
+  })
+  it('names new parts and the next one to chase', () => {
+    const before = fighterState([rec(0, 'push_up', 30)], D0)
+    const after = fighterState([rec(0, 'push_up', 30), rec(0, 'push_up', 15)], D0)
+    expect(newParts(before, after)).toEqual(['Forearms'])
+    const next = nextPart(before, ['arms', 'chest'])
+    expect(next).toEqual({ name: 'Forearms', group: 'arms', reps: 10 })
+    expect(nextPart(fighterState([], D0))?.reps).toBe(1)
+  })
+  it('camera-counted reps only: corrections build nothing', () => {
+    const f = fighterState([rec(0, 'squat', 0, { corrections: [{ t: 1, delta: 1, cameraCountAtTime: 0 }] })], D0)
+    expect(fighterParts(f).quads).toBe(0)
   })
 })

@@ -133,7 +133,7 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
     }
     ellipses.forEach(function (e, i) {
       var m = MUSCLES[i], g = s.fighter[m[0]] || 0;
-      e.style.rx = (m[3] + (m[4] - m[3]) * g) + 'px'; e.style.ry = (m[5] + (m[6] - m[5]) * g) + 'px'; e.style.opacity = 0.3 + 0.6 * g;
+      e.style.rx = (m[3] + (m[4] - m[3]) * g) + 'px'; e.style.ry = (m[5] + (m[6] - m[5]) * g) + 'px'; e.style.opacity = g > 0 ? 0.55 + 0.4 * g : 0; // level 1 is a bare stick figure
     });
     if (last) {
       if (counting && s.count > last.count) { var n = $('n'); n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }

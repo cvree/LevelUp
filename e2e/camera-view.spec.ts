@@ -67,3 +67,19 @@ test('hands-free setup: holding a good position starts the set without a keypres
     await app.close()
   }
 })
+
+test('hands-free setup also works outside a ready check: hold still and it saves without a click', async () => {
+  const { app, win } = await launch({ env: { READYUP_E2E_TIME_SCALE: '600' } })
+  try {
+    await toLobby(win)
+    await win.getByRole('button', { name: 'Settings', exact: true }).click()
+    await win.getByRole('button', { name: 'Open camera setup' }).click()
+    await expect(win.getByText("Let's set up your camera")).toBeVisible()
+    await expect(win.getByTestId('hands-free')).toContainText('No need to touch anything')
+    await simulate(win)
+    await expect(win.getByTestId('hold-countdown')).toContainText('Saving your setup', { timeout: 20_000 })
+    await expect(win.getByRole('heading', { name: 'Settings' })).toBeVisible({ timeout: 20_000 })
+  } finally {
+    await app.close()
+  }
+})

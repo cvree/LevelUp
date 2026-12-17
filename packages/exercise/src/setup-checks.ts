@@ -8,8 +8,19 @@ export interface SetupCheck {
   id: SetupCheckId
   label: string
   pass: boolean
+  /** Passing, but worth improving: counting works, it could just be more reliable. Never blocks the set. */
+  advice?: boolean
   /** One specific change to make, or a short confirmation when passing. */
   hint: string
+}
+
+/**
+ * Setup is never stricter than the counter. Only what would stop reps from being counted blocks the set:
+ * a required joint the tracker can't see, no head, or facing the camera for a side-on exercise. Framing,
+ * distance and light are advice.
+ */
+export function setupReady(checks: readonly SetupCheck[] | null): boolean {
+  return !!checks && checks.length > 0 && checks.every((c) => c.pass)
 }
 
 export interface SetupInput {
@@ -38,7 +49,7 @@ export function setupChecks(input: SetupInput): SetupCheck[] {
   const lighting: SetupCheck = luma === null
     ? { id: 'lighting', label: 'Lighting', pass: true, hint: 'Not measured' }
     : luma < DARK_LUMA
-      ? { id: 'lighting', label: 'Lighting', pass: false, hint: "It's a bit dark for tracking. Turn on a light in front of you." }
+      ? { id: 'lighting', label: 'Lighting', pass: true, advice: true, hint: "A bit dark. Counting works, but a light in front of you helps." }
       : { id: 'lighting', label: 'Lighting', pass: true, hint: 'Bright enough' }
 
   const lms = frame.landmarks
@@ -55,15 +66,23 @@ export function setupChecks(input: SetupInput): SetupCheck[] {
   const side = bestSide(frame, def)
   const names = Object.entries(SIDE_JOINTS[side]) as Array<[string, number]>
   const required = new Set(def.requiredJoints(side))
+  // Same rule as the counter: a joint is usable when the tracker is confident about it, even if it sits at
+  // (or just past) the edge of the picture. Edge joints are only advice.
   const missing: string[] = []
+  const edge: string[] = []
   for (const [name, idx] of names) {
     if (!required.has(idx)) continue
     const l = lms[idx]
-    if (!l || l.visibility < minVisibility || l.x < MARGIN || l.x > 1 - MARGIN || l.y < MARGIN || l.y > 1 - MARGIN) missing.push(FRIENDLY[name] ?? name)
+    const word = FRIENDLY[name] ?? name
+    if (!l || l.visibility < minVisibility) missing.push(word)
+    else if (l.x < MARGIN || l.x > 1 - MARGIN || l.y < MARGIN || l.y > 1 - MARGIN) edge.push(word)
   }
-  const inFrame: SetupCheck = missing.length === 0
-    ? { id: 'in_frame', label: 'In frame', pass: true, hint: 'Everything I need is in view' }
-    : { id: 'in_frame', label: 'In frame', pass: false, hint: `I can't see your ${missing.join(' or ')}. ${missing.includes('feet') ? 'Move the camera back or tilt it down a little.' : 'Adjust the camera so your whole body is in view.'}` }
+  const fix = (parts: string[]): string => (parts.includes('feet') || parts.includes('hands') ? 'Tilt the camera down a little or move it back.' : 'Move the camera back a little.')
+  const inFrame: SetupCheck = missing.length > 0
+    ? { id: 'in_frame', label: 'In frame', pass: false, hint: `I can't see your ${missing.join(' or ')}. ${fix(missing)}` }
+    : edge.length > 0
+      ? { id: 'in_frame', label: 'In frame', pass: true, advice: true, hint: `Your ${edge.join(' and ')} ${edge.length > 1 || edge[0]!.endsWith('s') ? 'are' : 'is'} at the edge. Good enough to count. ${fix(edge)}` }
+      : { id: 'in_frame', label: 'In frame', pass: true, hint: 'Everything I need is in view' }
 
   const headVis = Math.max(lms[LM.NOSE]?.visibility ?? 0, lms[LM.LEFT_EAR]?.visibility ?? 0, lms[LM.RIGHT_EAR]?.visibility ?? 0)
   const head: SetupCheck = headVis >= 0.5
@@ -81,9 +100,9 @@ export function setupChecks(input: SetupInput): SetupCheck[] {
   }
   const span = seen ? Math.max(maxX - minX, maxY - minY) : 0
   const distance: SetupCheck = span > 0.92
-    ? { id: 'distance', label: 'Distance', pass: false, hint: 'You fill the whole picture. Move the camera back about a step.' }
+    ? { id: 'distance', label: 'Distance', pass: true, advice: true, hint: 'You fill the whole picture. A step back makes counting steadier.' }
     : span < 0.3
-      ? { id: 'distance', label: 'Distance', pass: false, hint: 'You look far away. Move a little closer (within about 4 m).' }
+      ? { id: 'distance', label: 'Distance', pass: true, advice: true, hint: 'You look far away. Moving a little closer (within about 4 m) helps.' }
       : { id: 'distance', label: 'Distance', pass: true, hint: `You fill about ${Math.round(span * 100)}% of the picture` }
 
   // Side-on check: in a side view both shoulders overlap horizontally.
@@ -97,7 +116,7 @@ export function setupChecks(input: SetupInput): SetupCheck[] {
     const shoulderSep = Math.abs(ls.x - rs.x) * frame.width
     const torso = Math.hypot((sh.x - hp.x) * frame.width, (sh.y - hp.y) * frame.height)
     const ratio = torso > 0 ? shoulderSep / torso : 0
-    const limit = def.view === 'side' ? 0.45 : 0.9
+    const limit = def.view === 'side' ? 0.6 : 0.9
     if (ratio > limit) {
       angle = { id: 'angle', label: 'Angle', pass: false, hint: def.view === 'side' ? 'Turn so your side faces the camera.' : 'Turn a little so the camera sees you from the side or at an angle.' }
     } else {
@@ -105,4 +124,33 @@ export function setupChecks(input: SetupInput): SetupCheck[] {
     }
   }
   return [inFrame, head, distance, angle, lighting]
+}
+
+/**
+ * Hands-free start: once setup is ready, holding still in position for `holdMs` starts the set, so nobody has
+ * to get up from a plank to press a button. A blip shorter than `graceMs` (one bad tracking frame) doesn't
+ * restart the countdown; a real change does.
+ */
+export class HoldToStart {
+  private since: number | null = null
+  private badSince: number | null = null
+
+  constructor(readonly holdMs = 2000, readonly graceMs = 600) {}
+
+  /** Returns ms left (null when not counting down); 0 means start now. */
+  update(t: number, ready: boolean): number | null {
+    if (ready) {
+      this.badSince = null
+      this.since ??= t
+    } else if (this.since !== null) {
+      this.badSince ??= t
+      if (t - this.badSince > this.graceMs) this.reset()
+    }
+    return this.since === null ? null : Math.max(0, this.holdMs - (t - this.since))
+  }
+
+  reset(): void {
+    this.since = null
+    this.badSince = null
+  }
 }

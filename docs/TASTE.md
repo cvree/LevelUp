@@ -88,4 +88,5 @@ summaries of their taste from other chats; screenshots described in words._
 
 Lasting preferences from PR reviews, newest first. Format: `YYYY-MM-DD · rule · (PR link)`.
 
-_Empty so far._
+- 2026-12-17 · Nothing in the Move flow may need a mouse or keyboard once you're in position: "you need to be in a pushup position to hit the im set... terribly unpractical." Setup must never be stricter than the counter. · (PR 7)
+- 2026-12-17 · The fighter starts as "a simple stick figure" and gains muscle "in the spots", incrementally, as you do more. · (PR 7)

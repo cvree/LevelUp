@@ -1,6 +1,6 @@
 import streetFontUrl from '@fontsource/sedgwick-ave-display/files/sedgwick-ave-display-latin-400-normal.woff2?url'
-import type { FighterState, ShareCard } from '@readyup/session'
-import { BONES, FISTS, HEAD, MUSCLES, lerp } from './fighter-geometry'
+import { fighterParts, type FighterState, type ShareCard } from '@readyup/session'
+import { BONES, FISTS, HEAD, MUSCLES } from './fighter-geometry'
 
 /**
  * Street-style share card, drawn on a canvas at 1200×630 (the size Discord, X and most chats preview well).
@@ -199,15 +199,17 @@ function fighter(ctx: CanvasRenderingContext2D, f: FighterState, x: number, y: n
   ctx.translate(x, y)
   ctx.scale(s, s)
   ctx.globalAlpha = f.faded ? 0.75 : 1
+  const parts = fighterParts(f)
   for (const m of MUSCLES) {
-    const k = g[m.group]
+    const k = parts[m.part]
+    if (k <= 0) continue
     ctx.save()
     ctx.translate(m.cx, m.cy)
     ctx.rotate((m.rot * Math.PI) / 180)
     ctx.beginPath()
-    ctx.ellipse(0, 0, lerp(m.rx, k), lerp(m.ry, k), 0, 0, Math.PI * 2)
+    ctx.ellipse(0, 0, m.rx * k, m.ry * k, 0, 0, Math.PI * 2)
     ctx.fillStyle = C.cyan
-    ctx.globalAlpha = (f.faded ? 0.6 : 1) * (0.3 + 0.6 * k)
+    ctx.globalAlpha = (f.faded ? 0.6 : 1) * (0.55 + 0.4 * k)
     ctx.shadowColor = C.cyan
     ctx.shadowBlur = 18
     ctx.fill()
