@@ -126,7 +126,7 @@ The phases below are ordered for that.
   manifests, Start Menu/desktop shortcuts and Windows' installed apps list (local, read-only, `packages/session/src/games.ts`);
   nothing becomes the default until you pick it. LevelUp starts minimized at sign-in (on by default, switch in Settings) and
   closing the window keeps it in the tray.
-- [~] **Sets between games (set coach).** (PR 9) cv (2026-12-17): "if im playing i do not want the timer to go off during my
+- [~] **Sets between games (set coach).** (PR 8) cv (2026-12-17): "if im playing i do not want the timer to go off during my
   gameplay ... after every game. after every other ... start beeping and make me get up". Never mid-match. VALORANT's match
   phase comes from the Riot Client's own loopback API (127.0.0.1 only); Overwatch 2 and Marvel Rivals share nothing, so a game
   counts when it closes or when you press Ctrl+Alt+M. With no game open, a work loop (45 min default). Strict square-wave alarm
