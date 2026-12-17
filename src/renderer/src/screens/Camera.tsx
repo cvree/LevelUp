@@ -28,8 +28,10 @@ const HANDS_FREE_MS = 2000
  * Live camera with the skeleton overlay, a status line and quick controls (switch camera, mirror,
  * fill the window). The camera runs only while this is on screen.
  */
-export function CameraView({ ghost, onOverride, hud, frameOk, overlay }: {
+export function CameraView({ ghost, onOverride, hud, frameOk, overlay, debug = false }: {
   ghost?: string
+  /** Developer view: also draws joints predicted outside the picture. */
+  debug?: boolean
   onOverride?: () => void
   hud?: CameraHud
   /** Camera setup: corner marks that turn green when every check passes. */
@@ -48,6 +50,8 @@ export function CameraView({ ghost, onOverride, hud, frameOk, overlay }: {
   const [flash, setFlash] = useState<'counted' | 'missed' | null>(null)
   const mirrorRef = useRef(mirror)
   mirrorRef.current = mirror
+  const debugRef = useRef(debug)
+  debugRef.current = debug
   const live = source === 'live'
   const canSwitch = live && deviceCount > 1
 
@@ -74,7 +78,7 @@ export function CameraView({ ghost, onOverride, hud, frameOk, overlay }: {
         canvas.height = Math.round(height * dpr)
       }
       ctx.clearRect(0, 0, canvas.width, canvas.height)
-      if (last) drawPose(ctx, last, containRect(width, height, last.frame.width, last.frame.height), mirrorRef.current && last.source === 'live', dpr)
+      if (last) drawPose(ctx, last, containRect(width, height, last.frame.width, last.frame.height), mirrorRef.current && last.source === 'live', dpr, debugRef.current)
     }
     const unsub = engine.subscribe((v) => {
       // Smooth for display only; the counter has already seen the raw frame.

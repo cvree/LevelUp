@@ -86,6 +86,7 @@ The phases below are ordered for that.
   "I'm set" needed a mouse from a push-up position. Setup is now never stricter than the counter: only an unseen joint, no head or
   facing the camera blocks; framing, distance and light are advice. Holding still for 2 s passes setup everywhere, no click.
   Fighter: level 1 is bones only; 12 body parts unlock at rep milestones per group and fill out (`FIGHTER_PARTS`).
+  Bones are clipped to the picture for users; joints predicted off-picture only show in Diagnostics (cv 12-17).
 
 ## Phase 2: Integrations first (Streamlabs/OBS, Discord)
 

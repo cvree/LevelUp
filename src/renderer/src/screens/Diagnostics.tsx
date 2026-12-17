@@ -21,7 +21,7 @@ export function Diagnostics(): React.JSX.Element {
         </header>
         <div className="diag-body">
           <div className="diag-left">
-            <CameraView />
+            <CameraView debug />
             <CountBar />
           </div>
           <div className="diag-right" aria-label="Diagnostics panels">

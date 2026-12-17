@@ -57,10 +57,19 @@ const MID = { shoulders: [11, 12], hips: [23, 24], ears: [7, 8] } as const satis
  * when the camera fills the window. When mirrored, positions flip but text is drawn unmirrored, so labels
  * always read correctly (the "level content" rule).
  */
-export function drawPose(ctx: CanvasRenderingContext2D, v: FrameView, rect: Rect, mirror: boolean, dpr: number): void {
+/**
+ * @param debug draw joints the model predicts outside the picture too. Off for users: bones hanging past the
+ *   picture edge make it look as if the webcam isn't fully shown (cv, 2026-12-17). Diagnostics turns it on.
+ */
+export function drawPose(ctx: CanvasRenderingContext2D, v: FrameView, rect: Rect, mirror: boolean, dpr: number, debug = false): void {
   const lms = v.frame.landmarks
   ctx.save()
   ctx.scale(dpr, dpr)
+  if (!debug) {
+    ctx.beginPath()
+    ctx.rect(rect.x, rect.y, rect.w, rect.h)
+    ctx.clip()
+  }
   if (v.source === 'sim') {
     ctx.strokeStyle = COLORS.floor
     ctx.lineWidth = 1
