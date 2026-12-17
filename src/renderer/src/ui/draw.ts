@@ -1,4 +1,4 @@
-import { POSE_CONNECTIONS, SIDE_JOINTS } from '@readyup/pose-types'
+import { POSE_CONNECTIONS, SIDE_JOINTS, type Landmark } from '@readyup/pose-types'
 import type { FrameView } from '../engine/engine'
 
 export interface Rect {
@@ -32,7 +32,29 @@ function readTokens(): void {
 }
 
 /**
- * Draws the skeleton. When mirrored, positions flip but text is drawn unmirrored, so labels
+ * Display-only smoothing for the overlay: an exponential moving average per landmark, so the bones glide
+ * instead of jittering. Counting never sees this; it reads the raw frames. A big jump (a new person, a cut)
+ * snaps straight to the new pose.
+ */
+export function smoothLandmarks(prev: readonly Landmark[] | null, next: readonly Landmark[] | null, alpha = 0.55): Landmark[] | null {
+  if (!next) return null
+  if (!prev || prev.length !== next.length) return next.map((l) => ({ ...l }))
+  let jump = 0
+  for (let i = 11; i < next.length; i++) jump = Math.max(jump, Math.hypot(next[i]!.x - prev[i]!.x, next[i]!.y - prev[i]!.y))
+  if (jump > 0.25) return next.map((l) => ({ ...l }))
+  return next.map((n, i) => {
+    const p = prev[i]!
+    return { x: p.x + (n.x - p.x) * alpha, y: p.y + (n.y - p.y) * alpha, z: p.z + (n.z - p.z) * alpha, visibility: n.visibility }
+  })
+}
+
+/** Extra bones drawn for the look only: neck and spine, from the midpoints. */
+const MID = { shoulders: [11, 12], hips: [23, 24], ears: [7, 8] } as const satisfies Record<string, readonly [number, number]>
+
+/**
+ * Draws you, as bones: a dark under-stroke so the skeleton reads over any picture, a neon stroke with one
+ * glow pass, ringed joints and a head ring. Line widths scale with the picture, so the bones stay bold
+ * when the camera fills the window. When mirrored, positions flip but text is drawn unmirrored, so labels
  * always read correctly (the "level content" rule).
  */
 export function drawPose(ctx: CanvasRenderingContext2D, v: FrameView, rect: Rect, mirror: boolean, dpr: number): void {
@@ -56,68 +78,127 @@ export function drawPose(ctx: CanvasRenderingContext2D, v: FrameView, rect: Rect
     const l = lms[i]!
     return { x: rect.x + (mirror ? 1 - l.x : l.x) * rect.w, y: rect.y + l.y * rect.h, v: l.visibility }
   }
-  readTokens()
-  const minVis = v.thresholds.minVisibility
-  ctx.lineCap = 'round'
-  // Glowing skeleton: the signature of the Move screen.
-  for (const [a, b] of POSE_CONNECTIONS) {
+  const M = ([a, b]: readonly [number, number]): { x: number; y: number; v: number } => {
     const p = P(a)
     const q = P(b)
-    const visible = p.v >= minVis && q.v >= minVis
-    ctx.strokeStyle = visible ? COLORS.accent : 'rgba(151,161,179,0.25)'
-    ctx.shadowColor = visible ? COLORS.accent : 'transparent'
-    ctx.shadowBlur = visible ? 14 : 0
-    ctx.setLineDash(visible ? [] : [3, 4])
-    ctx.lineWidth = visible ? 3 : 1
-    ctx.beginPath()
-    ctx.moveTo(p.x, p.y)
-    ctx.lineTo(q.x, q.y)
-    ctx.stroke()
+    // Side on, one of the pair is hidden; the midpoint still stands for the body, so either side counts.
+    return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, v: Math.max(p.v, q.v) }
   }
+  readTokens()
+  const u = Math.max(0.8, Math.min(2.6, rect.h / 380))
+  const minVis = v.thresholds.minVisibility
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+
+  type Pt = { x: number; y: number; v: number }
+  const seen: Array<[Pt, Pt]> = []
+  const hidden: Array<[Pt, Pt]> = []
+  const bone = (p: Pt, q: Pt): void => void (p.v >= minVis && q.v >= minVis ? seen : hidden).push([p, q])
+  for (const [a, b] of POSE_CONNECTIONS) if (a > 10 || b > 10) bone(P(a), P(b))
+  const sh = M(MID.shoulders)
+  bone(sh, M(MID.hips))
+  // Head: a ring around the ears (or the nose, side on), joined to the shoulders by a neck.
+  const le = P(7)
+  const re = P(8)
+  const nose = P(0)
+  const earsSeen = le.v >= minVis && re.v >= minVis
+  const head = earsSeen ? M(MID.ears) : nose
+  const headR = earsSeen ? Math.max(10 * u, Math.hypot(le.x - re.x, le.y - re.y) * 0.85) : Math.max(12 * u, Math.hypot(sh.x - nose.x, sh.y - nose.y) * 0.32)
+  const headSeen = head.v >= minVis
+  if (headSeen) {
+    const d = Math.hypot(sh.x - head.x, sh.y - head.y) || 1
+    bone(sh, { x: head.x + ((sh.x - head.x) / d) * headR, y: head.y + ((sh.y - head.y) / d) * headR, v: head.v })
+  }
+  const path = (segs: Array<[Pt, Pt]>): void => {
+    ctx.beginPath()
+    for (const [p, q] of segs) {
+      ctx.moveTo(p.x, p.y)
+      ctx.lineTo(q.x, q.y)
+    }
+  }
+
+  // Bones the camera can't see: faint dashes, so you know which part to bring into view.
+  ctx.setLineDash([3 * u, 5 * u])
+  ctx.strokeStyle = 'rgba(151,161,179,0.35)'
+  ctx.lineWidth = 1.5 * u
+  path(hidden)
+  ctx.stroke()
   ctx.setLineDash([])
-  ctx.shadowColor = COLORS.ember
-  ctx.shadowBlur = 16
+
+  // Under-stroke, then neon with one glow pass for the whole skeleton.
+  path(seen)
+  ctx.strokeStyle = 'rgba(4,8,4,0.6)'
+  ctx.lineWidth = 3.4 * u + 4
+  ctx.stroke()
+  ctx.strokeStyle = COLORS.accent
+  ctx.shadowColor = COLORS.accent
+  ctx.shadowBlur = 14 * u
+  ctx.lineWidth = 3.4 * u
+  ctx.stroke()
+  ctx.shadowBlur = 0
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)'
+  ctx.lineWidth = Math.max(1, 1.1 * u)
+  ctx.stroke()
+
+  if (headSeen) {
+    ctx.beginPath()
+    ctx.arc(head.x, head.y, headR, 0, Math.PI * 2)
+    ctx.strokeStyle = 'rgba(4,8,4,0.6)'
+    ctx.lineWidth = 3.4 * u + 4
+    ctx.stroke()
+    ctx.strokeStyle = COLORS.accent
+    ctx.shadowColor = COLORS.accent
+    ctx.shadowBlur = 14 * u
+    ctx.lineWidth = 3.4 * u
+    ctx.stroke()
+    ctx.shadowBlur = 0
+  }
+
+  // The arm that is being measured: ember, with the elbow angle.
   const side = v.snap.side
   if (side) {
     const j = SIDE_JOINTS[side]
     const s = P(j.shoulder)
     const e = P(j.elbow)
     const w = P(j.wrist)
-    ctx.strokeStyle = COLORS.ember
-    ctx.lineWidth = 5
     ctx.beginPath()
     ctx.moveTo(s.x, s.y)
     ctx.lineTo(e.x, e.y)
     ctx.lineTo(w.x, w.y)
+    ctx.strokeStyle = COLORS.ember
+    ctx.shadowColor = COLORS.ember
+    ctx.shadowBlur = 16 * u
+    ctx.lineWidth = 5 * u
     ctx.stroke()
-    for (const p of [s, e, w]) {
-      ctx.fillStyle = COLORS.ember
-      ctx.beginPath()
-      ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2)
-      ctx.fill()
-    }
     ctx.shadowBlur = 0
     const angle = v.snap.signals.primary
-    if (angle !== null) label(ctx, `${Math.round(angle)}°`, e.x + 12, e.y - 12, COLORS.ember)
+    if (angle !== null) label(ctx, `${Math.round(angle)}°`, e.x + 14 * u, e.y - 12 * u, COLORS.ember, u)
   }
-  ctx.shadowBlur = 0
+
+  // Joints: dark core, bright ring. Main joints larger than hands and feet.
+  const MAIN = new Set([11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28])
   for (let i = 11; i < 33; i++) {
     const p = P(i)
     if (p.v < minVis) continue
-    ctx.fillStyle = COLORS.paper
+    const r = (MAIN.has(i) ? 4.6 : 2.6) * u
     ctx.beginPath()
-    ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2)
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2)
+    ctx.fillStyle = 'rgba(4,8,4,0.85)'
     ctx.fill()
+    ctx.strokeStyle = MAIN.has(i) ? COLORS.paper : COLORS.accent
+    ctx.lineWidth = Math.max(1.2, 1.6 * u)
+    ctx.stroke()
   }
   ctx.restore()
 }
 
-function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string): void {
-  ctx.font = '600 13px "IBM Plex Mono", monospace'
+function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string, u = 1): void {
+  const fs = Math.round(13 * Math.max(1, u * 0.8))
+  ctx.font = `600 ${fs}px "IBM Plex Mono", monospace`
   const w = ctx.measureText(text).width
   ctx.fillStyle = COLORS.ink
   ctx.beginPath()
-  ctx.roundRect(x - 6, y - 15, w + 12, 21, 4)
+  ctx.roundRect(x - 6, y - fs - 2, w + 12, fs + 8, 4)
   ctx.fill()
   ctx.fillStyle = color
   ctx.fillText(text, x, y)

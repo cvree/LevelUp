@@ -4,9 +4,11 @@ Study, move, then play. A Windows desktop app that turns a study session and a s
 
 <p align="center"><img src="docs/media/level-up.gif" width="720" alt="Finishing a set: the counter hits 31 of 31, LEVEL UP slams onto the screen with LV 10 and new gear, then the Ready screen."></p>
 
+<p align="center"><img src="docs/media/bones.gif" width="720" alt="The Move screen filling the window: a bold neon skeleton tracks a push-up, the measured arm glows orange with its elbow angle, and the count ring fills."></p>
+
 <p align="center"><img src="docs/media/fighter.gif" width="720" alt="The home screen: a glowing stick-figure fighter at LV 33 breathes and flexes, wearing a halo, headband, sparks and an aura earned from real reps."></p>
 
-Your fighter grows from real, camera-counted reps and earns gear as you level up: a headband at LV 3, hand wraps at 6, an aura at 10, sparks at 15 and a halo at 25. Skip your sets and levels can drop.
+During Move you see yourself: your live camera with your bones drawn over it in neon, smoothed so they glide, and bold enough to read across the room (press F to fill the window). Your fighter grows from real, camera-counted reps and earns gear as you level up: a headband at LV 3, hand wraps at 6, an aura at 10, sparks at 15 and a halo at 25. Skip your sets and levels can drop.
 
 ### [⬇ Download LevelUp for Windows](https://github.com/cvree/ReadyUp/releases/latest/download/LevelUp-Setup-x64.exe)
 

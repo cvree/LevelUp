@@ -7,7 +7,7 @@ import { useApp } from '../engine/store'
 import * as C from '../state/controller'
 import { playRepTick } from '../state/sound'
 import { useStore } from '../state/store'
-import { containRect, drawPose } from '../ui/draw'
+import { containRect, drawPose, smoothLandmarks } from '../ui/draw'
 import { Beta, Kbd, ReadyCheck, Sheet, Shell, useKeys } from '../ui/kit'
 import { slotsFor } from './common'
 
@@ -77,7 +77,9 @@ export function CameraView({ ghost, onOverride, hud, frameOk, overlay }: {
       if (last) drawPose(ctx, last, containRect(width, height, last.frame.width, last.frame.height), mirrorRef.current && last.source === 'live', dpr)
     }
     const unsub = engine.subscribe((v) => {
-      last = v
+      // Smooth for display only; the counter has already seen the raw frame.
+      const smooth = last && last.source === v.source ? smoothLandmarks(last.frame.landmarks, v.frame.landmarks) : v.frame.landmarks
+      last = { ...v, frame: { ...v.frame, landmarks: smooth } }
       if (!queued) {
         queued = true
         requestAnimationFrame(paint)
