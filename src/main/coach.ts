@@ -1,5 +1,5 @@
 import {
-  MAX_SNOOZES, coachStep, endWatchNoted, endWatchQuiet, endWatchStep, isRinging, knownGame, newCoach, newEndWatch, nextWorkAlarm,
+  MAX_SNOOZES, coachStep, endWatchNoted, endWatchQuiet, endWatchSound, endWatchStep, isRinging, knownGame, newCoach, newEndWatch, nextWorkAlarm,
   readEndScreen, runningGame,
   type CoachInput, type CoachRules, type CoachState, type EndScreenRead, type EndWatch, type Frame, type GameKey, type MatchPhase
 } from '@readyup/session'
@@ -17,9 +17,13 @@ export interface CoachDeps {
   capture?: () => Promise<Frame[]>
   onView: (view: CoachView, startedRinging: boolean, startedCountdown: boolean) => void
   onEvent?: (type: string, data: Record<string, unknown>) => void
+  /** The screen saw a match end: the renderer keeps the sound around it as a print for this game. */
+  onLearnSound?: (game: GameKey) => void
   now?: () => number
   /** Poll interval while a game runs / while none does. */
   pollMs?: { game: number; idle: number; screen?: number }
+  /** Tests shorten the two minutes before another match end can count. */
+  rearmMs?: number
 }
 
 /**
@@ -77,6 +81,23 @@ export class CoachRunner {
     return this.emit()
   }
 
+  /** The renderer heard a trusted end-of-match sound for the game that's open. */
+  soundEnd(game: GameKey): CoachView {
+    const now = this.now()
+    if (this.s.game !== game || !this.listening()) return this.view()
+    const r = endWatchSound(this.watch, now, this.d.rearmMs)
+    this.watch = r.s
+    if (!r.ended) return this.view()
+    this.d.onEvent?.('coach.match_sound_end', {})
+    this.s = coachStep(this.s, { type: 'match_over', now }, this.d.rules())
+    return this.emit()
+  }
+
+  private listening(): boolean {
+    const r = this.d.rules()
+    return !this.stopped && r.enabled && r.matchSound !== false && !!this.s.game && knownGame(this.s.game).matchSource === 'screen'
+  }
+
   view(): CoachView {
     const r = this.d.rules()
     const g = this.s.game ? knownGame(this.s.game) : null
@@ -91,6 +112,7 @@ export class CoachRunner {
       nextWorkAt: nextWorkAlarm(this.s, r),
       ringing: isRinging(this.s, this.now()),
       reason: this.s.due?.reason ?? null,
+      listen: this.listening() ? this.s.game : null,
       ringsAt: this.s.due && this.s.due.ringsAt > this.now() ? this.s.due.ringsAt : null,
       snoozesLeft: Math.max(0, MAX_SNOOZES - this.s.snoozes),
       snoozedUntil: this.s.snoozedUntil
@@ -144,10 +166,11 @@ export class CoachRunner {
       const reads = frames.map(readEndScreen)
       const read = reads.find((r) => r.banner) ?? reads[0] ?? { banner: null, density: 0, bandRows: 0, spread: 0 }
       this.reads = [...this.reads.slice(-3), read]
-      const r = endWatchStep(this.watch, read.banner !== null, this.now())
+      const r = endWatchStep(this.watch, read.banner !== null, this.now(), this.d.rearmMs)
       this.watch = r.s
       if (r.ended) {
         this.d.onEvent?.('coach.match_screen_end', { banner: read.banner, density: +read.density.toFixed(3) })
+        if (this.s.game && this.listening()) this.d.onLearnSound?.(this.s.game)
         this.s = coachStep(this.s, { type: 'match_over', now: this.now() }, this.d.rules())
         this.emit()
       }

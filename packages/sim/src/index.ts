@@ -14,3 +14,4 @@ export function presetFrames(id: string, seed = 7): PoseFrame[] {
   return generate(p.segments, { seed, ...p.options })
 }
 export * from './screens'
+export * from './sounds'
