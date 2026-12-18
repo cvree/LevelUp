@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { IPC } from '../shared/channels'
 import { z } from 'zod'
-import { MatchSchema, SessionRecordSchema, flexPlan, progressState, quotaNudge, type Frame } from '@readyup/session'
+import { KNOWN_GAMES, MatchSchema, SessionRecordSchema, flexPlan, progressState, quotaNudge, type Frame, type GameKey } from '@readyup/session'
 import {
   ExportPayloadSchema, GameSchema, type CoachView, type DetectGamesResult, LogEventSchema, SettingsPatchSchema, WidgetStateSchema, FLEX_DELETE_ALL_PHRASE,
   type ChallengeView, type ExportResult, type FlexEntryView, type FlexSaveResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
@@ -25,6 +25,7 @@ import { TwitchEvents } from './twitch-events'
 import { OverwatchLock, isOverwatch, listWindowsProcesses } from './game-lock'
 import { detectGames, mergeDetected } from './game-detect'
 import { CoachRunner, MATCH_OVER_HOTKEY } from './coach'
+import { SoundPrintStore } from './sound-prints'
 import { valorantMatchPhase } from './riot-local'
 import { UpdateRunner, type UpdateEngine } from './updater'
 import { createElectronEngine, createFakeEngine } from './update-engine'
@@ -88,6 +89,8 @@ let challenges: TwitchEvents
 let owLock: OverwatchLock
 let coach: CoachRunner
 let updater: UpdateRunner
+let prints: SoundPrintStore
+const GameKeyArg = z.enum(KNOWN_GAMES.map((g) => g.key) as [GameKey, ...GameKey[]])
 /** Tests drive the process list and VALORANT's phase through files. */
 const e2eLines = (file: string | undefined): string[] => (file && existsSync(file) ? readFileSync(file, 'utf8').split('\n').map((x) => x.trim().toLowerCase()).filter(Boolean) : [])
 
@@ -310,6 +313,16 @@ function hardenSession(): void {
     if (!ok) log.add({ type: 'permission.denied', data: { permission } })
     callback(ok)
   })
+  // The end-of-match sound: the app's own page may hear the PC's sound output (loopback), only while the set coach is
+  // listening for a game's end. The screen track that comes with it is dropped at once by the page.
+  ses.setDisplayMediaRequestHandler((req, callback) => {
+    const ok = isTrustedOrigin(req.securityOrigin, devServer) && coach?.view().listen != null
+    log.add({ type: ok ? 'coach.listen_granted' : 'permission.denied', data: { permission: 'display-capture' } })
+    if (!ok) return callback(null)
+    desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } })
+      .then((s) => (s[0] ? callback({ video: s[0], audio: 'loopback' }) : callback(null)))
+      .catch(() => callback(null))
+  })
   ses.setPermissionCheckHandler((_wc, permission, origin) => !denyCameraForTest && permission === 'media' && isTrustedOrigin(origin, devServer))
 
   // Defence in depth on top of the CSP: nothing leaves the machine.
@@ -388,6 +401,13 @@ function registerIpc(): void {
   handle(IPC.updateCheck, () => updater.checkNow())
   handle(IPC.updateRestart, () => updater.restartNow())
   handle(IPC.coachSnooze, () => coach.input({ type: 'snooze' }))
+  handle(IPC.coachSoundEnd, (_e, game) => coach.soundEnd(GameKeyArg.parse(game)))
+  handle(IPC.soundPrints, (_e, game) => prints.get(GameKeyArg.parse(game)))
+  handle(IPC.soundPrintLearn, (_e, game, sting) => {
+    const p = prints.learn(GameKeyArg.parse(game), sting)
+    log.add({ type: 'coach.sound_learned', data: { game, prints: p.map((x) => x.count) } })
+    return p
+  })
   handle(IPC.coachNotOver, () => {
     log.add({ type: 'coach.not_over', data: {} })
     const v = coach.input({ type: 'not_over' })
@@ -555,6 +575,7 @@ function registerIpc(): void {
     history.clear()
     active.clear()
     flex.removeAll()
+    prints.clear()
     log.add({ type: 'data.deleted', data: {} })
     return store.reset()
   })
@@ -709,6 +730,7 @@ app.whenReady().then(() => {
     },
     onEvent: (type, data) => log.add({ type, data })
   })
+  prints = new SoundPrintStore(app.getPath('userData'))
   coach = new CoachRunner({
     listProcesses: E2E ? async () => e2eLines(process.env.READYUP_E2E_PROCESSES) : listWindowsProcesses,
     phaseFor: async (game) => {
@@ -725,6 +747,8 @@ app.whenReady().then(() => {
     capture: E2E ? e2eScreens : captureScreens,
     onView: onCoachView,
     onEvent: (type, data) => log.add({ type, data }),
+    onLearnSound: (game) => mainWindow?.webContents.send(IPC.coachLearnEvent, game),
+    rearmMs: E2E ? 1000 : undefined,
     pollMs: E2E ? { game: 150, idle: 150, screen: 150 } : undefined
   })
   challenges = new TwitchEvents({

@@ -9,6 +9,7 @@ import { useApp } from '../engine/store'
 import { playFanfare, playReadyChord } from './sound'
 import { useStore, type Screen } from './store'
 import { startWidgetFeed } from './widget-feed'
+import { MatchListener } from '../engine/match-listen'
 
 const SETUP_VALID_MS = 7 * 24 * 3600_000
 const SAVE_EVERY_MS = 5000
@@ -46,6 +47,7 @@ export async function boot(): Promise<void> {
     if (e.closed && e.status.state === 'locked') toast(`Overwatch closed. Your next game is locked at ${e.status.fps} FPS until you earn it: start a ready check.`)
   })
   reportBusy(active)
+  listener = new MatchListener(api(), runtime.e2e)
   api().onCoach(onCoach)
   void api().coachState().then(onCoach)
   api().onUpdate((update) => set({ update }))
@@ -60,7 +62,7 @@ export async function boot(): Promise<void> {
   // plenty of time), so LevelUp sitting on the Lobby or in the tray stays light. Camera screens load it too.
   if (active && active.phase !== 'ready') warmSoon()
   startWidgetFeed(now)
-  if (runtime.e2e) Object.assign(window, { __readyup: { engine, store: useStore, engineStore: useApp, controller: exported } })
+  if (runtime.e2e) Object.assign(window, { __readyup: { engine, store: useStore, engineStore: useApp, controller: exported, listener } })
 }
 
 function applyMotion(s: Settings): void {
@@ -127,8 +129,10 @@ function reportBusy(a: ActiveSession | null): void {
 /** Screens the alarm may take over. Never Focus, a set, camera setup or onboarding. */
 const ALARM_OK: ReadonlySet<Screen> = new Set(['lobby', 'history', 'settings', 'ready', 'flex', 'diagnostics'])
 
+let listener: MatchListener | null = null
 function onCoach(v: CoachView): void {
   set({ coach: v })
+  listener?.sync(v.listen)
   const s = get().screen
   if (v.ringing && ALARM_OK.has(s) && get().settings.onboarded) go('alarm')
   else if (!v.ringing && s === 'alarm') go('lobby')

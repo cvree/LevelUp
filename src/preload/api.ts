@@ -1,4 +1,4 @@
-import type { ActiveSession, SessionRecord } from '@readyup/session'
+import type { ActiveSession, GameKey, SessionRecord, SoundPrint } from '@readyup/session'
 import type {
   ChallengeView, CoachView, DetectGamesResult, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PickedShortcut, PowerEvent, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, UpdateView, WidgetState
 } from '../shared/ipc'
@@ -79,6 +79,13 @@ export interface ReadyUpApi {
   coachSnooze(): Promise<CoachView>
   /** The match end was a false alarm: take it back and keep playing. */
   coachNotOver(): Promise<CoachView>
+  /** The screen saw a match end: keep the sound around it as a print for this game. */
+  onCoachLearn(cb: (game: GameKey) => void): () => void
+  /** A learned end-of-match sound was heard. */
+  coachSoundEnd(game: GameKey): Promise<CoachView>
+  soundPrints(game: GameKey): Promise<SoundPrint[]>
+  /** 2 s of band loudness (20 × 24 numbers), never audio. */
+  soundPrintLearn(game: GameKey, sting: number[][]): Promise<SoundPrint[]>
   /** A set was finished (camera-counted or self-reported, not skipped). */
   coachSetDone(): Promise<CoachView>
   /** A ready check is under way, so the coach must not ring over it. */

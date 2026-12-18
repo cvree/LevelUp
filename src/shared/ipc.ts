@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { DEFAULT_CHALLENGE_RULES, DEFAULT_COACH, DEFAULT_DAILY_QUOTA, DEFAULT_ROUTINE, RoutineSchema } from '@readyup/session'
-import type { ChallengeState, ChallengeVerdict, DueReason, FlexShotId, FlexSlot, MatchPhase } from '@readyup/session'
+import type { ChallengeState, ChallengeVerdict, DueReason, FlexShotId, FlexSlot, GameKey, MatchPhase } from '@readyup/session'
 
 export { IPC } from './channels'
 
@@ -36,7 +36,9 @@ export const CoachSchema = z.object({
   /** Seconds to see the scoreboard after a match ends before LevelUp comes to the front. Added inside v4, so it has a default. */
   countdownSeconds: z.number().int().min(0).max(30).default(10),
   /** Read the end-of-match banner from a tiny in-memory screen thumbnail (Overwatch 2, Marvel Rivals). Never saved or sent. */
-  matchScreen: z.boolean().default(true)
+  matchScreen: z.boolean().default(true),
+  /** Listen to the PC's own sound for the end-of-match sting it learned. Band loudness in memory only, never recorded. */
+  matchSound: z.boolean().default(true)
 })
 
 export const FpsLockSchema = z.object({ overwatch: z.boolean(), fps: z.number().int().min(15).max(30) })
@@ -207,6 +209,8 @@ export interface CoachView {
   nextWorkAt: number | null
   ringing: boolean
   reason: DueReason | null
+  /** The game whose end-of-match sound to listen for right now, else null. */
+  listen: GameKey | null
   /** When the alarm starts, while the match-end countdown runs (epoch ms), else null. */
   ringsAt: number | null
   snoozesLeft: number

@@ -23,9 +23,11 @@ export interface CoachRules {
   countdownSeconds?: number
   /** Look at the screen for the end-of-match banner in games that have no local API (Overwatch 2, Marvel Rivals). */
   matchScreen?: boolean
+  /** Listen for the end-of-match sound (learned from screen-confirmed ends) in the same games. */
+  matchSound?: boolean
 }
 
-export const DEFAULT_COACH: Required<CoachRules> & { sounds: boolean } = { enabled: true, everyGames: 1, workLoop: true, workMinutes: 45, countdownSeconds: 10, matchScreen: true, sounds: true }
+export const DEFAULT_COACH: Required<CoachRules> & { sounds: boolean } = { enabled: true, everyGames: 1, workLoop: true, workMinutes: 45, countdownSeconds: 10, matchScreen: true, matchSound: true, sounds: true }
 export const SNOOZE_MS = 5 * 60_000
 export const MAX_SNOOZES = 2
 

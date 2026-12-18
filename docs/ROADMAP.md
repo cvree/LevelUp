@@ -139,8 +139,11 @@ The phases below are ordered for that.
   word across the middle (`packages/session/src/match-screen.ts`); two hits in a row count, once per two minutes. Then a
   "GG" countdown (10 s default) and LevelUp takes the front like Alt+Tab. "Still in a match" (M) takes it back.
   Ctrl+Alt+M and closing the game still count. Tuned on synthetic frames only so far.
-- [ ] **Match end, slice 2: the sound.** Listen to the PC's own output (loopback, in memory) for the end-of-match sting,
-  as a second signal next to the screen.
+- [~] **Match end, slice 2: the sound.** ([PR 11](https://github.com/cvree/ReadyUp/pull/11)) While either game runs, the page hears the PC's own output
+  (loopback, granted only while the coach listens; the screen track is dropped) as 24 band-loudness numbers ten times a
+  second, last 12 s in memory. Each screen-confirmed end keeps the loudest new 2 s as a "sound print" for that game
+  (`packages/session/src/match-sound.ts`, `sound-prints.json`, no audio). After two matches agree, the sound alone ends
+  a match, which covers exclusive full screen. Delete all data removes the prints.
 - [ ] `needs-cv` Tune the screen check against cv's real Victory/Defeat screens (a missed end logs the numbers it saw
   when you press Ctrl+Alt+M, never the picture).
 - [ ] `needs-cv` Check each game honours the file: VALORANT settings may sync from Riot's cloud, Overwatch may

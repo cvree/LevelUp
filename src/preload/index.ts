@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { IPC } from '../shared/channels'
+import type { GameKey } from '@readyup/session'
 import type { ReadyUpApi } from './api'
 import type { ChallengeView, CoachView, FpsLockEventView, PowerEvent, UpdateView } from '../shared/ipc'
 
@@ -70,6 +71,14 @@ const api: ReadyUpApi = {
   },
   coachSnooze: () => ipcRenderer.invoke(IPC.coachSnooze),
   coachNotOver: () => ipcRenderer.invoke(IPC.coachNotOver),
+  onCoachLearn: (cb) => {
+    const listener = (_e: IpcRendererEvent, game: GameKey): void => cb(game)
+    ipcRenderer.on(IPC.coachLearnEvent, listener)
+    return () => ipcRenderer.removeListener(IPC.coachLearnEvent, listener)
+  },
+  coachSoundEnd: (game) => ipcRenderer.invoke(IPC.coachSoundEnd, game),
+  soundPrints: (game) => ipcRenderer.invoke(IPC.soundPrints, game),
+  soundPrintLearn: (game, sting) => ipcRenderer.invoke(IPC.soundPrintLearn, game, sting),
   coachSetDone: () => ipcRenderer.invoke(IPC.coachSetDone),
   coachBusy: (busy) => ipcRenderer.send(IPC.coachBusy, Boolean(busy)),
   updateState: () => ipcRenderer.invoke(IPC.updateState),

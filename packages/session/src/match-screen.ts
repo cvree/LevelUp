@@ -139,11 +139,17 @@ export interface EndWatch {
 export const newEndWatch = (): EndWatch => ({ streak: 0, lastEndAt: null, quietUntil: null })
 
 /** Feeds one look at the screen. `ended` is true once, when a match end should count. */
-export function endWatchStep(s: EndWatch, hit: boolean, now: number): { s: EndWatch; ended: boolean } {
+export function endWatchStep(s: EndWatch, hit: boolean, now: number, rearmMs = END_REARM_MS): { s: EndWatch; ended: boolean } {
   const streak = hit ? s.streak + 1 : 0
-  const armed = (s.lastEndAt === null || now - s.lastEndAt >= END_REARM_MS) && (s.quietUntil === null || now >= s.quietUntil)
+  const armed = (s.lastEndAt === null || now - s.lastEndAt >= rearmMs) && (s.quietUntil === null || now >= s.quietUntil)
   if (streak >= END_STREAK && armed) return { s: { ...s, streak: 0, lastEndAt: now }, ended: true }
   return { s: { ...s, streak }, ended: false }
+}
+
+/** A trusted end-of-match sound: counts when the watch is armed, like a screen end. */
+export function endWatchSound(s: EndWatch, now: number, rearmMs = END_REARM_MS): { s: EndWatch; ended: boolean } {
+  const armed = (s.lastEndAt === null || now - s.lastEndAt >= rearmMs) && (s.quietUntil === null || now >= s.quietUntil)
+  return armed ? { s: { ...s, streak: 0, lastEndAt: now }, ended: true } : { s, ended: false }
 }
 
 /** A match end that came from somewhere else (hotkey, sound): the screen check doesn't count it again. */

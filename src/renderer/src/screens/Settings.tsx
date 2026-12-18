@@ -429,6 +429,8 @@ function CoachSettings(): React.JSX.Element {
           <p className="fine">Never mid-match. VALORANT tells LevelUp when a match ends through the Riot Client on this PC. For Overwatch 2 and Marvel Rivals, LevelUp spots the Victory or Defeat screen. <span className="mono">Ctrl+Alt+M</span> always works too, and closing the game counts it.</p>
           <label className="check"><input type="checkbox" checked={c.matchScreen} onChange={(e) => set({ matchScreen: e.target.checked })} data-testid="coach-match-screen" /> Spot the end-of-match screen</label>
           <p className="fine">While Overwatch 2 or Marvel Rivals is open, LevelUp looks at a tiny copy of your screen every second or two. It stays in memory and is never saved or sent.</p>
+          <label className="check"><input type="checkbox" checked={c.matchSound} onChange={(e) => set({ matchSound: e.target.checked })} data-testid="coach-match-sound" /> Learn the end-of-match sound</label>
+          <p className="fine">Each time the screen spots a match end, LevelUp keeps the shape of the sound that played (24 loudness numbers, not a recording). After two matches it can hear the end on its own, even in exclusive full screen. Nothing is recorded or sent.</p>
           <fieldset className="radios">
             <legend className="field-label">After a match ends</legend>
             {([[0, 'Pull me in right away'], [5, 'Give me 5 seconds'], [10, 'Give me 10 seconds'], [20, 'Give me 20 seconds']] as const).map(([n, label]) => (
