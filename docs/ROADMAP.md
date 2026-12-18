@@ -181,7 +181,7 @@ The phases below are ordered for that.
 
 ## Phase 7: Ship it properly
 
-- [~] **Microsoft Store package (free signing, no SmartScreen).** (PR 13) cv (2026-12-18): "i don't want to pay $10 a month ...
+- [~] **Microsoft Store package (free signing, no SmartScreen).** ([PR 13](https://github.com/cvree/ReadyUp/pull/13)) cv (2026-12-18): "i don't want to pay $10 a month ...
   yes go through microsoft store then". The Store signs and updates it. `scripts/store-package.mjs` builds an x64 + arm64
   bundle (`LevelUp-Store.msixupload`) in every release once the Partner Center identity is in repository variables, and
   skips cleanly until then; CI installs a test-identity build on Windows and starts it. Inside the Store copy LevelUp's
