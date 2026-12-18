@@ -1,18 +1,31 @@
-# Push a tag like v0.3.0 to publish the unsigned Windows installers as a GitHub Release, so
-# people can download and run LevelUp without building it.
+# One-click release: GitHub → Actions → Release → Run workflow (leave "patch" picked) → Run.
+# It picks the next version (scripts/release-version.mjs), tests, builds both Windows installers and publishes
+# them as a GitHub Release. Installed copies with updates switched on download it and install it by themselves.
+# Pushing a tag like v0.4.0 still works too.
 #
-# The installers keep the same file names in every release, so these links always point at the
-# newest version (the landing page and README use them):
+# The installers keep the same file names in every release, so these links always point at the newest version
+# (the landing page and README use them):
 #   https://github.com/cvree/ReadyUp/releases/latest/download/LevelUp-Setup-x64.exe
 #   https://github.com/cvree/ReadyUp/releases/latest/download/LevelUp-Setup-arm64.exe
 name: Release
 
 on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'How big a step (patch for fixes, minor for new features)'
+        type: choice
+        options: [patch, minor, major]
+        default: patch
   push:
     tags: ['v*']
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   windows:
@@ -21,52 +34,66 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - name: Tag matches package.json version
+      - name: Pick the version
+        id: version
         shell: bash
         run: |
-          want="v$(node -p "require('./package.json').version")"
-          if [ "$GITHUB_REF_NAME" != "$want" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME doesn't match package.json version ($want). Bump the version, then tag."
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            v="${GITHUB_REF_NAME#v}"
+          else
+            v="$(node scripts/release-version.mjs '${{ inputs.bump }}')"
+          fi
+          if git rev-parse -q --verify "refs/tags/v$v" >/dev/null && [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "::error::v$v is already released."
             exit 1
           fi
+          # Only inside this build, so the app reports the right version; package.json on main isn't changed.
+          npm version "$v" --no-git-tag-version --allow-same-version
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Releasing LevelUp $v"
       - run: npm ci
       - run: npm run assets
       - run: npm test
       - run: npm run build
       - name: End-to-end tests on Windows
         run: npx playwright test --trace off
-      - name: Build unsigned installers (x64 and arm64)
+      - name: Build unsigned installers (x64 and arm64) with update files
+        shell: bash
         run: |
           npx electron-builder --win nsis --x64 --publish never
-          npx electron-builder --win nsis --arm64 --publish never
+          npx electron-builder --win nsis --arm64 --publish never -c.publish.channel=arm64
+          ls -la release
+          for f in LevelUp-Setup-x64.exe LevelUp-Setup-arm64.exe latest.yml arm64.yml; do
+            test -f "release/$f" || { echo "::error::release/$f is missing"; exit 1; }
+          done
+          grep -q "LevelUp-Setup-x64.exe" release/latest.yml
+          grep -q "LevelUp-Setup-arm64.exe" release/arm64.yml
       - name: Publish the release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.version.outputs.version }}
         run: |
-          cat > notes.md <<'EOF'
+          cat > notes.md <<NOTES
           ## Install
 
-          1. Download **[LevelUp-Setup-x64.exe](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/LevelUp-Setup-x64.exe)**. That's the right one for almost every PC (Intel or AMD).
+          1. Download **[LevelUp-Setup-x64.exe](https://github.com/${{ github.repository }}/releases/download/v$V/LevelUp-Setup-x64.exe)**. That's the right one for almost every PC (Intel or AMD).
              On an ARM laptop (Snapdragon, Surface Pro X, Copilot+ PC), take **LevelUp-Setup-arm64.exe** instead.
           2. Open it. The installer isn't code-signed yet, so Windows SmartScreen asks first: choose **More info → Run anyway**.
-          3. LevelUp installs in a few seconds, opens by itself and adds Start menu and desktop shortcuts. No admin rights needed.
-          4. If Windows asks about the camera, choose **Allow**. Video stays in memory on your PC and is never saved or uploaded.
+          3. LevelUp installs in a few seconds and opens by itself. No admin rights needed.
+          4. Say **Yes** when it asks to keep itself up to date. From then on new versions install by themselves.
 
-          To uninstall: **Settings → Apps → Installed apps → LevelUp**. Installing a newer version over this one keeps your settings and history.
+          **Already have it with updates on?** Nothing to do: this version installs by itself the next time LevelUp is waiting in the tray.
+          Installing over an older copy keeps your settings, fighter and history.
 
-          ## What's inside
-
-          - **Focus → Move → Play.** A focus timer, then a short set your webcam counts (push-ups, knee push-ups, squats, sit-ups in Beta), then your game's Launch button lights up.
-          - **One-click games.** Add Overwatch 2 or Marvel Rivals in one click, or pick any shortcut or launcher link.
-          - **Hands-free.** Once the camera checks are green, hold the position for 3 seconds and the set starts by itself.
-          - **Private by design.** No account, no network connections, nothing leaves the computer.
-
-          This is an early preview: rep counting is tested on simulated movement and is being measured on real people now. If a rep is missed, the override lets you finish the check honestly.
-          EOF
-          gh release create "$GITHUB_REF_NAME" release/LevelUp-Setup-x64.exe release/LevelUp-Setup-arm64.exe \
-            --title "LevelUp ${GITHUB_REF_NAME#v} (early preview)" --notes-file notes.md --latest
+          ## What changed
+          NOTES
+          gh release create "v$V" \
+            release/LevelUp-Setup-x64.exe release/LevelUp-Setup-arm64.exe release/latest.yml release/arm64.yml \
+            --target "$GITHUB_SHA" --title "LevelUp $V" --notes-file notes.md --generate-notes --latest

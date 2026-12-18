@@ -35,7 +35,7 @@ describe('settings storage', () => {
       games: [{ id: 'g1', name: 'Overwatch 2', kind: 'url', target: 'battlenet://Pro' }], motion: 'reduced', sound: true, lastSetupOkAt: 5 }
     writeFileSync(join(d, 'settings.json'), JSON.stringify(v2))
     const s = new SettingsStore(d).get()
-    expect(s).toEqual({ ...v2, version: 4, dailyQuota: 30, streamWidget: { enabled: false, port: 47820 }, discordPresence: false, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 }, challenges: DEFAULT_SETTINGS.challenges, fpsLock: { overwatch: false, fps: 20 }, autoStart: true, gamesScanned: false, coach: DEFAULT_SETTINGS.coach })
+    expect(s).toEqual({ ...v2, version: 4, dailyQuota: 30, streamWidget: { enabled: false, port: 47820 }, discordPresence: false, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 }, challenges: DEFAULT_SETTINGS.challenges, fpsLock: { overwatch: false, fps: 20 }, autoStart: true, gamesScanned: false, coach: DEFAULT_SETTINGS.coach, autoUpdate: null })
     expect(JSON.parse(readFileSync(join(d, 'settings.json'), 'utf8')).dailyQuota).toBe(30)
   })
   it('migrates version 3 settings to 4 with flex check off', () => {
@@ -43,7 +43,17 @@ describe('settings storage', () => {
     const v3 = { version: 3, camera: null, mirror: true, onboarded: true, routine: { focusMinutes: 25, exerciseId: 'squat', reps: 10, gameId: null },
       games: [], motion: 'system', sound: false, lastSetupOkAt: null, dailyQuota: 50, streamWidget: { enabled: true, port: 47821 }, discordPresence: true }
     writeFileSync(join(d, 'settings.json'), JSON.stringify(v3))
-    expect(new SettingsStore(d).get()).toEqual({ ...v3, version: 4, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 }, challenges: DEFAULT_SETTINGS.challenges, fpsLock: { overwatch: false, fps: 20 }, autoStart: true, gamesScanned: false, coach: DEFAULT_SETTINGS.coach })
+    expect(new SettingsStore(d).get()).toEqual({ ...v3, version: 4, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 }, challenges: DEFAULT_SETTINGS.challenges, fpsLock: { overwatch: false, fps: 20 }, autoStart: true, gamesScanned: false, coach: DEFAULT_SETTINGS.coach, autoUpdate: null })
+  })
+  it('a version 4 file from before auto-update has not been asked yet, and a patch never resets the answer', () => {
+    const d = dir()
+    const { autoUpdate: _u, ...early } = DEFAULT_SETTINGS
+    writeFileSync(join(d, 'settings.json'), JSON.stringify({ ...early, onboarded: true }))
+    const s = new SettingsStore(d)
+    expect(s.get().autoUpdate).toBeNull()
+    expect(s.update(SettingsPatchSchema.parse({ autoUpdate: true })).autoUpdate).toBe(true)
+    expect(s.update(SettingsPatchSchema.parse({ dailyQuota: 45 })).autoUpdate).toBe(true)
+    expect(() => SettingsPatchSchema.parse({ autoUpdate: null })).toThrow()
   })
   it('fills in viewer challenges, switched off, for a version 4 file written before they existed', () => {
     const d = dir()

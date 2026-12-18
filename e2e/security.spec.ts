@@ -21,8 +21,8 @@ test('renderer is sandboxed, isolated and has no Node access', async () => {
     expect(globals.process).toBe('undefined')
     expect(globals.api).toEqual([
       'addMatch', 'challengeComplete', 'challengeReset', 'challengeSkip', 'challengeState', 'clearActiveSession', 'coachBusy', 'coachNotOver', 'coachSetDone', 'coachSnooze', 'coachState', 'copyShareCard', 'copyText', 'deleteAllData', 'detectGames', 'discordStatus', 'exportHistory', 'exportLog', 'flexDelete', 'flexDeleteAll', 'flexList', 'flexRead', 'flexSave', 'fpsLockStatus', 'getRuntimeConfig', 'getSettings', 'getStartupMetrics',
-      'getSystemInfo', 'launchGame', 'listHistory', 'loadActiveSession', 'log', 'notify', 'onChallenge', 'onCoach', 'onFpsLock', 'onPower', 'openCameraSettings', 'pickShortcut',
-      'pushWidgetState', 'saveActiveSession', 'saveRecord', 'saveShareCard', 'twitchCancel', 'twitchOpenActivate', 'twitchSignIn', 'twitchSignOut', 'twitchStatus', 'updateSettings', 'validateGame', 'widgetStatus'
+      'getSystemInfo', 'launchGame', 'listHistory', 'loadActiveSession', 'log', 'notify', 'onChallenge', 'onCoach', 'onFpsLock', 'onPower', 'onUpdate', 'openCameraSettings', 'pickShortcut',
+      'pushWidgetState', 'saveActiveSession', 'saveRecord', 'saveShareCard', 'twitchCancel', 'twitchOpenActivate', 'twitchSignIn', 'twitchSignOut', 'twitchStatus', 'updateCheck', 'updateRestart', 'updateSettings', 'updateState', 'validateGame', 'widgetStatus'
     ])
   } finally {
     await app.close()

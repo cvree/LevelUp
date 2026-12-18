@@ -35,7 +35,7 @@ The phases below are ordered for that.
   "Landing page" workflow.
 - [ ] `needs-cv` **Rename the GitHub repository** to `LevelUp` (GitHub redirects old URLs), then the agent
   updates links in a follow-up PR.
-- [ ] `needs-cv` **Publish the first public release** (push a version tag) once the rename has merged.
+- [ ] `needs-cv` **Publish the first public release:** Actions → Release → Run workflow (one click, once the auto-update PR has merged).
 - [ ] `needs-cv` **Real-camera session** (~20 min, script in `docs/milestones/M2-M7.md`). Send counts and
   Diagnostics numbers; the agent tunes thresholds from them.
 
@@ -179,7 +179,11 @@ The phases below are ordered for that.
 ## Phase 7: Ship it properly
 
 - [ ] `needs-cv` Code signing certificate.
-- [ ] Opt-in auto-update.
+- [~] **One-click release and auto-update.** (PR_LINK) cv (2026-12-18): "one click release with auto update ... utterly make
+  the program so simple and easy to use." Actions → Release → Run workflow picks the next version, tests, builds both installers
+  and publishes them with `latest.yml` / `arm64.yml`. The app asks once (Enter says yes); with a yes it checks GitHub Releases
+  every few hours, downloads in the background and installs at a quiet moment (in the tray, no ready check, game or alarm)
+  or on Restart now. Its own session may reach only github.com and GitHub's download hosts.
 - [ ] macOS build.
 - [ ] New exercises: plank (timed), jumping jacks, burpees (each separate, Beta first).
 - [ ] More game presets.

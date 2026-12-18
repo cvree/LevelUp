@@ -18,8 +18,14 @@ extraResources:
   # Tray icon (LevelUp keeps running in the tray to notice games and time your sets).
   - from: build/icon.png
     to: tray.png
-# No auto-update in v1, so no update metadata.
-publish: null
+# Auto-update reads GitHub Releases. This writes app-update.yml into the app and latest.yml next to the
+# installer (arm64 builds pass -c.publish.channel=arm64 and get arm64.yml). The release workflow uploads them;
+# electron-builder itself never publishes (--publish never).
+publish:
+  provider: github
+  owner: cvree
+  repo: ReadyUp
+  releaseType: release
 win:
   target: nsis
   icon: build/icon.png

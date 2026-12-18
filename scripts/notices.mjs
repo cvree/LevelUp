@@ -12,6 +12,18 @@ const lock = JSON.parse(readFileSync(join(root, 'assets.lock.json'), 'utf8'))
 // standard Apache License 2.0, taken here from another Apache-2.0 package's copy.
 const APACHE = readFileSync(nm('typescript/LICENSE.txt'), 'utf8').replace(/\r\n/g, '\n')
 
+// lazy-val (an electron-updater dependency) declares MIT but ships no license file.
+const MIT_LAZY_VAL = `MIT License
+
+Copyright (c) Vladimir Krivosheev
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`
+const UPDATER = 'Auto-update (only when switched on)'
+
 const bundled = [
   { name: 'electron', use: 'Desktop runtime (Chromium and Node.js; Chromium notices ship as LICENSES.chromium.html)', file: 'LICENSE' },
   { name: '@mediapipe/tasks-vision', use: 'Pose Landmarker runtime (WebAssembly), bundled', text: APACHE },
@@ -23,7 +35,23 @@ const bundled = [
   { name: '@fontsource/chakra-petch', use: 'Display typeface (Chakra Petch)', file: 'LICENSE' },
   { name: '@fontsource/sedgwick-ave-display', use: 'Street typeface for share cards (Sedgwick Ave Display)', file: 'LICENSE' },
   { name: '@fontsource-variable/instrument-sans', use: 'Interface typeface (Instrument Sans)', file: 'LICENSE' },
-  { name: '@fontsource/ibm-plex-mono', use: 'Diagnostics typeface (IBM Plex Mono)', file: 'LICENSE' }
+  { name: '@fontsource/ibm-plex-mono', use: 'Diagnostics typeface (IBM Plex Mono)', file: 'LICENSE' },
+  { name: 'electron-updater', use: UPDATER, file: 'LICENSE' },
+  { name: 'builder-util-runtime', use: `${UPDATER}, electron-updater dependency`, file: 'LICENSE' },
+  { name: 'fs-extra', use: `${UPDATER}, electron-updater dependency`, file: 'LICENSE' },
+  { name: 'graceful-fs', use: `${UPDATER}, electron-updater dependency`, file: 'LICENSE' },
+  { name: 'jsonfile', use: `${UPDATER}, electron-updater dependency`, file: 'LICENSE' },
+  { name: 'universalify', use: `${UPDATER}, electron-updater dependency`, file: 'LICENSE' },
+  { name: 'js-yaml', use: `${UPDATER}, electron-updater dependency`, file: 'LICENSE' },
+  { name: 'argparse', use: `${UPDATER}, electron-updater dependency`, file: 'LICENSE' },
+  { name: 'lazy-val', use: `${UPDATER}, electron-updater dependency`, text: MIT_LAZY_VAL },
+  { name: 'lodash.escaperegexp', use: `${UPDATER}, electron-updater dependency`, file: 'LICENSE' },
+  { name: 'lodash.isequal', use: `${UPDATER}, electron-updater dependency`, file: 'LICENSE' },
+  { name: 'semver', use: `${UPDATER}, electron-updater dependency`, file: 'LICENSE' },
+  { name: 'tiny-typed-emitter', use: `${UPDATER}, electron-updater dependency`, file: 'LICENSE' },
+  { name: 'sax', use: `${UPDATER}, electron-updater dependency`, file: 'LICENSE.md' },
+  { name: 'debug', use: `${UPDATER}, electron-updater dependency`, file: 'LICENSE' },
+  { name: 'ms', use: `${UPDATER}, electron-updater dependency`, file: 'license.md' }
 ]
 
 let md = `# Third-party notices

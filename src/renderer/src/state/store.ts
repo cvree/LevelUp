@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { ActiveSession, FlexSlot, SessionRecord } from '@readyup/session'
-import { DEFAULT_SETTINGS, type ChallengeView, type CoachView, type RuntimeConfig, type Settings } from '@shared/ipc'
+import { DEFAULT_SETTINGS, type ChallengeView, type CoachView, type RuntimeConfig, type Settings, type UpdateView } from '@shared/ipc'
 
 export type Screen =
   | 'boot' | 'onboarding' | 'lobby' | 'focus' | 'review' | 'setup' | 'move' | 'ready' | 'history' | 'settings' | 'diagnostics' | 'flex' | 'alarm'
@@ -27,6 +27,8 @@ export interface AppStore {
   challenges: ChallengeView | null
   /** Set coach: game or work mode, and whether the alarm is ringing. */
   coach: CoachView | null
+  /** Auto-update status from the main process (null until it answers). */
+  update: UpdateView | null
 }
 
 export const useStore = create<AppStore>(() => ({
@@ -43,5 +45,6 @@ export const useStore = create<AppStore>(() => ({
   flex: null,
   flexPrompt: null,
   challenges: null,
-  coach: null
+  coach: null,
+  update: null
 }))
