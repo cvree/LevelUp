@@ -179,7 +179,7 @@ The phases below are ordered for that.
 ## Phase 7: Ship it properly
 
 - [ ] `needs-cv` Code signing certificate.
-- [~] **One-click release and auto-update.** (PR_LINK) cv (2026-12-18): "one click release with auto update ... utterly make
+- [~] **One-click release and auto-update.** ([PR 12](https://github.com/cvree/ReadyUp/pull/12)) cv (2026-12-18): "one click release with auto update ... utterly make
   the program so simple and easy to use." Actions → Release → Run workflow picks the next version, tests, builds both installers
   and publishes them with `latest.yml` / `arm64.yml`. The app asks once (Enter says yes); with a yes it checks GitHub Releases
   every few hours, downloads in the background and installs at a quiet moment (in the tray, no ready check, game or alarm)
