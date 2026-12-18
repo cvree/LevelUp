@@ -13,3 +13,4 @@ export function presetFrames(id: string, seed = 7): PoseFrame[] {
   if (!p) throw new Error(`Unknown preset: ${id}`)
   return generate(p.segments, { seed, ...p.options })
 }
+export * from './screens'

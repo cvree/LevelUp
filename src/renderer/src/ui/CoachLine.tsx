@@ -6,18 +6,23 @@ import { useStore } from '../state/store'
 export function CoachLine(): React.JSX.Element | null {
   const coach = useStore((s) => s.coach)
   const [, setTick] = useState(0)
+  const counting = coach?.ringsAt != null
   useEffect(() => {
-    const id = window.setInterval(() => setTick((n) => n + 1), 30_000)
+    const id = window.setInterval(() => setTick((n) => n + 1), counting ? 1000 : 30_000)
     return () => clearInterval(id)
-  }, [])
+  }, [counting])
   if (!coach || coach.mode === 'off') return null
+  if (coach.ringsAt !== null) {
+    const secs = Math.max(0, Math.ceil((coach.ringsAt - C.now()) / 1000))
+    return <p className="coach-line" data-testid="coach-line" role="status">GG · your set opens in <b>{secs} s</b></p>
+  }
   if (coach.mode === 'game') {
     const left = Math.max(1, coach.everyGames - coach.gamesSinceSet)
     const when = left === 1 ? (coach.everyGames === 1 ? 'after this game' : 'after this one') : `in ${left} games`
     return (
       <p className="coach-line" data-testid="coach-line">
         Playing <b>{coach.game}</b>{coach.phase === 'ingame' ? ' · in a match' : ''} · set {when}
-        {coach.matchData === 'hotkey' ? ' · press Ctrl+Alt+M when a match ends' : ''}
+        {coach.matchData === 'hotkey' ? ' · press Ctrl+Alt+M when a match ends' : coach.matchData === 'screen' ? ' · watching for the end screen' : ''}
       </p>
     )
   }

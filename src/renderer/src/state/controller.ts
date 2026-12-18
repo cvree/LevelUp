@@ -139,6 +139,14 @@ export async function snoozeAlarm(): Promise<void> {
   if (v.snoozedUntil) toast(`Five minutes. ${v.snoozesLeft === 0 ? 'That was your last snooze.' : `${v.snoozesLeft} snooze${v.snoozesLeft === 1 ? '' : 's'} left.`}`)
 }
 
+/** The match end was a false alarm: take it back and get out of the way. LevelUp keeps watching. */
+export async function stillInMatch(): Promise<void> {
+  const v = await api().coachNotOver()
+  set({ coach: v })
+  go('lobby')
+  toast('Got it. Back to your match. LevelUp keeps watching for the end.')
+}
+
 /** The alarm's main action: a set on its own, straight to Move (camera setup first if it's due). */
 export async function startCoachSet(): Promise<void> {
   const { settings, coach, active } = get()
@@ -410,5 +418,5 @@ export function exerciseLabel(id: string): string {
 
 const exported = {
   startFocus, togglePause, completeFocus, answer, setupPassed, switchExercise, override, launch, notNow, continueActive, discardActive,
-  logMatch, updateSettings, finishOnboarding, go, now, startCoachSet, snoozeAlarm
+  logMatch, updateSettings, finishOnboarding, go, now, startCoachSet, snoozeAlarm, stillInMatch
 }

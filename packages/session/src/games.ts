@@ -5,8 +5,11 @@
  */
 export type GameKey = 'overwatch2' | 'valorant' | 'marvel_rivals' | 'cs2' | 'apex' | 'fortnite'
 
-/** Where LevelUp can learn that a match ended without touching the game: a local client API, or nothing. */
-export type MatchSource = 'riot_local' | 'none'
+/**
+ * Where LevelUp learns that a match ended without touching the game: a local client API, the end-of-match banner
+ * on screen (read from a tiny in-memory thumbnail), or nothing (the game closing, or your hotkey).
+ */
+export type MatchSource = 'riot_local' | 'screen' | 'none'
 
 export interface KnownGame {
   key: GameKey
@@ -24,10 +27,10 @@ export interface KnownGame {
 export const KNOWN_GAMES: readonly KnownGame[] = [
   {
     key: 'overwatch2', name: 'Overwatch 2', exes: ['overwatch.exe'], steamAppId: 2357570, shortcuts: ['overwatch', 'overwatch 2'],
-    installed: { names: ['overwatch', 'overwatch 2'], url: 'battlenet://Pro', via: 'Battle.net' }, matchSource: 'none'
+    installed: { names: ['overwatch', 'overwatch 2'], url: 'battlenet://Pro', via: 'Battle.net' }, matchSource: 'screen'
   },
   { key: 'valorant', name: 'VALORANT', exes: ['valorant-win64-shipping.exe'], shortcuts: ['valorant'], matchSource: 'riot_local' },
-  { key: 'marvel_rivals', name: 'Marvel Rivals', exes: ['marvel-win64-shipping.exe', 'marvelrivals_launcher.exe'], steamAppId: 2767030, shortcuts: ['marvel rivals', 'marvelrivals'], matchSource: 'none' },
+  { key: 'marvel_rivals', name: 'Marvel Rivals', exes: ['marvel-win64-shipping.exe', 'marvelrivals_launcher.exe'], steamAppId: 2767030, shortcuts: ['marvel rivals', 'marvelrivals'], matchSource: 'screen' },
   { key: 'cs2', name: 'Counter-Strike 2', exes: ['cs2.exe'], steamAppId: 730, shortcuts: ['counter-strike 2'], matchSource: 'none' },
   { key: 'apex', name: 'Apex Legends', exes: ['r5apex.exe', 'r5apex_dx12.exe'], steamAppId: 1172470, shortcuts: ['apex legends'], matchSource: 'none' },
   { key: 'fortnite', name: 'Fortnite', exes: ['fortniteclient-win64-shipping.exe'], shortcuts: ['fortnite'], matchSource: 'none' }

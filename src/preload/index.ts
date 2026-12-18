@@ -69,6 +69,7 @@ const api: ReadyUpApi = {
     return () => ipcRenderer.removeListener(IPC.coachEvent, listener)
   },
   coachSnooze: () => ipcRenderer.invoke(IPC.coachSnooze),
+  coachNotOver: () => ipcRenderer.invoke(IPC.coachNotOver),
   coachSetDone: () => ipcRenderer.invoke(IPC.coachSetDone),
   coachBusy: (busy) => ipcRenderer.send(IPC.coachBusy, Boolean(busy))
 }

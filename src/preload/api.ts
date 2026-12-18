@@ -77,6 +77,8 @@ export interface ReadyUpApi {
   coachState(): Promise<CoachView>
   onCoach(cb: (v: CoachView) => void): () => void
   coachSnooze(): Promise<CoachView>
+  /** The match end was a false alarm: take it back and keep playing. */
+  coachNotOver(): Promise<CoachView>
   /** A set was finished (camera-counted or self-reported, not skipped). */
   coachSetDone(): Promise<CoachView>
   /** A ready check is under way, so the coach must not ring over it. */

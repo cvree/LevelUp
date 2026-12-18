@@ -48,6 +48,7 @@ export const IPC = {
   coachState: 'coach:state',
   coachEvent: 'coach:event',
   coachSnooze: 'coach:snooze',
+  coachNotOver: 'coach:not-over',
   coachSetDone: 'coach:set-done',
   coachBusy: 'coach:busy'
 } as const
