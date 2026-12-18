@@ -27,6 +27,8 @@ import { detectGames, mergeDetected } from './game-detect'
 import { CoachRunner, MATCH_OVER_HOTKEY } from './coach'
 import { SoundPrintStore } from './sound-prints'
 import { valorantMatchPhase } from './riot-local'
+import { UpdateRunner, type UpdateEngine } from './updater'
+import { createElectronEngine, createFakeEngine } from './update-engine'
 import { MIN_SIZE, placeWindow, readWindowState, type WindowState } from './window-state'
 
 const processStart = Date.now() - process.uptime() * 1000
@@ -86,6 +88,7 @@ const twitchClientId = (): string => (E2E && process.env.READYUP_E2E_TWITCH_CLIE
 let challenges: TwitchEvents
 let owLock: OverwatchLock
 let coach: CoachRunner
+let updater: UpdateRunner
 let prints: SoundPrintStore
 const GameKeyArg = z.enum(KNOWN_GAMES.map((g) => g.key) as [GameKey, ...GameKey[]])
 /** Tests drive the process list and VALORANT's phase through files. */
@@ -162,7 +165,14 @@ function syncMinuteTimer(): void {
 }
 
 /** Start at Windows sign-in, minimized to the tray. Only for the installed app (never in dev or tests). */
-const startedHidden = process.argv.includes('--hidden')
+/** A quiet update leaves this marker so LevelUp comes back in the tray, the way it was. */
+const relaunchHiddenFile = join(app.getPath('userData'), 'relaunch-hidden')
+const relaunchedHidden = ((): boolean => {
+  if (!existsSync(relaunchHiddenFile)) return false
+  try { rmSync(relaunchHiddenFile) } catch { /* next start tries again */ }
+  return true
+})()
+const startedHidden = process.argv.includes('--hidden') || relaunchedHidden
 function syncAutoStart(): void {
   if (process.platform !== 'win32' || !app.isPackaged || E2E) return
   const want = store.get().autoStart
@@ -370,6 +380,7 @@ function registerIpc(): void {
     await syncFpsLock()
     syncAutoStart()
     coach.refresh()
+    updater.sync()
     return next
   })
   handle(IPC.widgetStatus, () => widget.status())
@@ -386,6 +397,9 @@ function registerIpc(): void {
   handle(IPC.challengeState, () => challengeView())
   handle(IPC.fpsLockStatus, () => owLock.getStatus())
   handle(IPC.coachState, () => coach.view())
+  handle(IPC.updateState, () => updater.view())
+  handle(IPC.updateCheck, () => updater.checkNow())
+  handle(IPC.updateRestart, () => updater.restartNow())
   handle(IPC.coachSnooze, () => coach.input({ type: 'snooze' }))
   handle(IPC.coachSoundEnd, (_e, game) => coach.soundEnd(GameKeyArg.parse(game)))
   handle(IPC.soundPrints, (_e, game) => prints.get(GameKeyArg.parse(game)))
@@ -657,6 +671,8 @@ function createWindow(): void {
     if (tray && !quitting) {
       e.preventDefault()
       win.hide()
+      // In the tray with nothing going on: a good moment for a downloaded update.
+      updater?.installIfQuiet()
     }
   })
   // F11 switches full screen, as in most Windows apps. (The packaged app has no menu to do it.)
@@ -754,6 +770,30 @@ app.whenReady().then(() => {
   }
   powerMonitor.on('suspend', sendPower('suspend'))
   powerMonitor.on('resume', sendPower('resume'))
+  const e2eUpdate = E2E ? process.env.READYUP_E2E_UPDATE : undefined
+  updater = new UpdateRunner({
+    current: app.getVersion(),
+    // Packaged Windows builds only (the installer is what updates). Tests use a pretend GitHub.
+    supported: e2eUpdate ? true : app.isPackaged && process.platform === 'win32' && !E2E,
+    enabled: () => store.get().autoUpdate,
+    idle: () => {
+      const a = active.load()
+      const c = coach.view()
+      return !mainWindow?.isVisible() && (a === null || a.phase === 'ready') && c.mode !== 'game' && !c.ringing
+    },
+    beforeQuietInstall: () => writeFileAtomic(relaunchHiddenFile, ''),
+    createEngine: (events) => {
+      const engine: UpdateEngine = e2eUpdate
+        ? createFakeEngine(e2eUpdate, events, () => log.add({ type: 'update.installed_for_test', data: {} }))
+        : createElectronEngine(events, (url) => log.add({ type: 'network.blocked', data: { url, at: new Date().toISOString() } }))
+      // Installing closes LevelUp for real, not to the tray.
+      return { ...engine, install: () => { if (!e2eUpdate) quitting = true; engine.install() } }
+    },
+    onView: (v) => mainWindow?.webContents.send(IPC.updateEvent, v),
+    onEvent: (type, data) => log.add({ type, data }),
+    firstCheckMs: e2eUpdate ? 300 : undefined,
+    idlePollMs: e2eUpdate ? 300 : undefined
+  })
   registerIpc()
   void syncWidget()
   syncMinuteTimer()
@@ -762,6 +802,7 @@ app.whenReady().then(() => {
   syncAutoStart()
   createTray()
   coach.start()
+  updater.sync()
   log.add({ type: 'app.start', data: { version: app.getVersion(), packaged: app.isPackaged, hidden: startedHidden } })
   createWindow()
 })
@@ -776,6 +817,7 @@ app.on('before-quit', () => {
   challenges?.stop()
   owLock?.stop()
   coach?.stop()
+  updater?.stop()
   globalShortcut.unregisterAll()
   twitch?.dispose()
   try {

@@ -50,6 +50,8 @@ export async function boot(): Promise<void> {
   listener = new MatchListener(api(), runtime.e2e)
   api().onCoach(onCoach)
   void api().coachState().then(onCoach)
+  api().onUpdate((update) => set({ update }))
+  void api().updateState().then((update) => set({ update }))
   if (settings.flexCheck.enabled) void refreshFlex()
   engine.onTally(onTally)
   if (active && active.phase === 'move') engine.setExercise(active.move.exerciseId, { cameraCounted: active.move.cameraCounted, corrections: active.move.corrections })

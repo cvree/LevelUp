@@ -6,6 +6,7 @@ import { useStore } from '../state/store'
 import { CoachLine } from '../ui/CoachLine'
 import { Fighter } from '../ui/Fighter'
 import { ShareCardSheet } from '../ui/ShareCardSheet'
+import { UpdateBanner } from '../ui/Updates'
 import { QuotaRow, XpBar } from '../ui/Progress'
 import { Kbd, ReadyCheck, Shell, useKeys } from '../ui/kit'
 import { partOfDay, routineMove, slotsFor } from './common'
@@ -46,6 +47,7 @@ export function Lobby(): React.JSX.Element {
       <div className="lobby-grid">
       <section className="lobby">
         <ChallengeBanner />
+        <UpdateBanner />
         <p className="eyebrow">{partOfDay(t)}</p>
         <CoachLine />
 
