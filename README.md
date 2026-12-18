@@ -12,7 +12,7 @@ During Move you see yourself: your live camera with your bones drawn over it in 
 
 ### [⬇ Download LevelUp for Windows](https://github.com/cvree/ReadyUp/releases/latest/download/LevelUp-Setup-x64.exe)
 
-> **Updates install by themselves.** Say yes when LevelUp asks to keep itself up to date, and every new release arrives on its own while LevelUp waits in the tray. If the link above doesn't work yet, the first release hasn't been published: get the installer from the latest CI run (GitHub → Actions → CI → Artifacts → `ready-up-windows-installers`).
+> **Updates install by themselves.** Every new release arrives on its own while LevelUp waits in the tray (switch it off in Settings → Updates). If the link above doesn't work yet, the first release hasn't been published: get the installer from the latest CI run (GitHub → Actions → CI → Artifacts → `ready-up-windows-installers`).
 
 Free early preview for Windows 10 and 11 · [arm64 version](https://github.com/cvree/ReadyUp/releases/latest/download/LevelUp-Setup-arm64.exe) for Snapdragon / Copilot+ PCs · [all releases](https://github.com/cvree/ReadyUp/releases)
 

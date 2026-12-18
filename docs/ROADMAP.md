@@ -181,8 +181,8 @@ The phases below are ordered for that.
 - [ ] `needs-cv` Code signing certificate.
 - [~] **One-click release and auto-update.** ([PR 12](https://github.com/cvree/ReadyUp/pull/12)) cv (2026-12-18): "one click release with auto update ... utterly make
   the program so simple and easy to use." Actions → Release → Run workflow picks the next version, tests, builds both installers
-  and publishes them with `latest.yml` / `arm64.yml`. The app asks once (Enter says yes); with a yes it checks GitHub Releases
-  every few hours, downloads in the background and installs at a quiet moment (in the tray, no ready check, game or alarm)
+  and publishes them with `latest.yml` / `arm64.yml`. Auto-update is on by default (cv chose it 2026-12-18; switch in Settings → Updates):
+  it checks GitHub Releases every few hours, downloads in the background and installs at a quiet moment (in the tray, no ready check, game or alarm)
   or on Restart now. Its own session may reach only github.com and GitHub's download hosts.
 - [ ] macOS build.
 - [ ] New exercises: plank (timed), jumping jacks, burpees (each separate, Beta first).

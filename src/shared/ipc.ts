@@ -96,8 +96,8 @@ export const SettingsSchema = SettingsV3Schema.extend({
   gamesScanned: z.boolean().default(false),
   /** Set coach: an alarm and a set after every game (never mid-match), and a work loop with no game open. On by default (cv). */
   coach: CoachSchema.default({ ...DEFAULT_COACH }),
-  /** Auto-update from GitHub Releases. null: not asked yet (counts as off). LevelUp asks once; nothing is checked before a yes. */
-  autoUpdate: z.boolean().nullable().default(null)
+  /** Auto-update from GitHub Releases. On by default (cv, 2026-12-18); the switch is in Settings → Updates. */
+  autoUpdate: z.boolean().default(true)
 })
 export type Settings = z.infer<typeof SettingsSchema>
 
@@ -113,7 +113,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoStart: true,
   gamesScanned: false,
   coach: { ...DEFAULT_COACH },
-  autoUpdate: null
+  autoUpdate: true
 }
 
 /** Upgrades older settings files without losing choices. */
@@ -121,9 +121,9 @@ export function migrateSettings(raw: unknown): Settings | null {
   const v4 = SettingsSchema.safeParse(raw)
   if (v4.success) return v4.data
   const v3 = SettingsV3Schema.safeParse(raw)
-  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: null }
+  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true }
   const v2 = SettingsV2Schema.safeParse(raw)
-  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: null }
+  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true }
   const v1 = SettingsV1Schema.safeParse(raw)
   if (v1.success) return { ...DEFAULT_SETTINGS, camera: v1.data.camera, mirror: v1.data.mirror }
   return null

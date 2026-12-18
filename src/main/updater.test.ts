@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UpdateView } from '../shared/ipc'
 import { UpdateRunner, friendlyUpdateError, isUpdateHost, type UpdateEngine, type UpdateEngineEvents, type UpdateRunnerDeps } from './updater'
 
-function setup(opts: Partial<Omit<UpdateRunnerDeps, 'enabled' | 'idle'>> & { enabled?: boolean | null; idle?: boolean } = {}) {
+function setup(opts: Partial<Omit<UpdateRunnerDeps, 'enabled' | 'idle'>> & { enabled?: boolean; idle?: boolean } = {}) {
   const { enabled: en, idle: id, ...over } = opts
-  let enabled: boolean | null = en === undefined ? true : en
+  let enabled = en === undefined ? true : en
   let idle = id ?? false
   let ev: UpdateEngineEvents | null = null
   const engine = { check: vi.fn(), install: vi.fn(), setInstallOnQuit: vi.fn() } satisfies UpdateEngine
@@ -30,7 +30,7 @@ function setup(opts: Partial<Omit<UpdateRunnerDeps, 'enabled' | 'idle'>> & { ena
   return {
     r, engine, views, events, beforeQuietInstall, createEngine,
     ev: () => { if (!ev) throw new Error('no engine'); return ev },
-    setEnabled: (v: boolean | null) => { enabled = v },
+    setEnabled: (v: boolean) => { enabled = v },
     setIdle: (v: boolean) => { idle = v }
   }
 }
@@ -39,8 +39,8 @@ describe('auto-update', () => {
   beforeEach(() => { vi.useFakeTimers() })
   afterEach(() => { vi.useRealTimers() })
 
-  it('does nothing at all until the user says yes', () => {
-    const t = setup({ enabled: null })
+  it('does nothing at all while switched off', () => {
+    const t = setup({ enabled: false })
     t.r.sync()
     vi.advanceTimersByTime(10_000)
     expect(t.createEngine).not.toHaveBeenCalled()

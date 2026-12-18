@@ -87,9 +87,9 @@ jobs:
              On an ARM laptop (Snapdragon, Surface Pro X, Copilot+ PC), take **LevelUp-Setup-arm64.exe** instead.
           2. Open it. The installer isn't code-signed yet, so Windows SmartScreen asks first: choose **More info → Run anyway**.
           3. LevelUp installs in a few seconds and opens by itself. No admin rights needed.
-          4. Say **Yes** when it asks to keep itself up to date. From then on new versions install by themselves.
+          4. That's it. New versions install by themselves while LevelUp waits in the tray (switch it off in Settings → Updates).
 
-          **Already have it with updates on?** Nothing to do: this version installs by itself the next time LevelUp is waiting in the tray.
+          **Already have it?** Nothing to do: this version installs by itself the next time LevelUp is waiting in the tray.
           Installing over an older copy keeps your settings, fighter and history.
 
           ## What changed

@@ -3,7 +3,7 @@ import type { UpdateStatus, UpdateView } from '../shared/ipc'
 /**
  * Auto-update, the rules. Pure: the real engine (electron-updater) and the tests plug in through `createEngine`.
  *
- * Only while the user has switched it on: look for a new version shortly after start and every few hours, download
+ * While switched on (the default; Settings → Updates switches it off): look for a new version shortly after start and every few hours, download
  * it in the background, then install it at the first quiet moment (window in the tray, no ready check, no game,
  * no alarm) or when the user presses Restart. It talks to GitHub Releases and nothing else (UPDATE_HOSTS).
  */
@@ -42,8 +42,8 @@ export interface UpdateRunnerDeps {
   current: string
   /** False in development builds and off Windows: there is nothing to update. */
   supported: boolean
-  /** The user's choice: true on, false off, null not asked yet (counts as off). */
-  enabled: () => boolean | null
+  /** The Settings switch (on by default). */
+  enabled: () => boolean
   /** True when installing now interrupts nothing. */
   idle: () => boolean
   /** Runs just before a quiet install, so LevelUp comes back the way it was (in the tray). */

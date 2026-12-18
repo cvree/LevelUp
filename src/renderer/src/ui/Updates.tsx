@@ -1,38 +1,6 @@
-import { useEffect, useRef } from 'react'
 import type { UpdateView } from '@shared/ipc'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
-import { Kbd, Sheet } from './kit'
-
-/** Asks once, on Home, whether LevelUp may keep itself up to date. Enter says yes. Nothing is checked before a yes. */
-export function UpdateAsk(): React.JSX.Element {
-  const update = useStore((s) => s.update)
-  const settings = useStore((s) => s.settings)
-  const active = useStore((s) => s.active)
-  const yesRef = useRef<HTMLButtonElement>(null)
-  const answered = useRef(false)
-  const open = update !== null && update.status.kind === 'off' && settings.autoUpdate === null && settings.onboarded && active === null
-  useEffect(() => {
-    if (open) yesRef.current?.focus()
-  }, [open])
-  // Esc counts as Not now. The dialog also reports closing after an answer, which must not overwrite it.
-  const answer = (yes: boolean): void => {
-    if (answered.current) return
-    answered.current = true
-    window.readyup.log('update.answered', { yes })
-    void C.updateSettings({ autoUpdate: yes })
-  }
-  return (
-    <Sheet open={open} title="Keep LevelUp up to date?" onClose={() => answer(false)}
-      actions={<>
-        <button className="btn ghost" onClick={() => answer(false)} data-testid="update-no">Not now</button>
-        <button className="btn gold" onClick={() => answer(true)} data-testid="update-yes" ref={yesRef}>Yes, keep it updated <Kbd>Enter</Kbd></button>
-      </>}>
-      <p>New versions install by themselves at a quiet moment, while LevelUp waits in the tray. Your settings, fighter and history stay.</p>
-      <p className="fine">To do that, LevelUp asks GitHub, where it's published, every few hours whether there's a new version. It sends nothing about you, your sets or your camera. You can change this any time in Settings.</p>
-    </Sheet>
-  )
-}
 
 /** Home, once an update has downloaded: one calm line and a Restart button. Never the biggest thing on screen. */
 export function UpdateBanner(): React.JSX.Element | null {
@@ -91,7 +59,7 @@ export function UpdateSettings(): React.JSX.Element {
             : <button className="btn" disabled={busy} onClick={() => void window.readyup.updateCheck()} data-testid="update-check">Check now</button>}
         </div>
       )}
-      <p className="fine">Only after you say yes. LevelUp asks GitHub Releases (github.com) whether there's a newer version and downloads it from there. Nothing about you is sent, and it checks the download before installing. It never installs during a ready check, a match or an alarm.</p>
+      <p className="fine">LevelUp asks GitHub Releases (github.com) whether there's a newer version and downloads it from there. Nothing about you is sent, and it checks the download before installing. It never installs during a ready check, a match or an alarm.</p>
     </div>
   )
 }
