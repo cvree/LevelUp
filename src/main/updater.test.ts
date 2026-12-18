@@ -143,4 +143,15 @@ describe('auto-update', () => {
     expect(isUpdateHost('https://github.com:8443/x')).toBe(false)
     expect(isUpdateHost('not a url')).toBe(false)
   })
+
+  it('leaves updates to the Microsoft Store: never creates an engine, never checks, says who updates it', () => {
+    const t = setup({ storeManaged: true })
+    t.r.sync()
+    vi.advanceTimersByTime(10_000)
+    expect(t.createEngine).not.toHaveBeenCalled()
+    expect(t.r.checkNow().status).toEqual({ kind: 'store' })
+    expect(t.r.restartNow()).toBe(false)
+    expect(t.r.view().status).toEqual({ kind: 'store' })
+    expect(t.views).toEqual([])
+  })
 })

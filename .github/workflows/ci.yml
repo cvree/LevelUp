@@ -69,6 +69,18 @@ jobs:
         run: |
           npx electron-builder --win nsis --x64 --publish never
           npx electron-builder --win nsis --arm64 --publish never --config.publish.channel=arm64
+      - name: Build the Microsoft Store package (test identity)
+        # Same script as the release, with a throwaway identity. The OID marks it as unsigned-on-purpose, so Windows
+        # can install it below without a certificate (the real one is signed by the Store).
+        shell: bash
+        env:
+          STORE_IDENTITY_NAME: LevelUp.CI
+          STORE_PUBLISHER: 'CN=LevelUp CI, OID.2.25.311729368913984317654407730594956997722=1'
+          STORE_PUBLISHER_NAME: LevelUp CI
+        run: node scripts/store-package.mjs && ls -la release release/store-bundle
+      - name: Install the Store package and start it like Windows does
+        shell: pwsh
+        run: ./scripts/store-smoke.ps1 -Package release/store-bundle/LevelUp-Store-x64.msix
       - uses: actions/upload-artifact@v4
         with:
           name: ready-up-windows-installers

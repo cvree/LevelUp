@@ -181,7 +181,14 @@ The phases below are ordered for that.
 
 ## Phase 7: Ship it properly
 
-- [ ] `needs-cv` Code signing certificate.
+- [~] **Microsoft Store package (free signing, no SmartScreen).** (PR 13) cv (2026-12-18): "i don't want to pay $10 a month ...
+  yes go through microsoft store then". The Store signs and updates it. `scripts/store-package.mjs` builds an x64 + arm64
+  bundle (`LevelUp-Store.msixupload`) in every release once the Partner Center identity is in repository variables, and
+  skips cleanly until then; CI installs a test-identity build on Windows and starts it. Inside the Store copy LevelUp's
+  updater is off and start-with-Windows is a manifest startup task (in the tray). Privacy policy in `docs/PRIVACY.md`,
+  steps and listing copy in `docs/STORE.md`. The GitHub installer stays unsigned.
+- [ ] `needs-cv` **Store account and first submission** (`docs/STORE.md` parts 1–3): register, reserve the name, add
+  three repository variables, run Release, upload, submit. Then check on a real PC: starts in the tray at sign-in, camera prompt.
 - [~] **One-click release and auto-update.** ([PR 12](https://github.com/cvree/ReadyUp/pull/12)) cv (2026-12-18): "one click release with auto update ... utterly make
   the program so simple and easy to use." Actions → Release → Run workflow picks the next version, tests, builds both installers
   and publishes them with `latest.yml` / `arm64.yml`. Auto-update is on by default (cv chose it 2026-12-18; switch in Settings → Updates):

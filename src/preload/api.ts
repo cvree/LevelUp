@@ -13,6 +13,8 @@ export interface ReadyUpApi {
   exportLog(payload: ExportPayload): Promise<ExportResult>
   /** Opens the operating system's camera privacy settings. Returns false where unsupported. */
   openCameraSettings(): Promise<boolean>
+  /** Windows Settings → Apps → Startup (the Store package's sign-in switch lives there). */
+  openStartupSettings(): Promise<boolean>
   notify(title: string, body: string): Promise<boolean>
   /** Subscribes to system sleep and wake. Returns an unsubscribe function. */
   onPower(cb: (e: PowerEvent) => void): () => void

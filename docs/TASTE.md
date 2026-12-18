@@ -88,6 +88,7 @@ summaries of their taste from other chats; screenshots described in words._
 
 Lasting preferences from PR reviews, newest first. Format: `YYYY-MM-DD · rule · (PR link)`.
 
+- 2026-12-18 · No subscriptions to ship LevelUp: "i don't want to pay $10 a month". Prefer free routes (the Microsoft Store signs it). · (PR 13)
 - 2026-12-18 · "Utterly make the program so simple and easy to use." Shipping and updating must need no GitHub sign-in, no unzipping and no steps: one click to release, and installed copies update themselves at a quiet moment. Auto-update is on by default, not asked: cv picked "On by default, switch in Settings" over asking once. · ([PR 12](https://github.com/cvree/ReadyUp/pull/12))
 - 2026-12-17 · The flex check is not a surprise: "it should be randomly after or before" the reps, and it asks for specific shots, "like a face check bicep check". Destructive bulk actions are "slightly harder": tucked away and confirmed by typing, but still accessible. Single deletes stay easy. · ([PR 9](https://github.com/cvree/ReadyUp/pull/9))
 - 2026-12-17 · Nothing in the Move flow may need a mouse or keyboard once you're in position: "you need to be in a pushup position to hit the im set... terribly unpractical." Setup must never be stricter than the counter. · (PR 7)

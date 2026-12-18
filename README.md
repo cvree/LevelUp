@@ -98,6 +98,8 @@ scripts               asset preparation, notices, repository checks, icon
 
 ## Privacy and security
 
+Plain-language policy: [docs/PRIVACY.md](docs/PRIVACY.md). Microsoft Store packaging and setup: [docs/STORE.md](docs/STORE.md).
+
 - No network access at runtime. The pose model and runtime are bundled and verified against `assets.lock.json`. A test records Chromium's network log across all processes and fails on any remote URL.
 - Camera frames stay in memory and go to a worker as transferable bitmaps; they are never encoded or saved. A test scans app data for image or video files after a session.
 - Exported diagnostics logs contain no images, and no pose landmarks unless you tick the option.

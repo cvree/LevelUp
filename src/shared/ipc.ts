@@ -176,6 +176,8 @@ export interface RuntimeConfig {
   /** Test-only time acceleration for the focus timer. Always 1 in normal use. */
   timeScale: number
   e2e: boolean
+  /** How this copy was installed: 'store' (Microsoft Store), 'installer' (GitHub) or 'source' (dev and tests). */
+  distribution: 'store' | 'installer' | 'source'
   /** Test-only: today's flex check comes up at this point of the ready check. Never set in normal use. */
   flexSlot?: FlexSlot
 }
@@ -282,6 +284,8 @@ export type WidgetState = z.infer<typeof WidgetStateSchema>
 /** Auto-update, as Settings and Home show it. */
 export type UpdateStatus =
   | { kind: 'unsupported' }
+  /** The Microsoft Store package: the Store keeps it up to date. */
+  | { kind: 'store' }
   | { kind: 'off' }
   | { kind: 'idle' }
   | { kind: 'checking' }

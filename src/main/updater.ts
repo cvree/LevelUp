@@ -42,6 +42,8 @@ export interface UpdateRunnerDeps {
   current: string
   /** False in development builds and off Windows: there is nothing to update. */
   supported: boolean
+  /** The Microsoft Store package: the Store updates it, so LevelUp never looks or downloads by itself. */
+  storeManaged?: boolean
   /** The Settings switch (on by default). */
   enabled: () => boolean
   /** True when installing now interrupts nothing. */
@@ -81,7 +83,7 @@ export class UpdateRunner {
 
   constructor(private readonly d: UpdateRunnerDeps) {
     this.now = d.now ?? Date.now
-    this.status = d.supported ? { kind: 'off' } : { kind: 'unsupported' }
+    this.status = d.storeManaged === true ? { kind: 'store' } : d.supported ? { kind: 'off' } : { kind: 'unsupported' }
   }
 
   view(): UpdateView {
@@ -89,7 +91,7 @@ export class UpdateRunner {
   }
 
   private on(): boolean {
-    return this.d.supported && this.d.enabled() === true
+    return this.d.supported && this.d.storeManaged !== true && this.d.enabled() === true
   }
 
   /** Call at start and after every settings change. */
@@ -97,7 +99,7 @@ export class UpdateRunner {
     if (!this.on()) {
       this.stopTimers()
       this.engine?.setInstallOnQuit(false)
-      if (this.d.supported && this.status.kind !== 'off') this.set({ kind: 'off' })
+      if (this.d.supported && this.d.storeManaged !== true && this.status.kind !== 'off') this.set({ kind: 'off' })
       return
     }
     if (!this.engine) this.engine = this.d.createEngine(this.events())
