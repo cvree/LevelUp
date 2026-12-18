@@ -19,7 +19,7 @@ extraResources:
   - from: build/icon.png
     to: tray.png
 # Auto-update reads GitHub Releases. This writes app-update.yml into the app and latest.yml next to the
-# installer (arm64 builds pass -c.publish.channel=arm64 and get arm64.yml). The release workflow uploads them;
+# installer (arm64 builds pass --config.publish.channel=arm64 and get arm64.yml). The release workflow uploads them;
 # electron-builder itself never publishes (--publish never).
 publish:
   provider: github

@@ -67,7 +67,7 @@ jobs:
         shell: bash
         run: |
           npx electron-builder --win nsis --x64 --publish never
-          npx electron-builder --win nsis --arm64 --publish never -c.publish.channel=arm64
+          npx electron-builder --win nsis --arm64 --publish never --config.publish.channel=arm64
           ls -la release
           for f in LevelUp-Setup-x64.exe LevelUp-Setup-arm64.exe latest.yml arm64.yml; do
             test -f "release/$f" || { echo "::error::release/$f is missing"; exit 1; }
