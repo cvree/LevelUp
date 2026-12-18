@@ -4,10 +4,10 @@ import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { IPC } from '../shared/channels'
 import { z } from 'zod'
-import { MatchSchema, SessionRecordSchema, flexIsLate, flexStatus, progressState, quotaNudge } from '@readyup/session'
+import { MatchSchema, SessionRecordSchema, flexPlan, progressState, quotaNudge } from '@readyup/session'
 import {
-  ExportPayloadSchema, GameSchema, type CoachView, type DetectGamesResult, LogEventSchema, SettingsPatchSchema, WidgetStateSchema,
-  type ChallengeView, type ExportResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
+  ExportPayloadSchema, GameSchema, type CoachView, type DetectGamesResult, LogEventSchema, SettingsPatchSchema, WidgetStateSchema, FLEX_DELETE_ALL_PHRASE,
+  type ChallengeView, type ExportResult, type FlexEntryView, type FlexSaveResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
 } from '../shared/ipc'
 import { launchGame, pickShortcut, testLaunches, validateGame } from './launcher'
 import { EventLog, buildExport } from './log'
@@ -19,7 +19,7 @@ import { WidgetServer } from './widget'
 import { DISCORD_CLIENT_ID, DiscordPresence, activityFor } from './discord'
 import { getSystemInfo } from './system'
 import { cardFileName, decodeCardPng } from './share'
-import { FlexStore, decodeFlexJpeg, type KeyProtector } from './flex'
+import { FlexStore, decodeFlexJpeg, type FlexEntry, type KeyProtector } from './flex'
 import { TWITCH_ACTIVATE_URL, TWITCH_CLIENT_ID, TWITCH_HOST, TwitchAuth } from './twitch'
 import { TwitchEvents } from './twitch-events'
 import { OverwatchLock, isOverwatch, listWindowsProcesses } from './game-lock'
@@ -70,7 +70,7 @@ if (process.platform === 'win32') app.setAppUserModelId('app.readyup.desktop')
 const runtime: RuntimeConfig = {
   timeScale: E2E ? Math.max(1, Number(process.env.READYUP_E2E_TIME_SCALE ?? '1')) : 1,
   e2e: E2E,
-  flexOpenNow: E2E && process.env.READYUP_E2E_FLEX_OPEN === '1'
+  flexSlot: E2E && (process.env.READYUP_E2E_FLEX_SLOT === 'before' || process.env.READYUP_E2E_FLEX_SLOT === 'after') ? process.env.READYUP_E2E_FLEX_SLOT : undefined
 }
 
 const log = new EventLog()
@@ -137,22 +137,15 @@ const flexProtector: KeyProtector = E2E && process.env.READYUP_E2E_FLEX_TEST_KEY
       unprotect: (b) => Buffer.from(safeStorage.decryptString(b), 'base64')
     }
 
-function currentFlexStatus(now: number, salt: number, taken: number[]): ReturnType<typeof flexStatus> {
-  const st = flexStatus(now, salt, taken)
-  return runtime.flexOpenNow && st.phase !== 'done' ? { ...st, phase: 'open', remainingMs: 90_000 } : st
-}
-
 /**
- * One cheap timer, once a minute, only while flex check or the evening nudge is on (nothing runs otherwise, to
- * keep idle cost at zero). Flex: when today's window opens, one notification. Nudge: one per day after the chosen
- * hour if the daily quota isn't done.
+ * One cheap timer, once a minute, only while the evening nudge is on (nothing runs otherwise, to keep idle cost at
+ * zero): one notification per day after the chosen hour if the daily quota isn't done. The flex check needs no
+ * timer: it comes up inside a ready check.
  */
 let minuteTimer: NodeJS.Timeout | null = null
-let flexNotifiedDay = ''
 function syncMinuteTimer(): void {
-  const s = store.get()
-  const on = s.flexCheck.enabled || s.quotaNudge.enabled
-  const tick = (): void => { checkFlexWindow(); checkQuotaNudge() }
+  const on = store.get().quotaNudge.enabled
+  const tick = (): void => { checkQuotaNudge() }
   if (!on && minuteTimer) { clearInterval(minuteTimer); minuteTimer = null }
   if (on && !minuteTimer) { minuteTimer = setInterval(tick, 60_000); tick() }
 }
@@ -210,25 +203,6 @@ function checkQuotaNudge(): void {
   if (Notification.isSupported()) {
     const n = new Notification({ title: nudge.title, body: nudge.body })
     n.on('click', focusMain)
-    n.show()
-  }
-}
-function checkFlexWindow(): void {
-  const { enabled, salt } = store.get().flexCheck
-  if (!enabled) return
-  const now = Date.now()
-  const st = currentFlexStatus(now, salt, flex.list().map((e) => e.takenAt))
-  const day = new Date(now).toDateString()
-  if (st.phase !== 'open' || flexNotifiedDay === day) return
-  flexNotifiedDay = day
-  log.add({ type: 'flex.window_open', data: {} })
-  mainWindow?.webContents.send(IPC.flexPrompt)
-  if (Notification.isSupported()) {
-    const n = new Notification({ title: 'Flex check', body: 'Two minutes. No posing, no filters. Show the fighter who did the reps.' })
-    n.on('click', () => {
-      focusMain()
-      mainWindow?.webContents.send(IPC.flexPrompt)
-    })
     n.show()
   }
 }
@@ -371,32 +345,33 @@ function registerIpc(): void {
   })
 
   // ---- flex check (opt-in, encrypted, local only) ----
-  const flexView = (e: { id: string; takenAt: number; late: boolean }) => ({ id: e.id, takenAt: e.takenAt, late: e.late })
+  const flexView = (e: FlexEntry): FlexEntryView => ({ id: e.id, takenAt: e.takenAt, late: e.late, shot: e.shot })
   handle(IPC.flexList, () => ({ available: flex.available(), entries: flex.list().map(flexView) }))
   handle(IPC.flexRead, (_e, id) => {
     const jpeg = flex.read(z.string().max(32).parse(id))
     return jpeg ? `data:image/jpeg;base64,${jpeg.toString('base64')}` : null
   })
-  handle(IPC.flexSave, (_e, raw) => {
+  handle(IPC.flexSave, (_e, raw, late): FlexSaveResult => {
     const { enabled, salt } = store.get().flexCheck
     if (!enabled) return { ok: false, reason: 'off' }
     if (!flex.available()) return { ok: false, reason: 'unavailable' }
     const jpeg = decodeFlexJpeg(raw)
     if (!jpeg) return { ok: false, reason: 'invalid' }
     const now = Date.now()
-    const st = currentFlexStatus(now, salt, flex.list().map((x) => x.takenAt))
-    if (st.phase === 'done') return { ok: false, reason: 'done_today' }
-    if (st.phase === 'waiting') return { ok: false, reason: 'not_yet' }
+    // Main picks the shot from today's plan, so the label on the photo is always what was asked for.
+    const plan = flexPlan(now, salt, flex.list().map((x) => x.takenAt))
+    if (plan.done) return { ok: false, reason: 'done_today' }
     try {
-      const entry = flex.save(jpeg, now, !runtime.flexOpenNow && flexIsLate(now, salt))
-      log.add({ type: 'flex.saved', data: { late: entry.late } })
+      const entry = flex.save(jpeg, now, late === true, plan.shot.id)
+      log.add({ type: 'flex.saved', data: { late: entry.late, shot: entry.shot } })
       return { ok: true, entry: flexView(entry) }
     } catch {
       return { ok: false, reason: 'error' }
     }
   })
   handle(IPC.flexDelete, (_e, id) => flex.remove(z.string().max(32).parse(id)))
-  handle(IPC.flexDeleteAll, () => {
+  handle(IPC.flexDeleteAll, (_e, confirm) => {
+    if (confirm !== FLEX_DELETE_ALL_PHRASE) return false
     flex.removeAll()
     void twitch.signOut()
     rmSync(join(app.getPath('userData'), 'nudge-state.json'), { force: true })

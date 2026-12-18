@@ -1,25 +1,39 @@
 import { localDayKey } from './stats'
 
 /**
- * Flex check: a BeReal-style daily body photo. Once a day, at a time nobody can predict (seeded by the day and a
- * per-install salt), a two-minute window opens. Late shots are allowed and marked late. One per day.
- * Pure timing logic only; photos themselves live encrypted on the user's PC and never pass through here.
+ * Flex check: one honest body photo a day, taken as part of a ready check. Each day it asks for one specific shot
+ * (a face check, a bicep check…) and comes up either just before or just after a set of reps, picked at random per
+ * day (seeded by the day and a per-install salt). Pure logic only; photos live encrypted on the user's PC.
  */
 export const FLEX_WINDOW_MS = 2 * 60_000
-/** The window opens between these local hours. */
-export const FLEX_EARLIEST_HOUR = 11
-export const FLEX_LATEST_HOUR = 20
 
-export type FlexPhase = 'waiting' | 'open' | 'late' | 'done'
+export const FLEX_SHOTS = [
+  { id: 'face', name: 'Face check', cue: 'Face the camera, head and shoulders in frame.' },
+  { id: 'bicep', name: 'Bicep check', cue: 'Both arms up and flex. Face the camera.' },
+  { id: 'front', name: 'Front check', cue: 'Step back, arms relaxed, whole upper body in frame.' },
+  { id: 'side', name: 'Side check', cue: 'Turn sideways and stand tall.' },
+  { id: 'back', name: 'Back check', cue: 'Turn around, arms a little out from your sides.' },
+  { id: 'legs', name: 'Legs check', cue: 'Step back until your legs are in frame.' }
+] as const
 
-export interface FlexStatus {
-  phase: FlexPhase
-  /** When today's window opens (epoch ms). */
-  opensAt: number
-  /** When it closes; after this a shot is marked late. */
-  closesAt: number
-  /** Milliseconds left in the window while it's open. */
-  remainingMs: number
+export type FlexShotId = (typeof FLEX_SHOTS)[number]['id']
+export type FlexShot = (typeof FLEX_SHOTS)[number]
+/** Before the set starts, or after the last rep, before the Ready screen. */
+export type FlexSlot = 'before' | 'after'
+
+export interface FlexPlan {
+  slot: FlexSlot
+  shot: FlexShot
+  /** A flex check is already saved today. */
+  done: boolean
+}
+
+export function isFlexShotId(v: string): v is FlexShotId {
+  return FLEX_SHOTS.some((s) => s.id === v)
+}
+
+export function flexShot(id: string | undefined): FlexShot | null {
+  return FLEX_SHOTS.find((s) => s.id === id) ?? null
 }
 
 function hash(text: string, salt: number): number {
@@ -30,26 +44,17 @@ function hash(text: string, salt: number): number {
   return (h ^ (h >>> 15)) >>> 0
 }
 
-/** When the flex check opens on the local day containing `t`. */
-export function flexOpensAt(t: number, salt: number): number {
-  const d = new Date(t)
-  const span = (FLEX_LATEST_HOUR - FLEX_EARLIEST_HOUR) * 60
-  const minute = hash(localDayKey(t), salt) % span
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), FLEX_EARLIEST_HOUR, minute).getTime()
+/** Today's shot and slot, the same all day, different between days and installs. `takenAt`: saved flex checks. */
+export function flexPlan(now: number, salt: number, takenAt: readonly number[]): FlexPlan {
+  const day = localDayKey(now)
+  const h = hash(day, salt)
+  const shot = FLEX_SHOTS[h % FLEX_SHOTS.length]!
+  // The slot uses different bits from the shot so the two vary independently.
+  const slot: FlexSlot = (h >>> 16) % 2 === 0 ? 'before' : 'after'
+  return { slot, shot, done: takenAt.some((t) => localDayKey(t) === day) }
 }
 
-/** `takenAt`: times of saved flex checks (any day). */
-export function flexStatus(now: number, salt: number, takenAt: readonly number[]): FlexStatus {
-  const opensAt = flexOpensAt(now, salt)
-  const closesAt = opensAt + FLEX_WINDOW_MS
-  const today = localDayKey(now)
-  if (takenAt.some((t) => localDayKey(t) === today)) return { phase: 'done', opensAt, closesAt, remainingMs: 0 }
-  if (now < opensAt) return { phase: 'waiting', opensAt, closesAt, remainingMs: 0 }
-  if (now < closesAt) return { phase: 'open', opensAt, closesAt, remainingMs: closesAt - now }
-  return { phase: 'late', opensAt, closesAt, remainingMs: 0 }
-}
-
-/** Whether a shot taken at `t` was late for its day's window. */
-export function flexIsLate(t: number, salt: number): boolean {
-  return t >= flexOpensAt(t, salt) + FLEX_WINDOW_MS
+/** Whether a ready check at `slot` should stop for today's flex check. */
+export function flexDueAt(plan: FlexPlan, slot: FlexSlot): boolean {
+  return !plan.done && plan.slot === slot
 }

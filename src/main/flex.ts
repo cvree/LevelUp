@@ -1,13 +1,14 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
+import { isFlexShotId, type FlexShotId } from '@readyup/session'
 import { writeFileAtomic } from './storage'
 
 /**
  * Flex check photos: encrypted at rest in their own folder, nowhere else. Each photo is AES-256-GCM encrypted
  * with a random key; that key is itself protected by the OS (Electron safeStorage, i.e. Windows DPAPI). Files use
  * a non-image extension and hold only ciphertext, so nothing on disk is viewable without LevelUp on this account.
- * Photos are never uploaded; deleting is one call.
+ * Photos are never uploaded. The file name holds only the time, whether it was late, and which shot was asked for.
  */
 export interface KeyProtector {
   available(): boolean
@@ -15,12 +16,12 @@ export interface KeyProtector {
   unprotect(blob: Buffer): Buffer
 }
 
-export interface FlexEntry { id: string; takenAt: number; late: boolean; bytes: number }
+export interface FlexEntry { id: string; takenAt: number; late: boolean; shot: FlexShotId | null; bytes: number }
 
 export const FLEX_DIR = 'flex-check'
 export const MAX_FLEX_BYTES = 3 * 1024 * 1024
 const EXT = '.lufx'
-const ID = /^(\d{13})(-late)?$/
+const ID = /^(\d{13})(-late)?(?:-([a-z]{2,8}))?$/
 const JPEG_PREFIX = 'data:image/jpeg;base64,'
 
 /** Strict check for a JPEG data URL from the renderer. */
@@ -68,22 +69,23 @@ export class FlexStore {
       if (!f.endsWith(EXT)) continue
       const id = f.slice(0, -EXT.length)
       const m = ID.exec(id)
-      if (!m) continue
-      out.push({ id, takenAt: Number(m[1]), late: Boolean(m[2]), bytes: statSync(join(this.dir, f)).size })
+      if (!m || (m[3] !== undefined && !isFlexShotId(m[3]))) continue
+      const shot = m[3] !== undefined && isFlexShotId(m[3]) ? m[3] : null
+      out.push({ id, takenAt: Number(m[1]), late: Boolean(m[2]), shot, bytes: statSync(join(this.dir, f)).size })
     }
     return out.sort((a, b) => b.takenAt - a.takenAt)
   }
 
-  save(jpeg: Buffer, takenAt: number, late: boolean): FlexEntry {
+  save(jpeg: Buffer, takenAt: number, late: boolean, shot: FlexShotId | null = null): FlexEntry {
     if (!this.available()) throw new Error('Encryption is not available on this PC')
     const key = this.getKey()
     const iv = randomBytes(12)
     const cipher = createCipheriv('aes-256-gcm', key, iv)
     const body = Buffer.concat([cipher.update(jpeg), cipher.final()])
     const blob = Buffer.concat([iv, cipher.getAuthTag(), body])
-    const id = `${Math.round(takenAt)}${late ? '-late' : ''}`
+    const id = `${Math.round(takenAt)}${late ? '-late' : ''}${shot ? `-${shot}` : ''}`
     writeFileAtomic(join(this.dir, `${id}${EXT}`), blob)
-    return { id, takenAt: Math.round(takenAt), late, bytes: blob.length }
+    return { id, takenAt: Math.round(takenAt), late, shot, bytes: blob.length }
   }
 
   read(id: string): Buffer | null {

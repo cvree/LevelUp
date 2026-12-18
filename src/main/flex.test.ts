@@ -30,6 +30,15 @@ describe('flex check store', () => {
     expect(s.list().map((e) => [e.id, e.late])).toEqual([['1765100000000-late', true], ['1765000000000', false]])
   })
 
+  it('remembers which shot was asked for, and reads older photos without one', () => {
+    const s = new FlexStore(dir(), protector)
+    s.save(jpeg(), 1_765_000_000_000, false)
+    const e = s.save(jpeg(), 1_765_100_000_000, true, 'bicep')
+    expect(e.id).toBe('1765100000000-late-bicep')
+    expect(s.list().map((x) => [x.shot, x.late])).toEqual([['bicep', true], [null, false]])
+    expect(s.read(e.id)?.equals(jpeg())).toBe(true)
+  })
+
   it('refuses ids that could escape the folder, and deletes one or all', () => {
     const d = dir()
     const s = new FlexStore(d, protector)

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { ChallengeView, FpsLockView, TwitchStatusView } from '@shared/ipc'
+import { FLEX_DELETE_ALL_PHRASE, type ChallengeView, type FpsLockView, type TwitchStatusView } from '@shared/ipc'
 import { EXERCISE_LIST } from '@readyup/exercise'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
@@ -191,6 +191,9 @@ function DiscordSettings(): React.JSX.Element {
 
 function FlexSettings(): React.JSX.Element {
   const f = useStore((s) => s.settings.flexCheck)
+  const count = useStore((s) => s.flex?.taken.length ?? 0)
+  const [asking, setAsking] = useState(false)
+  useEffect(() => { void C.refreshFlex() }, [])
   const toggle = async (on: boolean): Promise<void> => {
     const salt = f.salt || (crypto.getRandomValues(new Uint32Array(1))[0]! & 0x7fffffff)
     await C.updateSettings({ flexCheck: { enabled: on, salt } })
@@ -201,10 +204,45 @@ function FlexSettings(): React.JSX.Element {
       <h2 id="set-flex" className="h2">Flex check</h2>
       <label className="check">
         <input type="checkbox" checked={f.enabled} onChange={(e) => void toggle(e.target.checked)} data-testid="flex-setting" />
-        A daily surprise body photo, BeReal-style
+        One body photo a day: a specific shot, just before or after a set
       </label>
-      <p className="fine">Photos are encrypted and stay on this PC. Turning this off keeps the photos you have; delete them from the <button className="linkish" onClick={() => C.go('flex')}>flex timeline</button>.</p>
+      <p className="fine">Photos are encrypted and stay on this PC. Turning this off keeps the photos you have. Delete one at a time from the <button className="linkish" onClick={() => C.go('flex')}>flex timeline</button>.</p>
+      {count > 0 && (
+        <div className="set-danger">
+          <button className="btn ghost small" onClick={() => setAsking(true)} data-testid="flex-delete-all">Delete all flex photos…</button>
+        </div>
+      )}
+      <FlexDeleteAllSheet open={asking} count={count} onClose={() => setAsking(false)} />
     </div>
+  )
+}
+
+/** Deleting every photo asks for a typed phrase, so it never happens by a stray click or keypress. */
+function FlexDeleteAllSheet({ open, count, onClose }: { open: boolean; count: number; onClose: () => void }): React.JSX.Element {
+  const [typed, setTyped] = useState('')
+  const matches = typed.trim().toLowerCase() === FLEX_DELETE_ALL_PHRASE
+  const close = (): void => { setTyped(''); onClose() }
+  const remove = async (): Promise<void> => {
+    if (!matches) return
+    const ok = await window.readyup.flexDeleteAll(FLEX_DELETE_ALL_PHRASE)
+    close()
+    await C.refreshFlex()
+    if (ok) C.toast('Every flex check photo is deleted.')
+  }
+  return (
+    <Sheet open={open} title="Delete every flex check photo?" onClose={close}
+      actions={<>
+        <button className="btn ghost" onClick={close}>Keep them</button>
+        <button className="btn danger" onClick={() => void remove()} disabled={!matches} data-testid="flex-delete-all-confirm">Delete all photos</button>
+      </>}>
+      <p>This removes {count === 1 ? 'your 1 photo' : `all ${count} photos`} and their key from this PC. It can't be undone.</p>
+      <form onSubmit={(e) => { e.preventDefault(); void remove() }}>
+        <label className="field">
+          <span>Type “{FLEX_DELETE_ALL_PHRASE}” to confirm</span>
+          <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} data-testid="flex-delete-all-phrase" />
+        </label>
+      </form>
+    </Sheet>
   )
 }
 
