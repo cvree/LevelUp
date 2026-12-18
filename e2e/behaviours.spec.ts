@@ -1,5 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { launch, toLobby } from './app'
 
@@ -125,9 +126,36 @@ test('completion moment: full motion animates; reduced motion uses the calm vers
       await win.getByRole('button', { name: 'Use override' }).click()
       await expect(win.locator('.ready')).toHaveClass(motion === 'full' ? /animate/ : /calm/)
       // Enter works immediately, while the animation would still be running.
-      await expect(win.getByRole('button', { name: /Add a game to launch/ })).toBeFocused()
+      await expect(win.getByRole('button', { name: /Pick a game to launch/ })).toBeFocused()
     } finally {
       await app.close()
     }
   }
+})
+
+test('first run finds installed games, adds them, and never picks a default by itself', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'readyup-facts-'))
+  const facts = join(d, 'facts.json')
+  writeFileSync(facts, JSON.stringify({
+    steamAppIds: [2767030],
+    shortcuts: [{ name: 'VALORANT', path: 'C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Riot Games\\VALORANT.lnk' }],
+    installedNames: ['Overwatch']
+  }))
+  const { app, win, userData } = await launch({ env: { READYUP_E2E_INSTALL_FACTS: facts } })
+  try {
+    await toLobby(win)
+    await expect(win.locator('.rc-play')).toContainText('No game picked')
+    await win.getByRole('button', { name: 'Settings', exact: true }).click()
+    const list = win.locator('.game-list')
+    for (const name of ['Overwatch 2', 'VALORANT', 'Marvel Rivals']) await expect(list.getByText(name, { exact: true })).toBeVisible()
+    await expect(list.getByLabel(/No game/)).toBeChecked()
+    await win.getByTestId('find-games').click()
+    await expect(win.getByText('No new games found.', { exact: false })).toBeVisible()
+  } finally {
+    await app.close()
+  }
+  const settings = JSON.parse(readFileSync(join(userData, 'settings.json'), 'utf8'))
+  expect(settings.gamesScanned).toBe(true)
+  expect(settings.routine.gameId).toBeNull()
+  expect(settings.games).toHaveLength(3)
 })

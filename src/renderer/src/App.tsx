@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useApp } from './engine/store'
 import * as C from './state/controller'
 import { useStore } from './state/store'
+import { Alarm } from './screens/Alarm'
 import { CameraSetup, Move } from './screens/Camera'
 import { Diagnostics } from './screens/Diagnostics'
 import { Flex } from './screens/Flex'
@@ -54,6 +55,7 @@ export function App(): React.JSX.Element {
       {screen === 'settings' && <Settings />}
       {screen === 'diagnostics' && <Diagnostics />}
       {screen === 'flex' && <Flex />}
+      {screen === 'alarm' && <Alarm />}
       <Announcer />
     </>
   )

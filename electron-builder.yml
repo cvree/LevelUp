@@ -15,6 +15,9 @@ electronLanguages:
 extraResources:
   - from: THIRD_PARTY_NOTICES.md
     to: THIRD_PARTY_NOTICES.md
+  # Tray icon (LevelUp keeps running in the tray to notice games and time your sets).
+  - from: build/icon.png
+    to: tray.png
 # No auto-update in v1, so no update metadata.
 publish: null
 win:

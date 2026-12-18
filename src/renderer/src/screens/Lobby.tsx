@@ -3,6 +3,7 @@ import { exerciseById } from '@readyup/exercise'
 import { FEEDS, elapsedMs, fighterState, nextGear, nextPart, type MuscleGroup, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
+import { CoachLine } from '../ui/CoachLine'
 import { Fighter } from '../ui/Fighter'
 import { ShareCardSheet } from '../ui/ShareCardSheet'
 import { QuotaRow, XpBar } from '../ui/Progress'
@@ -46,13 +47,14 @@ export function Lobby(): React.JSX.Element {
       <section className="lobby">
         <ChallengeBanner />
         <p className="eyebrow">{partOfDay(t)}</p>
+        <CoachLine />
 
         {isReady && (
           <>
             <h1 className="display">Ready.</h1>
             <ReadyCheck {...slots} />
             <div className="row">
-              <button className="btn gold big" onClick={() => void C.launch()}>{game ? `Launch ${game.name}` : 'Add a game'} <Kbd>Enter</Kbd></button>
+              <button className="btn gold big" onClick={() => void C.launch()}>{game ? `Launch ${game.name}` : 'Pick a game'} <Kbd>Enter</Kbd></button>
               <button className="btn" onClick={() => void C.discardActive()}>Start a new ready check</button>
             </div>
           </>

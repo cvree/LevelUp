@@ -4,7 +4,10 @@ import type { Game } from '@shared/ipc'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 
-/** Add, test and choose game shortcuts. LevelUp never scans for or guesses install locations. */
+/**
+ * Add, test and choose game shortcuts. "Find my games" looks at Steam's manifests, Start Menu and desktop shortcuts and
+ * Windows' installed apps list (local, read-only). Nothing is the default until you pick it.
+ */
 export function GamesEditor(): React.JSX.Element {
   const settings = useStore((s) => s.settings)
   const [draft, setDraft] = useState<{ name: string; kind: Game['kind']; target: string } | null>(null)
@@ -38,7 +41,12 @@ export function GamesEditor(): React.JSX.Element {
   const full = settings.games.length >= 20
   const remove = async (id: string): Promise<void> => {
     const games = settings.games.filter((g) => g.id !== id)
-    await C.updateSettings({ games, routine: { ...settings.routine, gameId: settings.routine.gameId === id ? games[0]?.id ?? null : settings.routine.gameId } })
+    await C.updateSettings({ games, routine: { ...settings.routine, gameId: settings.routine.gameId === id ? null : settings.routine.gameId } })
+  }
+  const find = async (): Promise<void> => {
+    setError(null)
+    const added = await C.findGames()
+    setStatus(added.length ? `Found ${added.join(', ')}. Pick the one your ready check launches.` : 'No new games found. Add one below if yours is missing.')
   }
   const test = async (g: Game): Promise<void> => {
     const r = await window.readyup.launchGame(g.id, null)
@@ -47,8 +55,16 @@ export function GamesEditor(): React.JSX.Element {
 
   return (
     <div className="games">
-      {settings.games.length === 0 && !draft && <p className="muted">No games yet. Add one in a click below, choose the shortcut you already use, or paste a launcher link.</p>}
+      {settings.games.length === 0 && !draft && <p className="muted">No games yet. Find the ones on this PC, add one in a click, choose a shortcut, or paste a launcher link.</p>}
       <ul className="game-list">
+        {settings.games.length > 0 && (
+          <li>
+            <label className="radio">
+              <input type="radio" name="default-game" checked={!C.chosenGame(settings)} onChange={() => void C.updateSettings({ routine: { ...settings.routine, gameId: null } })} />
+              <span><strong>No game</strong><small>Ready checks end without launching anything</small></span>
+            </label>
+          </li>
+        )}
         {settings.games.map((g) => (
           <li key={g.id}>
             <label className="radio">
@@ -89,6 +105,7 @@ export function GamesEditor(): React.JSX.Element {
           )}
           {error && <p className="fine warn" role="alert">{error}</p>}
           <div className="row tight">
+            <button className="btn" disabled={full} onClick={() => void find()} data-testid="find-games">Find my games</button>
             <button className="btn" disabled={full} onClick={() => void pick()}>Choose a shortcut…</button>
             <button className="btn ghost" disabled={full} onClick={() => { setError(null); setDraft({ name: '', kind: 'url', target: '' }) }}>Paste a launcher link</button>
           </div>

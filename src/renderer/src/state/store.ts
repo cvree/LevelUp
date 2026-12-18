@@ -1,9 +1,9 @@
 import { create } from 'zustand'
 import type { ActiveSession, FlexSlot, SessionRecord } from '@readyup/session'
-import { DEFAULT_SETTINGS, type ChallengeView, type RuntimeConfig, type Settings } from '@shared/ipc'
+import { DEFAULT_SETTINGS, type ChallengeView, type CoachView, type RuntimeConfig, type Settings } from '@shared/ipc'
 
 export type Screen =
-  | 'boot' | 'onboarding' | 'lobby' | 'focus' | 'review' | 'setup' | 'move' | 'ready' | 'history' | 'settings' | 'diagnostics' | 'flex'
+  | 'boot' | 'onboarding' | 'lobby' | 'focus' | 'review' | 'setup' | 'move' | 'ready' | 'history' | 'settings' | 'diagnostics' | 'flex' | 'alarm'
 
 export interface AppStore {
   screen: Screen
@@ -25,6 +25,8 @@ export interface AppStore {
   flexPrompt: { slot: FlexSlot; openedAt: number; next: Screen; returnTo: Screen | null } | null
   /** Twitch viewer challenges (queue and connection), kept fresh by the main process. */
   challenges: ChallengeView | null
+  /** Set coach: game or work mode, and whether the alarm is ringing. */
+  coach: CoachView | null
 }
 
 export const useStore = create<AppStore>(() => ({
@@ -40,5 +42,6 @@ export const useStore = create<AppStore>(() => ({
   reducedMotion: false,
   flex: null,
   flexPrompt: null,
-  challenges: null
+  challenges: null,
+  coach: null
 }))

@@ -67,3 +67,16 @@ export function toRecord(s: ActiveSession, status: SessionRecord['status'], now:
     matches: []
   }
 }
+
+/**
+ * A set on its own, from the set coach (after a game, or on the work loop): no focus block, straight to Move.
+ * The focus timer is a finished zero, so it's recorded honestly as no focus time.
+ */
+export function quickSet(routine: Routine, label: string, now: number, id: string): ActiveSession {
+  const s = newSession({ ...routine, gameId: null }, label, now, id)
+  return { ...s, phase: 'move', focus: finishTimer({ ...startTimer(0, now) }, now, false) }
+}
+
+export function isQuickSet(s: Pick<ActiveSession, 'focus'>): boolean {
+  return s.focus.targetMs === 0
+}
