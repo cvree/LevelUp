@@ -32,7 +32,11 @@ export const CoachSchema = z.object({
   workLoop: z.boolean(),
   workMinutes: z.number().int().min(15).max(180),
   /** Strict alarm and the completion fanfare. */
-  sounds: z.boolean()
+  sounds: z.boolean(),
+  /** Seconds to see the scoreboard after a match ends before LevelUp comes to the front. Added inside v4, so it has a default. */
+  countdownSeconds: z.number().int().min(0).max(30).default(10),
+  /** Read the end-of-match banner from a tiny in-memory screen thumbnail (Overwatch 2, Marvel Rivals). Never saved or sent. */
+  matchScreen: z.boolean().default(true)
 })
 
 export const FpsLockSchema = z.object({ overwatch: z.boolean(), fps: z.number().int().min(15).max(30) })
@@ -193,13 +197,15 @@ export interface CoachView {
   mode: 'off' | 'work' | 'game'
   game: string | null
   phase: MatchPhase | null
-  /** How LevelUp learns a match ended: the game's own local client, or your hotkey (and the game closing). */
-  matchData: 'client' | 'hotkey' | null
+  /** How LevelUp learns a match ended: the game's own local client, the end screen, or your hotkey (and the game closing). */
+  matchData: 'client' | 'screen' | 'hotkey' | null
   gamesSinceSet: number
   everyGames: number
   nextWorkAt: number | null
   ringing: boolean
   reason: DueReason | null
+  /** When the alarm starts, while the match-end countdown runs (epoch ms), else null. */
+  ringsAt: number | null
   snoozesLeft: number
   snoozedUntil: number | null
 }

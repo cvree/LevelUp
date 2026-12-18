@@ -16,9 +16,16 @@ export interface CoachRules {
   /** With no game open, ring every `workMinutes`. */
   workLoop: boolean
   workMinutes: number
+  /**
+   * After a match ends, this many seconds to see the scoreboard before LevelUp pulls you in (cv, 2026-12-18: "a timer
+   * that alt tabs you"). Not after the game closes or on the work loop: you're already out.
+   */
+  countdownSeconds?: number
+  /** Look at the screen for the end-of-match banner in games that have no local API (Overwatch 2, Marvel Rivals). */
+  matchScreen?: boolean
 }
 
-export const DEFAULT_COACH: CoachRules & { sounds: boolean } = { enabled: true, everyGames: 1, workLoop: true, workMinutes: 45, sounds: true }
+export const DEFAULT_COACH: Required<CoachRules> & { sounds: boolean } = { enabled: true, everyGames: 1, workLoop: true, workMinutes: 45, countdownSeconds: 10, matchScreen: true, sounds: true }
 export const SNOOZE_MS = 5 * 60_000
 export const MAX_SNOOZES = 2
 
@@ -35,7 +42,8 @@ export interface CoachState {
   gamesSinceSet: number
   /** Start of the current work loop: the last set, or when the last game closed, or app start. */
   loopFrom: number
-  due: { reason: DueReason; since: number } | null
+  /** `ringsAt`: when the alarm starts (after the match-end countdown). */
+  due: { reason: DueReason; since: number; ringsAt: number } | null
   snoozes: number
   snoozedUntil: number | null
   /** A ready check is under way in the app (focus or a set): never ring over it. */
@@ -48,6 +56,8 @@ export type CoachInput =
   | { type: 'set_done'; now: number }
   | { type: 'snooze'; now: number }
   | { type: 'busy'; now: number; busy: boolean }
+  /** "Still in a match": the match end was a false alarm, so take it back. */
+  | { type: 'not_over'; now: number }
 
 export function newCoach(now: number): CoachState {
   return { game: null, phase: null, uncounted: false, gamesSinceSet: 0, loopFrom: now, due: null, snoozes: 0, snoozedUntil: null, busy: false }
@@ -55,7 +65,8 @@ export function newCoach(now: number): CoachState {
 
 function finishGame(s: CoachState, now: number, rules: CoachRules, reason: DueReason): CoachState {
   const gamesSinceSet = s.gamesSinceSet + 1
-  const due = s.due ?? (gamesSinceSet >= Math.max(1, rules.everyGames) ? { reason, since: now } : null)
+  const wait = reason === 'match' ? Math.max(0, rules.countdownSeconds ?? 0) * 1000 : 0
+  const due = s.due ?? (gamesSinceSet >= Math.max(1, rules.everyGames) ? { reason, since: now, ringsAt: now + wait } : null)
   return { ...s, gamesSinceSet, due, uncounted: false }
 }
 
@@ -66,6 +77,9 @@ export function coachStep(s: CoachState, input: CoachInput, rules: CoachRules): 
       return { ...s, busy: input.busy }
     case 'set_done':
       return { ...s, gamesSinceSet: 0, loopFrom: input.now, due: null, snoozes: 0, snoozedUntil: null }
+    case 'not_over':
+      if (!s.game) return s
+      return { ...s, gamesSinceSet: Math.max(0, s.gamesSinceSet - 1), due: s.due?.reason === 'match' ? null : s.due, uncounted: true, snoozes: 0, snoozedUntil: null }
     case 'snooze':
       if (!s.due || s.snoozes >= MAX_SNOOZES) return s
       return { ...s, snoozes: s.snoozes + 1, snoozedUntil: input.now + SNOOZE_MS }
@@ -79,13 +93,13 @@ export function coachStep(s: CoachState, input: CoachInput, rules: CoachRules): 
         if (!n.due) n = { ...n, loopFrom: input.now }
       }
       // Games without match data count from the moment they open; VALORANT counts once a match is actually under way.
-      if (input.game && input.game !== s.game && knownGame(input.game).matchSource === 'none') n = { ...n, uncounted: true }
+      if (input.game && input.game !== s.game && knownGame(input.game).matchSource !== 'riot_local') n = { ...n, uncounted: true }
       if (input.game && input.phase === 'ingame' && s.phase !== 'ingame') n = { ...n, uncounted: true }
       if (s.game && input.game === s.game && s.phase === 'ingame' && input.phase !== 'ingame' && input.phase !== null) {
         n = finishGame(n, input.now, rules, 'match')
       }
       if (!n.game && !n.due && rules.workLoop && !n.busy && input.now - n.loopFrom >= rules.workMinutes * 60_000) {
-        n = { ...n, due: { reason: 'work', since: input.now } }
+        n = { ...n, due: { reason: 'work', since: input.now, ringsAt: input.now } }
       }
       // A work-loop alarm that was still waiting when a game started waits for that game's break.
       return n
@@ -95,7 +109,7 @@ export function coachStep(s: CoachState, input: CoachInput, rules: CoachRules): 
 
 /** Whether the alarm should be sounding right now. Never mid-match, never over a ready check, not while snoozed. */
 export function isRinging(s: CoachState, now: number): boolean {
-  if (!s.due || s.busy || s.phase === 'ingame') return false
+  if (!s.due || s.busy || s.phase === 'ingame' || now < s.due.ringsAt) return false
   return s.snoozedUntil === null || now >= s.snoozedUntil
 }
 

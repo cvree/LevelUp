@@ -3,6 +3,10 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { launch, toLobby } from './app'
+import { syntheticScreen } from '../packages/sim/src/screens'
+
+type Ctl = { __readyup: { controller: { updateSettings(p: object): Promise<unknown> } } }
+const coachRules = (extra: object): object => ({ coach: { enabled: true, everyGames: 1, workLoop: true, workMinutes: 45, sounds: false, countdownSeconds: 0, matchScreen: true, ...extra } })
 
 /** Skips the set with an override, the quickest way through Move in a test. */
 async function finishWithOverride(win: import('@playwright/test').Page): Promise<void> {
@@ -43,6 +47,7 @@ test('VALORANT: never rings mid-match, rings when the match ends, and Home says 
   const { app, win } = await launch({ env: { READYUP_E2E_PROCESSES: procs, READYUP_E2E_MATCH_PHASE: phase } })
   try {
     await toLobby(win)
+    await win.evaluate((p) => (window as unknown as Ctl).__readyup.controller.updateSettings(p), coachRules({}))
     writeFileSync(procs, 'explorer.exe\nVALORANT-Win64-Shipping.exe\n')
     writeFileSync(phase, 'ingame\n')
     await expect(win.getByTestId('coach-line')).toContainText('Playing VALORANT · in a match · set after this game')
@@ -66,6 +71,36 @@ test('the alarm never interrupts a focus block', async () => {
     await win.keyboard.press('Enter')
     await expect(win.locator('.focus')).toBeVisible()
     await win.waitForTimeout(4000)
+    await expect(win.locator('.alarm')).toHaveCount(0)
+  } finally {
+    await app.close()
+  }
+})
+
+test('Overwatch 2: the Victory screen starts a short countdown, then the alarm; "Still in a match" takes it back', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'readyup-screen-'))
+  const procs = join(d, 'processes.txt')
+  const screen = join(d, 'screen.rgba')
+  writeFileSync(procs, 'explorer.exe\n')
+  writeFileSync(screen, Buffer.from(syntheticScreen('play').data))
+  const { app, win } = await launch({ env: { READYUP_E2E_PROCESSES: procs, READYUP_E2E_SCREEN: screen } })
+  try {
+    await toLobby(win)
+    await win.evaluate((p) => (window as unknown as Ctl).__readyup.controller.updateSettings(p), coachRules({ countdownSeconds: 2 }))
+    writeFileSync(procs, 'explorer.exe\nOverwatch.exe\n')
+    await expect(win.getByTestId('coach-line')).toContainText('Playing Overwatch 2 · set after this game · watching for the end screen')
+    // Gameplay never rings.
+    await win.waitForTimeout(800)
+    await expect(win.locator('.alarm')).toHaveCount(0)
+    writeFileSync(screen, Buffer.from(syntheticScreen('victory').data))
+    await expect(win.getByTestId('coach-line')).toContainText('GG · your set opens in', { timeout: 5000 })
+    await expect(win.getByRole('heading', { name: /SET TIME/ })).toBeVisible({ timeout: 5000 })
+    await expect(win.getByText('Game over. Get up.')).toBeVisible()
+    // A false alarm: M takes it back, and the same screen doesn't ring again right away.
+    await win.keyboard.press('m')
+    await expect(win.locator('.lobby')).toBeVisible()
+    await expect(win.getByText('Back to your match')).toBeVisible()
+    await win.waitForTimeout(1500)
     await expect(win.locator('.alarm')).toHaveCount(0)
   } finally {
     await app.close()

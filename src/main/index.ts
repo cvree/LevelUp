@@ -1,10 +1,10 @@
-import { BrowserWindow, Menu, Notification, Tray, globalShortcut, nativeImage, app, clipboard, dialog, ipcMain, ClipboardItem, safeStorage, powerMonitor, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import { BrowserWindow, Menu, Notification, Tray, desktopCapturer, globalShortcut, nativeImage, app, clipboard, dialog, ipcMain, ClipboardItem, safeStorage, powerMonitor, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { IPC } from '../shared/channels'
 import { z } from 'zod'
-import { MatchSchema, SessionRecordSchema, flexPlan, progressState, quotaNudge } from '@readyup/session'
+import { MatchSchema, SessionRecordSchema, flexPlan, progressState, quotaNudge, type Frame } from '@readyup/session'
 import {
   ExportPayloadSchema, GameSchema, type CoachView, type DetectGamesResult, LogEventSchema, SettingsPatchSchema, WidgetStateSchema, FLEX_DELETE_ALL_PHRASE,
   type ChallengeView, type ExportResult, type FlexEntryView, type FlexSaveResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
@@ -91,15 +91,23 @@ const e2eLines = (file: string | undefined): string[] => (file && existsSync(fil
 let hotkeyOn = false
 let alarmOnTop = false
 /** Reacts to the coach: the match-over hotkey only while a game runs; on ringing, LevelUp comes to the front. */
-function onCoachView(v: CoachView, startedRinging: boolean): void {
+function onCoachView(v: CoachView, startedRinging: boolean, startedCountdown: boolean): void {
   mainWindow?.webContents.send(IPC.coachEvent, v)
   const wantHotkey = v.mode === 'game' && !E2E
   if (wantHotkey && !hotkeyOn) hotkeyOn = globalShortcut.register(MATCH_OVER_HOTKEY, () => { log.add({ type: 'coach.match_over_hotkey', data: {} }); coach.input({ type: 'match_over' }) })
   if (!wantHotkey && hotkeyOn) { globalShortcut.unregister(MATCH_OVER_HOTKEY); hotkeyOn = false }
+  if (startedCountdown && v.ringsAt !== null) {
+    const secs = Math.round((v.ringsAt - Date.now()) / 1000)
+    log.add({ type: 'coach.countdown', data: { seconds: secs } })
+    if (Notification.isSupported() && !E2E) {
+      const n = new Notification({ title: 'GG', body: `LevelUp opens in ${secs} s for your set. Still playing? Tap "Still in a match" there.`, silent: true })
+      n.on('click', focusMain)
+      n.show()
+    }
+  }
   if (startedRinging) {
     log.add({ type: 'coach.ring', data: { reason: v.reason, mode: v.mode } })
-    focusMain()
-    mainWindow?.setAlwaysOnTop(true, 'screen-saver')
+    bringToFront()
     mainWindow?.flashFrame(true)
     alarmOnTop = true
     if (Notification.isSupported() && !E2E) {
@@ -154,8 +162,18 @@ function syncMinuteTimer(): void {
 const startedHidden = process.argv.includes('--hidden')
 function syncAutoStart(): void {
   if (process.platform !== 'win32' || !app.isPackaged || E2E) return
-  app.setLoginItemSettings({ openAtLogin: store.get().autoStart, args: ['--hidden'] })
+  const want = store.get().autoStart
+  app.setLoginItemSettings({ openAtLogin: want, args: ['--hidden'] })
+  // Windows lets you switch startup apps off in Task Manager, and LevelUp won't override that. Say so once, when you
+  // open LevelUp yourself, so a quiet start at sign-in never silently stops working.
+  const now = app.getLoginItemSettings({ args: ['--hidden'] })
+  log.add({ type: 'app.autostart', data: { want, registered: now.openAtLogin, willLaunch: now.executableWillLaunchAtLogin } })
+  if (want && !now.executableWillLaunchAtLogin && !startedHidden && !autoStartWarned && Notification.isSupported()) {
+    autoStartWarned = true
+    new Notification({ title: 'LevelUp won\'t start with Windows', body: 'It\'s switched off in Task Manager > Startup apps. Switch LevelUp on there to have it ready after every sign-in.' }).show()
+  }
 }
+let autoStartWarned = false
 
 let tray: Tray | null = null
 let quitting = false
@@ -183,6 +201,41 @@ function focusMain(): void {
   if (mainWindow.isMinimized()) mainWindow.restore()
   mainWindow.show()
   mainWindow.focus()
+}
+
+/**
+ * The alarm's "alt-tab": Windows won't let a background app take the keyboard with focus() alone (it only flashes the
+ * taskbar), so LevelUp goes on top of everything, minimizes and restores (which Windows allows), then takes focus.
+ * A full-screen game steps aside the same way it does for Alt+Tab.
+ */
+function bringToFront(): void {
+  const w = mainWindow
+  if (!w) return
+  w.setAlwaysOnTop(true, 'screen-saver')
+  w.show()
+  if (!w.isFocused() && process.platform === 'win32') {
+    w.minimize()
+    w.restore()
+  }
+  w.moveTop()
+  w.focus()
+  w.webContents.focus()
+}
+
+/** One tiny thumbnail per display for the match-end check. Read in memory and dropped: never saved, never sent. */
+async function captureScreens(): Promise<Frame[]> {
+  const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 256, height: 144 }, fetchWindowIcons: false })
+  return sources.flatMap((s) => {
+    const { width, height } = s.thumbnail.getSize()
+    return width > 0 && height > 0 ? [{ width, height, data: s.thumbnail.toBitmap(), order: 'bgra' as const }] : []
+  })
+}
+/** Tests show the app a raw 256x144 RGBA frame from a file (empty file: nothing on screen). */
+async function e2eScreens(): Promise<Frame[]> {
+  const f = process.env.READYUP_E2E_SCREEN
+  if (!f || !existsSync(f)) return []
+  const data = readFileSync(f)
+  return data.length === 256 * 144 * 4 ? [{ width: 256, height: 144, data, order: 'rgba' }] : []
 }
 
 function checkQuotaNudge(): void {
@@ -321,6 +374,13 @@ function registerIpc(): void {
   handle(IPC.fpsLockStatus, () => owLock.getStatus())
   handle(IPC.coachState, () => coach.view())
   handle(IPC.coachSnooze, () => coach.input({ type: 'snooze' }))
+  handle(IPC.coachNotOver, () => {
+    log.add({ type: 'coach.not_over', data: {} })
+    const v = coach.input({ type: 'not_over' })
+    // Out of the way, so the game comes back.
+    if (!E2E) mainWindow?.minimize()
+    return v
+  })
   handle(IPC.coachSetDone, () => {
     const wasGame = coach.view().mode === 'game'
     const v = coach.input({ type: 'set_done' })
@@ -646,8 +706,10 @@ app.whenReady().then(() => {
       const c = store.get().coach
       return E2E && process.env.READYUP_E2E_WORK_MS ? { ...c, workMinutes: Number(process.env.READYUP_E2E_WORK_MS) / 60_000 } : c
     },
+    capture: E2E ? e2eScreens : captureScreens,
     onView: onCoachView,
-    pollMs: E2E ? { game: 150, idle: 150 } : undefined
+    onEvent: (type, data) => log.add({ type, data }),
+    pollMs: E2E ? { game: 150, idle: 150, screen: 150 } : undefined
   })
   challenges = new TwitchEvents({
     clientId: twitchClientId(),

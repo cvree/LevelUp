@@ -133,8 +133,16 @@ The phases below are ordered for that.
   phase comes from the Riot Client's own loopback API (127.0.0.1 only); Overwatch 2 and Marvel Rivals share nothing, so a game
   counts when it closes or when you press Ctrl+Alt+M. With no game open, a work loop (45 min default). Strict square-wave alarm
   until you start the set (two 5-minute snoozes), arcade fanfare on completion. Pure rules in `packages/session/src/coach.ts`.
-- [ ] `needs-cv` **Match end for Overwatch 2 and Marvel Rivals without the hotkey.** Neither has a local API. A screenshot
-  check (read in memory, never saved) needs real captures of each game's end screen to tune against.
+- [~] **Match end for Overwatch 2 and Marvel Rivals, slice 1: the screen.** ([PR 10](https://github.com/cvree/ReadyUp/pull/10)) cv (2026-12-18): "I like 1 & 4
+  [screen and sound]. Then you have a timer that alt tabs you ... make it utterly seamless." While either game runs,
+  LevelUp reads a 256 px thumbnail of each display every 1.5 s (memory only, ~20 ms each) for a wide gold or red result
+  word across the middle (`packages/session/src/match-screen.ts`); two hits in a row count, once per two minutes. Then a
+  "GG" countdown (10 s default) and LevelUp takes the front like Alt+Tab. "Still in a match" (M) takes it back.
+  Ctrl+Alt+M and closing the game still count. Tuned on synthetic frames only so far.
+- [ ] **Match end, slice 2: the sound.** Listen to the PC's own output (loopback, in memory) for the end-of-match sting,
+  as a second signal next to the screen.
+- [ ] `needs-cv` Tune the screen check against cv's real Victory/Defeat screens (a missed end logs the numbers it saw
+  when you press Ctrl+Alt+M, never the picture).
 - [ ] `needs-cv` Check each game honours the file: VALORANT settings may sync from Riot's cloud, Overwatch may
   rewrite the file on exit. Drop any game that ignores it.
 - [ ] `needs-cv` Test on cv's GPU with each game.

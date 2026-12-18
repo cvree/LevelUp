@@ -63,6 +63,11 @@ describe('settings storage', () => {
     expect(s.update(SettingsPatchSchema.parse({ gamesScanned: true })).autoStart).toBe(true)
     expect(s.update(SettingsPatchSchema.parse({ autoStart: false })).gamesScanned).toBe(true)
   })
+  it('a coach saved before the end-screen check gets it on, with a 10 second countdown, keeping its other choices', () => {
+    const d = dir()
+    writeFileSync(join(d, 'settings.json'), JSON.stringify({ ...DEFAULT_SETTINGS, coach: { enabled: true, everyGames: 2, workLoop: false, workMinutes: 60, sounds: false } }))
+    expect(new SettingsStore(d).get().coach).toEqual({ enabled: true, everyGames: 2, workLoop: false, workMinutes: 60, sounds: false, countdownSeconds: 10, matchScreen: true })
+  })
   it('migrates milestone 1 settings without losing the camera choice', () => {
     const d = dir()
     writeFileSync(join(d, 'settings.json'), JSON.stringify({ version: 1, camera: { deviceId: 'x', label: 'Cam' }, mirror: false }))

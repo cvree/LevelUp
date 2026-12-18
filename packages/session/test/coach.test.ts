@@ -91,3 +91,29 @@ describe('set coach', () => {
     expect(valorantPhase({ other: 1 })).toBeNull()
   })
 })
+
+describe('match-end countdown and "Still in a match"', () => {
+  const CD = { ...R, countdownSeconds: 10 }
+  it('after a match ends, waits the countdown before ringing; closing the game rings at once', () => {
+    let s = run([tick(0, 'overwatch2'), { type: 'match_over', now: 10 * MIN }], CD)
+    expect(s.due?.ringsAt).toBe(10 * MIN + 10_000)
+    expect(isRinging(s, 10 * MIN + 9_999)).toBe(false)
+    expect(isRinging(s, 10 * MIN + 10_000)).toBe(true)
+    s = run([tick(0, 'marvel_rivals'), tick(5 * MIN)], CD)
+    expect(s.due?.reason).toBe('game_closed')
+    expect(isRinging(s, 5 * MIN)).toBe(true)
+  })
+  it('screen games count from the moment they open, like games with no match data', () => {
+    const s = run([tick(0, 'overwatch2'), tick(20 * MIN)], CD)
+    expect(s.due?.reason).toBe('game_closed')
+  })
+  it('"Still in a match" takes the end back, and the next real end or closing still counts', () => {
+    let s = run([tick(0, 'overwatch2'), { type: 'match_over', now: 3 * MIN }, { type: 'not_over', now: 3 * MIN + 5000 }], CD)
+    expect(s.due).toBeNull()
+    expect(s.gamesSinceSet).toBe(0)
+    expect(isRinging(s, 4 * MIN)).toBe(false)
+    s = run([tick(20 * MIN)], CD, s)
+    expect(s.due?.reason).toBe('game_closed')
+    expect(s.gamesSinceSet).toBe(1)
+  })
+})
