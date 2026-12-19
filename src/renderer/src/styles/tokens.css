@@ -18,6 +18,16 @@
   --bad: hsl(5 90% 70%);
   /* Hype accent: only for hype moments (growth, level-ups, combos, alerts). */
   --hype: hsl(180 100% 68%);
+  /* Overwatch rank metals: season track gear and rank chips only. */
+  --rank-bronze: hsl(26 60% 56%);
+  --rank-silver: hsl(210 12% 80%);
+  --rank-gold: hsl(46 96% 60%);
+  --rank-platinum: hsl(188 30% 84%);
+  --rank-emerald: hsl(152 82% 52%);
+  --rank-diamond: hsl(200 95% 76%);
+  --rank-master: hsl(20 90% 64%);
+  --rank-grandmaster: hsl(270 85% 76%);
+  --rank-champion: hsl(335 92% 68%);
 
   --glow: 0 0 18px color-mix(in srgb, var(--gold) 45%, transparent);
   --glow-strong: 0 0 28px color-mix(in srgb, var(--gold) 60%, transparent), 0 0 4px color-mix(in srgb, var(--gold) 80%, transparent);

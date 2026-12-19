@@ -8,7 +8,15 @@ import { loadCardFonts } from './share-card'
  */
 const SPARKS = Array.from({ length: 28 }, (_, i) => ({ a: (i / 28) * 360 + ((i * 37) % 11), d: 180 + ((i * 53) % 160), s: 4 + (i % 4) * 2, t: (i % 7) * 40 }))
 
-export function LevelUpBurst({ level, gear, reduced }: { level: number; gear: string | null; reduced: boolean }): React.JSX.Element | null {
+export function LevelUpBurst({ level, gear, reduced, tag = 'Level up', title, rank }: {
+  level?: number; gear: string | null; reduced: boolean
+  /** The Street word on top ("Level up", "Rank up"). */
+  tag?: string
+  /** The big line, in Chakra Petch; defaults to "LV n". */
+  title?: string
+  /** Rank moments use the rank's own colours. */
+  rank?: boolean
+}): React.JSX.Element | null {
   const [phase, setPhase] = useState<'loading' | 'on' | 'done'>('loading')
   useEffect(() => {
     if (reduced) return
@@ -20,7 +28,7 @@ export function LevelUpBurst({ level, gear, reduced }: { level: number; gear: st
   }, [reduced])
   if (reduced || phase !== 'on') return null
   return (
-    <div className="lvl-burst" aria-hidden="true" data-testid="level-burst">
+    <div className={`lvl-burst ${rank ? 'rank' : ''}`} aria-hidden="true" data-testid={rank ? 'rank-burst' : 'level-burst'}>
       <div className="lvl-rays" />
       <div className="lvl-sparks">
         {SPARKS.map((p, i) => (
@@ -28,8 +36,8 @@ export function LevelUpBurst({ level, gear, reduced }: { level: number; gear: st
         ))}
       </div>
       <div className="lvl-stack">
-        <span className="lvl-tag">Level up</span>
-        <span className="lvl-num">LV {level}</span>
+        <span className="lvl-tag">{tag}</span>
+        <span className="lvl-num">{title ?? `LV ${level ?? 1}`}</span>
         {gear && <span className="lvl-gear">New gear: {gear}</span>}
       </div>
     </div>

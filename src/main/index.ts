@@ -4,10 +4,10 @@ import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { IPC } from '../shared/channels'
 import { z } from 'zod'
-import { KNOWN_GAMES, MatchSchema, SessionRecordSchema, flexPlan, progressState, quotaNudge, type Frame, type GameKey } from '@readyup/session'
+import { KNOWN_GAMES, MatchSchema, parseBattleTag, SessionRecordSchema, flexPlan, progressState, quotaNudge, type Frame, type GameKey } from '@readyup/session'
 import {
   ExportPayloadSchema, GameSchema, type CoachView, type DetectGamesResult, LogEventSchema, SettingsPatchSchema, WidgetStateSchema, FLEX_DELETE_ALL_PHRASE,
-  type ChallengeView, type ExportResult, type FlexEntryView, type FlexSaveResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
+  ManualRankSchema, type RankView, type ChallengeView, type ExportResult, type FlexEntryView, type FlexSaveResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
 } from '../shared/ipc'
 import { launchGame, pickShortcut, testLaunches, validateGame } from './launcher'
 import { EventLog, buildExport } from './log'
@@ -27,6 +27,7 @@ import { OverwatchLock, isOverwatch, listWindowsProcesses } from './game-lock'
 import { detectGames, mergeDetected } from './game-detect'
 import { CoachRunner, MATCH_OVER_HOTKEY } from './coach'
 import { SoundPrintStore } from './sound-prints'
+import { OW_PROFILE_HOST, RankService, RankStore, fetchProfileRanks } from './rank'
 import { valorantMatchPhase } from './riot-local'
 import { UpdateRunner, type UpdateEngine } from './updater'
 import { createElectronEngine, createFakeEngine } from './update-engine'
@@ -91,6 +92,27 @@ let owLock: OverwatchLock
 let coach: CoachRunner
 let updater: UpdateRunner
 let prints: SoundPrintStore
+let rankStore: RankStore
+let rank: RankService
+let rankChecking = false
+let rankTimer: NodeJS.Timeout | null = null
+const rankView = (changes: RankView['changes'] = []): RankView => ({ file: rank.state(), changes, checking: rankChecking })
+async function checkRank(reason: 'start' | 'match' | 'manual'): Promise<RankView> {
+  rankChecking = true
+  mainWindow?.webContents.send(IPC.rankEvent, rankView())
+  try { await rank.check(reason) } finally { rankChecking = false }
+  const v = rankView()
+  mainWindow?.webContents.send(IPC.rankEvent, v)
+  return v
+}
+/** Overwatch's profile updates a few minutes after a match, so look then (and again when the game closes). */
+function rankAfterMatch(): void {
+  if (!store.get().owRank.profile) return
+  if (rankTimer) clearTimeout(rankTimer)
+  rankTimer = setTimeout(() => { rankTimer = null; void checkRank('match') }, E2E ? 200 : 4 * 60_000)
+  rankTimer.unref?.()
+}
+let lastCoachGame: string | null = null
 const GameKeyArg = z.enum(KNOWN_GAMES.map((g) => g.key) as [GameKey, ...GameKey[]])
 /** Tests drive the process list and VALORANT's phase through files. */
 const e2eLines = (file: string | undefined): string[] => (file && existsSync(file) ? readFileSync(file, 'utf8').split('\n').map((x) => x.trim().toLowerCase()).filter(Boolean) : [])
@@ -100,6 +122,10 @@ let alarmOnTop = false
 /** Reacts to the coach: the match-over hotkey only while a game runs; on ringing, LevelUp comes to the front. */
 function onCoachView(v: CoachView, startedRinging: boolean, startedCountdown: boolean): void {
   mainWindow?.webContents.send(IPC.coachEvent, v)
+  const ow = 'Overwatch 2'
+  if ((startedCountdown || startedRinging) && v.game === ow) rankAfterMatch()
+  if (lastCoachGame === ow && v.game !== ow) rankAfterMatch()
+  lastCoachGame = v.game
   const wantHotkey = v.mode === 'game' && !E2E
   if (wantHotkey && !hotkeyOn) hotkeyOn = globalShortcut.register(MATCH_OVER_HOTKEY, () => { log.add({ type: 'coach.match_over_hotkey', data: {} }); coach.input({ type: 'match_over' }) })
   if (!wantHotkey && hotkeyOn) { globalShortcut.unregister(MATCH_OVER_HOTKEY); hotkeyOn = false }
@@ -374,7 +400,10 @@ function registerIpc(): void {
   handle(IPC.startupMetrics, () => startup)
   handle(IPC.getSettings, () => store.get())
   handle(IPC.updateSettings, async (_e, patch) => {
+    const before = store.get().owRank
     const next = store.update(SettingsPatchSchema.parse(patch))
+    // Just switched on, or a new BattleTag: read the profile once now.
+    if (next.owRank.profile && (!before.profile || before.battleTag !== next.owRank.battleTag || before.platform !== next.owRank.platform)) void checkRank('manual')
     await syncWidget()
     syncMinuteTimer()
     syncChallenges()
@@ -427,6 +456,16 @@ function registerIpc(): void {
   ipcMain.on(IPC.coachBusy, (e, busy) => {
     if (trustedSender(e)) coach.input({ type: 'busy', busy: busy === true })
   })
+  // ---- Overwatch rank (typed in, or read from the player's own public profile when switched on) ----
+  handle(IPC.rankState, () => rankView())
+  handle(IPC.rankSetManual, (_e, raw) => {
+    const r = ManualRankSchema.parse(raw)
+    rank.setManual(r)
+    log.add({ type: 'rank.manual', data: { role: r.role, tier: r.tier, division: r.division } })
+    return rankView()
+  })
+  handle(IPC.rankCheck, () => checkRank('manual'))
+  handle(IPC.rankNewSeason, () => { rank.newSeason(); return rankView() })
   handle(IPC.challengeSkip, () => { challenges.skipHead(); return challengeView() })
   handle(IPC.challengeComplete, (_e, id) => {
     if (challenges.getState().queue[0]?.id === z.string().max(80).parse(id)) challenges.completeHead()
@@ -605,6 +644,7 @@ function registerIpc(): void {
     active.clear()
     flex.removeAll()
     prints.clear()
+    rankStore.clear()
     log.add({ type: 'data.deleted', data: {} })
     return store.reset()
   })
@@ -760,6 +800,19 @@ app.whenReady().then(() => {
     onEvent: (type, data) => log.add({ type, data })
   })
   prints = new SoundPrintStore(app.getPath('userData'))
+  rankStore = new RankStore(app.getPath('userData'), warn)
+  const owProfileHost = (E2E && process.env.READYUP_E2E_OW_PROFILE_BASE) || OW_PROFILE_HOST
+  rank = new RankService({
+    store: rankStore,
+    records: () => history.list(),
+    profile: () => {
+      const o = store.get().owRank
+      return { enabled: o.profile, battleTag: o.battleTag ? parseBattleTag(o.battleTag) : null, platform: o.platform }
+    },
+    fetchRanks: (tag) => fetchProfileRanks(tag, fetch, owProfileHost),
+    onChange: (_file, changes) => mainWindow?.webContents.send(IPC.rankEvent, rankView(changes)),
+    onEvent: (type, data) => log.add({ type, data })
+  })
   coach = new CoachRunner({
     listProcesses: E2E ? async () => e2eLines(process.env.READYUP_E2E_PROCESSES) : listWindowsProcesses,
     phaseFor: async (game) => {
@@ -832,6 +885,7 @@ app.whenReady().then(() => {
   createTray()
   coach.start()
   updater.sync()
+  void checkRank('start')
   log.add({ type: 'app.start', data: { version: app.getVersion(), packaged: app.isPackaged, hidden: startedHidden } })
   createWindow()
 })
@@ -847,6 +901,7 @@ app.on('before-quit', () => {
   owLock?.stop()
   coach?.stop()
   updater?.stop()
+  if (rankTimer) clearTimeout(rankTimer)
   globalShortcut.unregisterAll()
   twitch?.dispose()
   try {

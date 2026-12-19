@@ -1,6 +1,6 @@
-import type { ActiveSession, GameKey, SessionRecord, SoundPrint } from '@readyup/session'
+import type { ActiveSession, GameKey, OwRole, OwTier, SessionRecord, SoundPrint } from '@readyup/session'
 import type {
-  ChallengeView, CoachView, DetectGamesResult, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PickedShortcut, PowerEvent, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, UpdateView, WidgetState
+  ChallengeView, CoachView, DetectGamesResult, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PickedShortcut, PowerEvent, RankView, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, UpdateView, WidgetState
 } from '../shared/ipc'
 
 export interface ReadyUpApi {
@@ -100,4 +100,14 @@ export interface ReadyUpApi {
   updateCheck(): Promise<UpdateView>
   /** Installs a downloaded update now: LevelUp closes and opens again in a few seconds. */
   updateRestart(): Promise<boolean>
+
+  /** Overwatch rank and the season track. */
+  rankState(): Promise<RankView>
+  /** Your rank, typed in. Stored as "you entered", separate from profile readings. */
+  rankSetManual(reading: { role: OwRole; tier: OwTier; division: number }): Promise<RankView>
+  /** Reads your public Blizzard profile now (only when switched on in Settings). */
+  rankCheck(): Promise<RankView>
+  /** Closes this season (kept in past seasons) and starts a fresh track. */
+  rankNewSeason(): Promise<RankView>
+  onRank(cb: (v: RankView) => void): () => void
 }

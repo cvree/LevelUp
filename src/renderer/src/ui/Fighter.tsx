@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fighterParts, gearFor, type FighterPart, type FighterState, type MuscleGroup } from '@readyup/session'
+import { fighterParts, gearFor, type FighterPart, type FighterState, type MuscleGroup, type RankGear } from '@readyup/session'
 import { BONES, MUSCLES } from './fighter-geometry'
 
 /**
@@ -21,7 +21,7 @@ const AWAKE_MS = 5000
 
 const FIGHTER_TOTAL = (sizes: Sizes): number => Object.values(sizes).reduce((a, b) => a + b, 0)
 
-export function Fighter({ state, from, ghost, pulse = [], size = 220, reduced = false, className = '', alive = false, gearLevel = 0 }: {
+export function Fighter({ state, from, ghost, pulse = [], size = 220, reduced = false, className = '', alive = false, gearLevel = 0, rankGear = [] }: {
   state: FighterState
   from?: FighterState
   /** Decay: your best, drawn as a dashed outline around the muscle you lost ("the ghost of your gains"). */
@@ -36,8 +36,11 @@ export function Fighter({ state, from, ghost, pulse = [], size = 220, reduced = 
   alive?: boolean
   /** Player level (LV from XP): decides the gear the fighter wears. */
   gearLevel?: number
+  /** Season track gear: worn when your Overwatch rank and your season reps both reached the rung. */
+  rankGear?: readonly RankGear[]
 }): React.JSX.Element {
   const gear = new Set(gearFor(gearLevel))
+  const rg = new Set(rankGear)
   const target = fighterParts(state)
   const ghostSizes = ghost ? fighterParts(ghost) : null
   // Shrinking from a bigger `from` (missed days): the muscles flash ember once while they deflate.
@@ -72,7 +75,7 @@ export function Fighter({ state, from, ghost, pulse = [], size = 220, reduced = 
           <circle cx="100" cy="120" r="96" className="inner" />
         </g>
       )}
-      {gear.has('halo') && <ellipse className="gear-halo" cx="100" cy="10" rx="24" ry="6" aria-hidden="true" />}
+      {gear.has('halo') && <ellipse className="gear-halo" cx="100" cy={rg.has('crown') ? 2 : 10} rx="24" ry="6" aria-hidden="true" />}
       <g className="fighter-body">
       {ghostSizes && (
         <g className="fighter-ghost" aria-hidden="true" data-testid="fighter-ghost">
@@ -83,6 +86,7 @@ export function Fighter({ state, from, ghost, pulse = [], size = 220, reduced = 
           })}
         </g>
       )}
+      {rg.has('cape') && <path className="rg rg-cape" d="M72 70 Q58 140 52 200 L76 192 L100 202 L124 192 L148 200 Q142 140 128 70 Z" aria-hidden="true" />}
       <g className="fighter-muscles">
         {MUSCLES.map((m, i) => {
           const k = shown[m.part]
@@ -118,7 +122,40 @@ export function Fighter({ state, from, ghost, pulse = [], size = 220, reduced = 
           <path d="M45 4 L46 12 M155 4 L154 12" />
         </g>
       )}
+      <RankGearLayer gear={rg} />
       </g>
     </svg>
+  )
+}
+
+/** Season gear, drawn over the fighter in each rank's metal (`--rank-*`). One piece per Overwatch tier. */
+function RankGearLayer({ gear }: { gear: ReadonlySet<RankGear> }): React.JSX.Element | null {
+  if (gear.size === 0) return null
+  return (
+    <g className="rank-gear" aria-hidden="true">
+      {gear.has('sweatbands') && <path className="rg rg-sweatbands" d="M36 47 L49 45.5 M151 45.5 L164 47" />}
+      {gear.has('chain') && (
+        <g className="rg rg-chain">
+          <path d="M87 54 Q100 70 113 54" />
+          <circle cx="100" cy="64" r="3.5" />
+        </g>
+      )}
+      {gear.has('kicks') && <path className="rg rg-kicks" d="M66 236 L82 236 M118 236 L134 236" />}
+      {gear.has('pads') && <path className="rg rg-pads" d="M58 72 Q68 56 84 66 M116 66 Q132 56 142 72" />}
+      {gear.has('visor') && <path className="rg rg-visor" d="M87 34 L113 34" />}
+      {gear.has('gauntlets') && (
+        <g className="rg rg-gauntlets">
+          <path d="M45 14 L54 23 L45 32 L36 23 Z" />
+          <path d="M155 14 L164 23 L155 32 L146 23 Z" />
+        </g>
+      )}
+      {gear.has('crown') && <path className="rg rg-crown" d="M86 22 L88 10 L95 17 L100 6 L105 17 L112 10 L114 22 Z" />}
+      {gear.has('belt') && (
+        <g className="rg rg-belt">
+          <path d="M82 140 L118 140" />
+          <circle cx="100" cy="140" r="7" />
+        </g>
+      )}
+    </g>
   )
 }

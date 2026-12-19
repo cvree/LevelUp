@@ -162,6 +162,13 @@ The phases below are ordered for that.
   `packages/session/src/coach.ts`); any loss since your last set makes it a defeat set. Unknown results (hotkey, game closed,
   sound alone, VALORANT) keep your usual set, and the alarm offers "I lost" (L) / "I won" (W). The result is kept on the
   record, marked "end screen" or "you said". Numbers in Settings, on by default.
+- [~] **Rank-linked goals: "Gym rat to Grandmaster" (Overwatch).** ([PR 16](https://github.com/cvree/ReadyUp/pull/16)) cv (2026-12-18): "is it okay to just
+  do overwatch ranks for the rank linked goals". A season track with one rung per Overwatch tier (Bronze to Champion). Your
+  real rank climbs one lane, camera-counted season reps climb the other, and the rung's gear (sweatbands, chain, kicks, pads,
+  visor, gauntlets, cape, crown, belt) goes on the fighter only when both reach it. Rank is typed in, or read from your own
+  public career profile on overwatch.blizzard.com (opt-in, that host only, BattleTag in the address is all it sends; never
+  touches the game). Every reading says where it came from. The profile's season number starts a new track by itself.
+  `needs-cv`: check the profile read against cv's real (public) BattleTag.
 - [ ] `needs-cv` Tune the screen check against cv's real Victory/Defeat screens (a missed end logs the numbers it saw
   when you press Ctrl+Alt+M, never the picture).
 - [ ] `needs-cv` Check each game honours the file: VALORANT settings may sync from Riot's cloud, Overwatch may

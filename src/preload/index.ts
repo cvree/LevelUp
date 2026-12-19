@@ -2,7 +2,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { IPC } from '../shared/channels'
 import type { GameKey } from '@readyup/session'
 import type { ReadyUpApi } from './api'
-import type { ChallengeView, CoachView, FpsLockEventView, PowerEvent, UpdateView } from '../shared/ipc'
+import type { ChallengeView, CoachView, FpsLockEventView, PowerEvent, RankView, UpdateView } from '../shared/ipc'
 
 // The only bridge between the sandboxed UI and the main process. No Node APIs are exposed.
 const api: ReadyUpApi = {
@@ -90,7 +90,16 @@ const api: ReadyUpApi = {
     return () => ipcRenderer.removeListener(IPC.updateEvent, listener)
   },
   updateCheck: () => ipcRenderer.invoke(IPC.updateCheck),
-  updateRestart: () => ipcRenderer.invoke(IPC.updateRestart)
+  updateRestart: () => ipcRenderer.invoke(IPC.updateRestart),
+  rankState: () => ipcRenderer.invoke(IPC.rankState),
+  rankSetManual: (reading) => ipcRenderer.invoke(IPC.rankSetManual, reading),
+  rankCheck: () => ipcRenderer.invoke(IPC.rankCheck),
+  rankNewSeason: () => ipcRenderer.invoke(IPC.rankNewSeason),
+  onRank: (cb) => {
+    const listener = (_e: IpcRendererEvent, v: RankView): void => cb(v)
+    ipcRenderer.on(IPC.rankEvent, listener)
+    return () => ipcRenderer.removeListener(IPC.rankEvent, listener)
+  }
 }
 
 contextBridge.exposeInMainWorld('readyup', api)
