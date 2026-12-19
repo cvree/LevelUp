@@ -61,5 +61,10 @@ export const IPC = {
   updateState: 'update:state',
   updateEvent: 'update:event',
   updateCheck: 'update:check',
-  updateRestart: 'update:restart'
+  updateRestart: 'update:restart',
+  rankState: 'rank:state',
+  rankSetManual: 'rank:set-manual',
+  rankCheck: 'rank:check',
+  rankNewSeason: 'rank:new-season',
+  rankEvent: 'rank:event'
 } as const

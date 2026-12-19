@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { DEFAULT_CHALLENGE_RULES, DEFAULT_COACH, DEFAULT_RESULT_REPS, DEFAULT_DAILY_QUOTA, DEFAULT_ROUTINE, RoutineSchema } from '@readyup/session'
-import type { ChallengeState, ChallengeVerdict, DueReason, FlexShotId, FlexSlot, GameKey, MatchPhase, MatchResult } from '@readyup/session'
+import { DEFAULT_CHALLENGE_RULES, DEFAULT_COACH, DEFAULT_RESULT_REPS, DEFAULT_DAILY_QUOTA, DEFAULT_ROUTINE, OW_ROLES, OW_TIERS, RoutineSchema } from '@readyup/session'
+import type { ChallengeState, ChallengeVerdict, DueReason, FlexShotId, FlexSlot, GameKey, MatchPhase, MatchResult, RankChange, RankFile } from '@readyup/session'
 
 export { IPC } from './channels'
 
@@ -44,6 +44,21 @@ export const CoachSchema = z.object({
 })
 
 export const FpsLockSchema = z.object({ overwatch: z.boolean(), fps: z.number().int().min(15).max(30) })
+
+/** Overwatch rank for the season track. Reading the public profile is off by default; typing your rank in always works. */
+export const OwRankSchema = z.object({
+  /** Read rank from your own public career profile on overwatch.blizzard.com. Off by default. */
+  profile: z.boolean(),
+  /** "Name-1234". Only ever sent as part of that one profile address. */
+  battleTag: z.string().max(40).nullable(),
+  platform: z.enum(['pc', 'console']),
+  /** Which rank the track follows: your best role, or one role. */
+  focus: z.enum(['best', ...OW_ROLES]),
+  /** The rung you're chasing this season. */
+  goal: z.enum(OW_TIERS)
+})
+export type OwRankSettings = z.infer<typeof OwRankSchema>
+export const DEFAULT_OW_RANK: OwRankSettings = { profile: false, battleTag: null, platform: 'pc', focus: 'best', goal: 'grandmaster' }
 
 const CameraChoice = z.object({ deviceId: z.string().max(512), label: z.string().max(512) }).nullable()
 
@@ -101,7 +116,9 @@ export const SettingsSchema = SettingsV3Schema.extend({
   /** Set coach: an alarm and a set after every game (never mid-match), and a work loop with no game open. On by default (cv). */
   coach: CoachSchema.default({ ...DEFAULT_COACH }),
   /** Auto-update from GitHub Releases. On by default (cv, 2026-12-18); the switch is in Settings → Updates. */
-  autoUpdate: z.boolean().default(true)
+  autoUpdate: z.boolean().default(true),
+  /** Overwatch rank and the season track. Added inside v4 with a default, so older v4 files load unchanged. */
+  owRank: OwRankSchema.default({ ...DEFAULT_OW_RANK })
 })
 export type Settings = z.infer<typeof SettingsSchema>
 
@@ -117,7 +134,8 @@ export const DEFAULT_SETTINGS: Settings = {
   autoStart: true,
   gamesScanned: false,
   coach: { ...DEFAULT_COACH },
-  autoUpdate: true
+  autoUpdate: true,
+  owRank: { ...DEFAULT_OW_RANK }
 }
 
 /** Upgrades older settings files without losing choices. */
@@ -125,9 +143,9 @@ export function migrateSettings(raw: unknown): Settings | null {
   const v4 = SettingsSchema.safeParse(raw)
   if (v4.success) return v4.data
   const v3 = SettingsV3Schema.safeParse(raw)
-  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true }
+  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true, owRank: { ...DEFAULT_OW_RANK } }
   const v2 = SettingsV2Schema.safeParse(raw)
-  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true }
+  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true, owRank: { ...DEFAULT_OW_RANK } }
   const v1 = SettingsV1Schema.safeParse(raw)
   if (v1.success) return { ...DEFAULT_SETTINGS, camera: v1.data.camera, mirror: v1.data.mirror }
   return null
@@ -136,7 +154,7 @@ export function migrateSettings(raw: unknown): Settings | null {
 // Fields with a .default() must not fill in their default when a patch leaves them out (that would silently switch
 // them off on every unrelated change), so the patch uses the plain schemas.
 export const SettingsPatchSchema = SettingsSchema.omit({ version: true })
-  .extend({ challenges: ChallengeRulesSchema, fpsLock: FpsLockSchema, autoStart: z.boolean(), gamesScanned: z.boolean(), coach: CoachSchema, autoUpdate: z.boolean() })
+  .extend({ challenges: ChallengeRulesSchema, fpsLock: FpsLockSchema, autoStart: z.boolean(), gamesScanned: z.boolean(), coach: CoachSchema, autoUpdate: z.boolean(), owRank: OwRankSchema })
   .partial()
   .strict()
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>
@@ -222,6 +240,15 @@ export interface CoachView {
   snoozesLeft: number
   snoozedUntil: number | null
 }
+
+/** The season track's data as the renderer sees it. `changes` are what the last update added (for the rank-up moment). */
+export interface RankView {
+  file: RankFile
+  changes: RankChange[]
+  /** A profile check is in flight. */
+  checking: boolean
+}
+export const ManualRankSchema = z.object({ role: z.enum(OW_ROLES), tier: z.enum(OW_TIERS), division: z.number().int().min(1).max(5) }).strict()
 
 export interface PickedShortcut {
   path: string

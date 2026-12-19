@@ -11,7 +11,9 @@ import { History } from './screens/History'
 import { Lobby } from './screens/Lobby'
 import { Onboarding } from './screens/Onboarding'
 import { Ready } from './screens/Ready'
+import { Season } from './screens/Season'
 import { Settings } from './screens/Settings'
+import { LevelUpBurst } from './ui/LevelUpBurst'
 
 export function App(): React.JSX.Element {
   const screen = useStore((s) => s.screen)
@@ -56,9 +58,19 @@ export function App(): React.JSX.Element {
       {screen === 'diagnostics' && <Diagnostics />}
       {screen === 'flex' && <Flex />}
       {screen === 'alarm' && <Alarm />}
+      {screen === 'season' && <Season />}
+      <RankMoment />
       <Announcer />
     </>
   )
+}
+
+/** Rank up or new season gear: the same brief takeover as a level up, on any screen. */
+function RankMoment(): React.JSX.Element | null {
+  const m = useStore((s) => s.rankMoment)
+  const reduced = useStore((s) => s.reducedMotion)
+  if (!m) return null
+  return <LevelUpBurst key={m.key} tag={m.tag} title={m.title} gear={m.gear} reduced={reduced} rank />
 }
 
 function Announcer(): React.JSX.Element {
