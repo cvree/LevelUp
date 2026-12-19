@@ -169,7 +169,7 @@ The phases below are ordered for that.
   public career profile on overwatch.blizzard.com (opt-in, that host only, BattleTag in the address is all it sends; never
   touches the game). Every reading says where it came from. The profile's season number starts a new track by itself.
   `needs-cv`: check the profile read against cv's real (public) BattleTag.
-- [~] **Gym rank: the full rank system.** (PR link below) cv (2026-12-19): "WORK on implementing the utter rank system. Make the site and
+- [~] **Gym rank: the full rank system.** ([PR 18](https://github.com/cvree/ReadyUp/pull/18)) cv (2026-12-19): "WORK on implementing the utter rank system. Make the site and
   app utterly fun." LevelUp's own ranked ladder on the Overwatch tiers, Bronze 5 to Champion 1, 100 SR a division
   (`packages/session/src/gym-rank.ts`, replayed from history, nothing stored). Every ready check is a ranked match: a full set
   wins SR (+ full focus, win streak, extra reps, the daily quota, and "tilt into gains" after a lost match), under half the set
