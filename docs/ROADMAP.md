@@ -144,6 +144,13 @@ The phases below are ordered for that.
   second, last 12 s in memory. Each screen-confirmed end keeps the loudest new 2 s as a "sound print" for that game
   (`packages/session/src/match-sound.ts`, `sound-prints.json`, no audio). After two matches agree, the sound alone ends
   a match, which covers exclusive full screen. Delete all data removes the prints.
+- [~] **Rank-linked goals: "Gym rat to Grandmaster" (Overwatch).** (PR link in the PR) cv (2026-12-18): "is it okay to just
+  do overwatch ranks for the rank linked goals". A season track with one rung per Overwatch tier (Bronze to Champion). Your
+  real rank climbs one lane, camera-counted season reps climb the other, and the rung's gear (sweatbands, chain, kicks, pads,
+  visor, gauntlets, cape, crown, belt) goes on the fighter only when both reach it. Rank is typed in, or read from your own
+  public career profile on overwatch.blizzard.com (opt-in, that host only, BattleTag in the address is all it sends; never
+  touches the game). Every reading says where it came from. The profile's season number starts a new track by itself.
+  `needs-cv`: check the profile read against cv's real (public) BattleTag.
 - [ ] `needs-cv` Tune the screen check against cv's real Victory/Defeat screens (a missed end logs the numbers it saw
   when you press Ctrl+Alt+M, never the picture).
 - [ ] `needs-cv` Check each game honours the file: VALORANT settings may sync from Riot's cloud, Overwatch may

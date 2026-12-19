@@ -35,7 +35,7 @@ describe('settings storage', () => {
       games: [{ id: 'g1', name: 'Overwatch 2', kind: 'url', target: 'battlenet://Pro' }], motion: 'reduced', sound: true, lastSetupOkAt: 5 }
     writeFileSync(join(d, 'settings.json'), JSON.stringify(v2))
     const s = new SettingsStore(d).get()
-    expect(s).toEqual({ ...v2, version: 4, dailyQuota: 30, streamWidget: { enabled: false, port: 47820 }, discordPresence: false, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 }, challenges: DEFAULT_SETTINGS.challenges, fpsLock: { overwatch: false, fps: 20 }, autoStart: true, gamesScanned: false, coach: DEFAULT_SETTINGS.coach })
+    expect(s).toEqual({ ...v2, version: 4, dailyQuota: 30, streamWidget: { enabled: false, port: 47820 }, discordPresence: false, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 }, challenges: DEFAULT_SETTINGS.challenges, fpsLock: { overwatch: false, fps: 20 }, autoStart: true, gamesScanned: false, coach: DEFAULT_SETTINGS.coach, owRank: DEFAULT_SETTINGS.owRank })
     expect(JSON.parse(readFileSync(join(d, 'settings.json'), 'utf8')).dailyQuota).toBe(30)
   })
   it('migrates version 3 settings to 4 with flex check off', () => {
@@ -43,7 +43,7 @@ describe('settings storage', () => {
     const v3 = { version: 3, camera: null, mirror: true, onboarded: true, routine: { focusMinutes: 25, exerciseId: 'squat', reps: 10, gameId: null },
       games: [], motion: 'system', sound: false, lastSetupOkAt: null, dailyQuota: 50, streamWidget: { enabled: true, port: 47821 }, discordPresence: true }
     writeFileSync(join(d, 'settings.json'), JSON.stringify(v3))
-    expect(new SettingsStore(d).get()).toEqual({ ...v3, version: 4, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 }, challenges: DEFAULT_SETTINGS.challenges, fpsLock: { overwatch: false, fps: 20 }, autoStart: true, gamesScanned: false, coach: DEFAULT_SETTINGS.coach })
+    expect(new SettingsStore(d).get()).toEqual({ ...v3, version: 4, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 }, challenges: DEFAULT_SETTINGS.challenges, fpsLock: { overwatch: false, fps: 20 }, autoStart: true, gamesScanned: false, coach: DEFAULT_SETTINGS.coach, owRank: DEFAULT_SETTINGS.owRank })
   })
   it('fills in viewer challenges, switched off, for a version 4 file written before they existed', () => {
     const d = dir()
@@ -67,6 +67,16 @@ describe('settings storage', () => {
     const d = dir()
     writeFileSync(join(d, 'settings.json'), JSON.stringify({ ...DEFAULT_SETTINGS, coach: { enabled: true, everyGames: 2, workLoop: false, workMinutes: 60, sounds: false } }))
     expect(new SettingsStore(d).get().coach).toEqual({ enabled: true, everyGames: 2, workLoop: false, workMinutes: 60, sounds: false, countdownSeconds: 10, matchScreen: true, matchSound: true })
+  })
+  it('a version 4 file from before the season track gets Overwatch rank with profile reading off, and keeps it through other changes', () => {
+    const d = dir()
+    const { owRank: _r, ...early } = DEFAULT_SETTINGS
+    writeFileSync(join(d, 'settings.json'), JSON.stringify({ ...early, onboarded: true }))
+    const s = new SettingsStore(d)
+    expect(s.get().owRank).toEqual({ profile: false, battleTag: null, platform: 'pc', focus: 'best', goal: 'grandmaster' })
+    s.update(SettingsPatchSchema.parse({ owRank: { ...DEFAULT_SETTINGS.owRank, profile: true, battleTag: 'Cv-1234' } }))
+    expect(s.update(SettingsPatchSchema.parse({ dailyQuota: 45 })).owRank).toMatchObject({ profile: true, battleTag: 'Cv-1234' })
+    expect(() => SettingsPatchSchema.parse({ owRank: { ...DEFAULT_SETTINGS.owRank, goal: 'mythic' } })).toThrow()
   })
   it('migrates milestone 1 settings without losing the camera choice', () => {
     const d = dir()

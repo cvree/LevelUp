@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { FLEX_DELETE_ALL_PHRASE, type ChallengeView, type FpsLockView, type TwitchStatusView } from '@shared/ipc'
 import { EXERCISE_LIST } from '@readyup/exercise'
+import { OW_ROLES, OW_TIERS, ROLE_NAME, TIER_NAME, parseBattleTag } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { playFanfare, playReadyChord, startAlarm } from '../state/sound'
@@ -63,6 +64,7 @@ export function Settings(): React.JSX.Element {
         </div>
 
         <CoachSettings />
+        <RankSettings />
 
         <div className="set-group" aria-labelledby="set-camera">
           <h2 id="set-camera" className="h2">Camera</h2>
@@ -398,6 +400,62 @@ function FpsLockSettings(): React.JSX.Element {
       )}
       {copy && <p className={view?.state === 'error' || view?.state === 'no_file' ? 'fine warn' : 'fine'} role="status" data-testid="fps-lock-status">{copy}</p>}
       <p className="fine">LevelUp changes one line in Overwatch's own settings file (the frame rate cap) and saves your number first. No admin rights, and it never touches the game itself. Switch this off and your own limit comes straight back.</p>
+    </div>
+  )
+}
+
+/** Overwatch rank for the season track: typed in on the Season screen, or read from your own public profile. */
+function RankSettings(): React.JSX.Element {
+  const o = useStore((s) => s.settings.owRank)
+  const [tag, setTag] = useState(o.battleTag ? o.battleTag.replace('-', '#') : '')
+  const [bad, setBad] = useState(false)
+  const set = (patch: Partial<typeof o>): void => void C.updateSettings({ owRank: { ...o, ...patch } })
+  const saveTag = (): void => {
+    const parsed = parseBattleTag(tag)
+    setBad(tag.trim() !== '' && !parsed)
+    if (parsed && parsed !== o.battleTag) set({ battleTag: parsed })
+    if (tag.trim() === '' && o.battleTag) set({ battleTag: null, profile: false })
+  }
+  return (
+    <div className="set-group" aria-labelledby="set-rank">
+      <h2 id="set-rank" className="h2">Overwatch rank</h2>
+      <p className="fine">Your rank climbs one lane of the season track and your reps climb the other. Type it in on the Season screen, or let LevelUp read it.</p>
+      <label className="field">
+        <span className="field-label">BattleTag</span>
+        <input value={tag} maxLength={40} placeholder="Name#1234" autoComplete="off" spellCheck={false} data-testid="rank-battletag"
+          onChange={(e) => { setTag(e.target.value); setBad(false) }} onBlur={saveTag} onKeyDown={(e) => { if (e.key === 'Enter') saveTag() }}
+          aria-invalid={bad} aria-describedby={bad ? 'tag-help' : undefined} />
+      </label>
+      {bad && <p className="fine warn" id="tag-help" role="alert">That doesn't look like a BattleTag. It's your name, a #, then 4 to 6 numbers.</p>}
+      <label className="check">
+        <input type="checkbox" checked={o.profile} disabled={!o.battleTag} data-testid="rank-profile"
+          onChange={(e) => set({ profile: e.target.checked })} />
+        Read my rank from my public Overwatch profile
+      </label>
+      {o.profile && (
+        <fieldset className="radios">
+          <legend className="field-label">Platform</legend>
+          <label className="radio"><input type="radio" name="ow-platform" checked={o.platform === 'pc'} onChange={() => set({ platform: 'pc' })} /> PC</label>
+          <label className="radio"><input type="radio" name="ow-platform" checked={o.platform === 'console'} onChange={() => set({ platform: 'console' })} /> Console</label>
+        </fieldset>
+      )}
+      <p className="fine">When this is on, LevelUp asks overwatch.blizzard.com for your career profile page (your BattleTag is in the address) when it starts, a few minutes after an Overwatch match, and when you press Check. It talks to no other site and sends nothing else. Your profile has to be public: in Overwatch, Options, Social, Career profile visibility. LevelUp never touches the game, so anti-cheat has nothing to see.</p>
+      <div className="set-grid">
+        <label className="field">
+          <span className="field-label">Track follows</span>
+          <select value={o.focus} onChange={(e) => set({ focus: e.target.value as typeof o.focus })} data-testid="rank-focus">
+            <option value="best">My best role</option>
+            {OW_ROLES.map((r) => <option key={r} value={r}>{ROLE_NAME[r]}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          <span className="field-label">Season goal</span>
+          <select value={o.goal} onChange={(e) => set({ goal: e.target.value as typeof o.goal })} data-testid="rank-goal">
+            {OW_TIERS.map((t) => <option key={t} value={t}>{TIER_NAME[t]}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="row tight"><button className="btn small ghost" onClick={() => C.go('season')}>Open the season track</button></div>
     </div>
   )
 }

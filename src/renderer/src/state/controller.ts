@@ -1,9 +1,9 @@
 import {
-  answerTask, applyOverride, isQuickSet, quickSet, routineForChallenge, setAnswersChallenge, elapsedMs, endFocus, flexDueAt, flexPlan, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
-  type ActiveSession, type FlexPlan, type FlexSlot, type MoveOverride, type TaskResult
+  formatRank, newRankGear, seasonTrack, answerTask, applyOverride, isQuickSet, quickSet, routineForChallenge, setAnswersChallenge, elapsedMs, endFocus, flexDueAt, flexPlan, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
+  type ActiveSession, type OwRole, type OwTier, type RankChange, type SeasonTrack, type FlexPlan, type FlexSlot, type MoveOverride, type TaskResult
 } from '@readyup/session'
 import { EXERCISE_NAMES, exerciseById } from '@readyup/exercise'
-import type { CoachView, Settings, SettingsPatch } from '@shared/ipc'
+import type { CoachView, RankView, Settings, SettingsPatch } from '@shared/ipc'
 import { engine, type TallyView } from '../engine/engine'
 import { useApp } from '../engine/store'
 import { playFanfare, playReadyChord } from './sound'
@@ -50,6 +50,9 @@ export async function boot(): Promise<void> {
   listener = new MatchListener(api(), runtime.e2e)
   api().onCoach(onCoach)
   void api().coachState().then(onCoach)
+  api().onRank(onRank)
+  void api().rankState().then((rank) => { set({ rank }); lastWorn = track()?.worn.length ?? null })
+  useStore.subscribe((s, prev) => { if (s.history !== prev.history) checkNewGear() })
   if (settings.flexCheck.enabled) void refreshFlex()
   engine.onTally(onTally)
   if (active && active.phase === 'move') engine.setExercise(active.move.exerciseId, { cameraCounted: active.move.cameraCounted, corrections: active.move.corrections })
@@ -68,6 +71,65 @@ function applyMotion(s: Settings): void {
   const reduced = s.motion === 'reduced' || (s.motion === 'system' && system)
   document.documentElement.dataset.motion = reduced ? 'reduced' : 'full'
   set({ reducedMotion: reduced })
+}
+
+// ---------------------------------------------------------------- Overwatch rank and the season track
+
+/** The season track from the current rank file and history, or null before it loads. */
+export function track(s = get()): SeasonTrack | null {
+  return s.rank ? seasonTrack(s.rank.file, s.history, s.settings.owRank.focus, s.settings.owRank.goal) : null
+}
+
+let lastWorn: number | null = null
+let momentKey = 0
+
+function moment(tag: string, title: string, gear: string | null): void {
+  // The toast carries the news (and reaches screen readers); full motion adds the brief takeover.
+  toast(`${tag}: ${title}.${gear ? ` New gear: ${gear}.` : ''}`)
+  if (!get().reducedMotion) set({ rankMoment: { tag, title, gear, key: ++momentKey } })
+}
+
+/** A rung's gear became worn (either lane caught up): celebrate it once. */
+function checkNewGear(before?: SeasonTrack | null): void {
+  const t = track()
+  if (!t) return
+  if (lastWorn !== null && t.worn.length > lastWorn) {
+    const fresh = before ? newRankGear(before, t) : t.rungs.filter((r) => r.worn).slice(lastWorn).map((r) => r.name)
+    if (fresh.length) moment('Season gear', 'Earned in game and in the gym', fresh.join(', '))
+  }
+  lastWorn = t.worn.length
+}
+
+function onRank(rank: RankView): void {
+  const before = track()
+  set({ rank })
+  const up = rank.changes.filter((c): c is RankChange & { kind: 'tier_up' | 'promoted' } => c.kind === 'tier_up' || c.kind === 'promoted')
+  const best = up.sort((a, b) => (b.kind === 'tier_up' ? 1 : 0) - (a.kind === 'tier_up' ? 1 : 0))[0]
+  const after = track()
+  const fresh = before && after ? newRankGear(before, after) : []
+  if (best) {
+    moment(best.kind === 'tier_up' ? 'Rank up' : 'Promoted', formatRank(best.to), fresh.length ? fresh.join(', ') : null)
+    lastWorn = after?.worn.length ?? lastWorn
+  } else checkNewGear(before)
+}
+
+export async function setRank(role: OwRole, tier: OwTier, division: number): Promise<void> {
+  onRank(await api().rankSetManual({ role, tier, division }))
+}
+
+export async function checkRankNow(): Promise<void> {
+  const v = await api().rankCheck()
+  onRank(v)
+  const o = v.file.lastCheck?.outcome
+  if (o === 'not_found') toast("Couldn't find that BattleTag. Check the spelling and the number after the #.", 'error')
+  else if (o === 'no_ranks') toast('No ranks on that profile. Set it to public in Overwatch (Options, Social, Career profile visibility), or play a competitive game this season.', 'error')
+  else if (o === 'error') toast("Couldn't reach the Overwatch profile site. Try again in a bit, or type your rank in.", 'error')
+}
+
+export async function newSeason(): Promise<void> {
+  const v = await api().rankNewSeason()
+  set({ rank: v })
+  lastWorn = track()?.worn.length ?? null
 }
 
 // ---------------------------------------------------------------- navigation and settings

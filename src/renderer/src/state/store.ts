@@ -1,9 +1,9 @@
 import { create } from 'zustand'
 import type { ActiveSession, FlexSlot, SessionRecord } from '@readyup/session'
-import { DEFAULT_SETTINGS, type ChallengeView, type CoachView, type RuntimeConfig, type Settings } from '@shared/ipc'
+import { DEFAULT_SETTINGS, type ChallengeView, type CoachView, type RankView, type RuntimeConfig, type Settings } from '@shared/ipc'
 
 export type Screen =
-  | 'boot' | 'onboarding' | 'lobby' | 'focus' | 'review' | 'setup' | 'move' | 'ready' | 'history' | 'settings' | 'diagnostics' | 'flex' | 'alarm'
+  | 'boot' | 'onboarding' | 'lobby' | 'focus' | 'review' | 'setup' | 'move' | 'ready' | 'history' | 'settings' | 'diagnostics' | 'flex' | 'alarm' | 'season'
 
 export interface AppStore {
   screen: Screen
@@ -27,6 +27,10 @@ export interface AppStore {
   challenges: ChallengeView | null
   /** Set coach: game or work mode, and whether the alarm is ringing. */
   coach: CoachView | null
+  /** Overwatch rank readings and the season, kept fresh by the main process. */
+  rank: RankView | null
+  /** The rank-up or new-gear moment to play once (full motion), or null. */
+  rankMoment: { tag: string; title: string; gear: string | null; key: number } | null
 }
 
 export const useStore = create<AppStore>(() => ({
@@ -43,5 +47,7 @@ export const useStore = create<AppStore>(() => ({
   flex: null,
   flexPrompt: null,
   challenges: null,
-  coach: null
+  coach: null,
+  rank: null,
+  rankMoment: null
 }))

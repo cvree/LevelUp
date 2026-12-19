@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
-import { FEEDS, elapsedMs, fighterState, nextGear, nextPart, type MuscleGroup, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
+import { FEEDS, formatRank, elapsedMs, fighterState, nextGear, nextPart, type MuscleGroup, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { CoachLine } from '../ui/CoachLine'
@@ -30,7 +30,8 @@ export function Lobby(): React.JSX.Element {
   useKeys({
     Enter: () => (isReady ? void C.launch() : inProgress ? C.continueActive() : void C.startFocus(task)),
     h: () => C.go('history'),
-    e: () => C.go('settings')
+    e: () => C.go('settings'),
+    r: () => C.go('season')
   }, ['Enter'])
 
   useEffect(() => {
@@ -41,6 +42,8 @@ export function Lobby(): React.JSX.Element {
   const head = settings.challenges.enabled ? challengeView?.state.queue[0] : undefined
   const next = head ? { ...settings, routine: routineForChallenge(settings.routine, head) } : settings
   const slots = slotsFor(next, active, t)
+  useStore((s) => s.rank) // re-render when rank readings arrive
+  const track = C.track()
   return (
     <Shell title="Home">
       <div className="lobby-grid">
@@ -102,7 +105,7 @@ export function Lobby(): React.JSX.Element {
       </section>
       <aside className="fighter-card" aria-label="Your fighter">
         <p className="eyebrow">Your fighter</p>
-        <Fighter state={fighter} size={220} reduced={reduced} alive gearLevel={progress.level} />
+        <Fighter state={fighter} size={220} reduced={reduced} alive gearLevel={progress.level} rankGear={track?.worn ?? []} />
         <XpBar p={progress} />
         <ul className="fighter-groups">
           <li>legs <b>{fighter.muscles.legs.level}</b></li>
@@ -110,9 +113,13 @@ export function Lobby(): React.JSX.Element {
           <li>chest <b>{fighter.muscles.chest.level}</b></li>
           <li>core <b>{fighter.muscles.core.level}</b></li>
         </ul>
+        {track?.peak && (
+          <p className={`lobby-rank t-${track.peak.tier}`} data-testid="lobby-rank">Overwatch <b>{formatRank(track.peak)}</b> · {track.worn.length}/9 season gear</p>
+        )}
         <p className="fighter-note">{fighterNote(fighter, progress.level, (FEEDS[settings.routine.exerciseId] ?? []).map((x) => x.group), exerciseById(settings.routine.exerciseId).copy.unit)}</p>
         <div className="row">
           <button className="btn ghost small share-btn" onClick={() => setSharing(true)} data-testid="share-open">Make a share card</button>
+          <button className="btn ghost small" onClick={() => C.go('season')} data-testid="season-open">Season track</button>
           <button className="btn ghost small" onClick={() => C.go('flex')} data-testid="flex-open">{settings.flexCheck.enabled ? 'Flex timeline' : 'Flex check'}</button>
         </div>
         <ShareCardSheet open={sharing} onClose={() => setSharing(false)} />

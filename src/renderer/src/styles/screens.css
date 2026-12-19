@@ -420,6 +420,22 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; box-sh
 .gear-sparks path { fill: none; stroke: var(--hype); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px var(--hype)); }
 .fighter.alive .gear-sparks { animation: zap 2.6s steps(1) infinite; }
 @keyframes zap { 0%, 100% { opacity: 1; } 8% { opacity: .2; } 12% { opacity: 1; } 60% { opacity: .5; } 64% { opacity: 1; } }
+/* Season track gear (Overwatch rank metals). */
+.rg { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.rg-sweatbands { stroke: var(--rank-bronze); stroke-width: 7; filter: drop-shadow(0 0 3px var(--rank-bronze)); }
+.rg-chain path { stroke: var(--rank-silver); stroke-width: 2.2; stroke-dasharray: 2.5 2; }
+.rg-chain circle { fill: var(--rank-silver); stroke: none; filter: drop-shadow(0 0 4px var(--rank-silver)); }
+.rg-kicks { stroke: var(--rank-gold); stroke-width: 8; filter: drop-shadow(0 0 5px var(--rank-gold)); }
+.rg-pads { stroke: var(--rank-platinum); stroke-width: 6; filter: drop-shadow(0 0 4px var(--rank-platinum)); }
+.rg-visor { stroke: var(--rank-emerald); stroke-width: 5; filter: drop-shadow(0 0 6px var(--rank-emerald)); }
+.rg-gauntlets path { fill: color-mix(in srgb, var(--rank-diamond) 35%, transparent); stroke: var(--rank-diamond); stroke-width: 2; filter: drop-shadow(0 0 6px var(--rank-diamond)); }
+.rg-cape { fill: color-mix(in srgb, var(--rank-master) 22%, transparent); stroke: var(--rank-master); stroke-width: 1.5; opacity: .9; }
+.fighter.alive .rg-cape { transform-box: fill-box; transform-origin: 50% 0; animation: cape 3.2s ease-in-out infinite; }
+@keyframes cape { 50% { transform: skewX(2deg) scaleY(1.02); } }
+.rg-crown { fill: color-mix(in srgb, var(--rank-grandmaster) 40%, transparent); stroke: var(--rank-grandmaster); stroke-width: 2; filter: drop-shadow(0 0 7px var(--rank-grandmaster)); }
+.rg-belt path { stroke: var(--rank-champion); stroke-width: 6; }
+.rg-belt circle { fill: var(--rank-champion); stroke: var(--rank-gold); stroke-width: 2; filter: drop-shadow(0 0 8px var(--rank-champion)); }
+
 .gear-halo { fill: none; stroke: var(--gold); stroke-width: 3; filter: drop-shadow(0 0 8px var(--gold)); }
 .fighter.resting * { animation-play-state: paused !important; }
 :root[data-motion="reduced"] .fighter * { animation: none !important; }
@@ -449,3 +465,51 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; box-sh
 .lvl-gear { margin-top: 10px; padding: 6px 14px; font: 600 15px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink);
   background: var(--hype); box-shadow: 0 0 24px var(--hype); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); animation: lvl-up 2.2s 420ms cubic-bezier(.2,.8,.2,1) both; }
 @keyframes lvl-up { 0% { transform: translateY(24px); opacity: 0; } 18%, 78% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------------------------------------------------------------- season track (Overwatch rank) */
+.season { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.season .display { font-size: clamp(40px, 5.2vw, 72px); }
+.season-line { color: var(--paper); }
+.rank-chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.rank-chip { --t: var(--mist); display: grid; gap: 2px; padding: 8px 14px 9px; border: 1px solid color-mix(in srgb, var(--t) 55%, var(--line)); border-radius: var(--radius);
+  background: color-mix(in srgb, var(--t) 9%, var(--ink-2)); box-shadow: 0 0 18px -8px var(--t); }
+.rank-chip b { font: 800 22px/1 var(--display); font-stretch: 120%; text-transform: uppercase; color: var(--t); }
+.rank-role, .rank-src { font: 500 11px/1.2 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--mist); }
+.rank-src { letter-spacing: .04em; text-transform: none; }
+.rank-form { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; }
+.rank-form .division { display: flex; flex-direction: row; flex-wrap: wrap; gap: 14px; align-items: center; border: 0; padding: 0; margin: 0; align-self: end; }
+.rank-form .division legend { margin-bottom: 6px; }
+.rank-form .set-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+
+.ladder { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+.rung { --t: var(--mist); display: grid; grid-template-columns: 210px minmax(0, 1fr) 150px; grid-template-areas: "tier gear lanes" "tier words lanes";
+  column-gap: 16px; align-items: center; padding: 9px 14px; border: 1px solid var(--line); border-left: 4px solid color-mix(in srgb, var(--t) 40%, var(--line));
+  border-radius: var(--radius); background: var(--ink-2); }
+.rung-tier { grid-area: tier; display: flex; align-items: center; gap: 8px; font: 800 17px/1 var(--display); font-stretch: 120%; text-transform: uppercase; color: color-mix(in srgb, var(--t) 70%, var(--mist)); }
+.rung-gear { grid-area: gear; font-weight: 600; color: var(--paper); }
+.rung-words { grid-area: words; font-size: 13px; color: var(--mist); }
+.rung-lanes { grid-area: lanes; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.lane { position: relative; overflow: hidden; padding: 5px 0; text-align: center; font: 500 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase;
+  color: var(--mist); border: 1px solid var(--line); border-radius: 4px; isolation: isolate; }
+.lane i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--gold) 16%, transparent); z-index: -1; }
+.lane.on { color: var(--gold-ink); background: var(--t); border-color: var(--t); }
+.lane-gym.on { background: var(--gold); border-color: var(--gold); }
+.rung.is-locked { opacity: .72; }
+.rung.is-worn { border-color: color-mix(in srgb, var(--t) 60%, var(--line)); border-left-color: var(--t); background: linear-gradient(90deg, color-mix(in srgb, var(--t) 14%, var(--ink-2)), var(--ink-2) 70%);
+  box-shadow: 0 0 22px -10px var(--t); }
+.rung.is-worn .rung-tier { color: var(--t); text-shadow: 0 0 12px color-mix(in srgb, var(--t) 60%, transparent); }
+.rung-goal { padding: 3px 6px; font: 600 10px/1 var(--mono); letter-spacing: .14em; color: var(--ink); background: var(--paper); border-radius: 3px; }
+.rung.is-goal { outline: 1px dashed color-mix(in srgb, var(--paper) 45%, transparent); outline-offset: 2px; }
+.season-footer { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.season-fighter { position: sticky; top: 16px; }
+.season-fighter .fighter-level small { font-size: 16px; color: var(--mist); }
+.lobby-rank { display: flex; align-items: center; gap: 8px; margin: 0; font: 500 12px/1.2 var(--mono); color: var(--mist); }
+.lobby-rank b { color: var(--t, var(--paper)); font: 700 14px/1 var(--display); text-transform: uppercase; letter-spacing: .04em; }
+/* Rank colours last, so they win over each component's grey default. */
+.t-bronze { --t: var(--rank-bronze); } .t-silver { --t: var(--rank-silver); } .t-gold { --t: var(--rank-gold); }
+.t-platinum { --t: var(--rank-platinum); } .t-emerald { --t: var(--rank-emerald); } .t-diamond { --t: var(--rank-diamond); }
+.t-master { --t: var(--rank-master); } .t-grandmaster { --t: var(--rank-grandmaster); } .t-champion { --t: var(--rank-champion); }
+.lvl-burst.rank .lvl-num { text-shadow: 0 0 26px var(--rank-gold); }
+.lvl-burst.rank .lvl-gear { background: var(--rank-gold); box-shadow: 0 0 24px var(--rank-gold); }
+@media (max-width: 860px) { .rung { grid-template-columns: 110px minmax(0, 1fr); grid-template-areas: "tier gear" "tier words" "lanes lanes"; row-gap: 6px; } }
+@media (prefers-reduced-motion: reduce) { .rung, .rank-chip { transition: none; } }
