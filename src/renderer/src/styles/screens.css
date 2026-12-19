@@ -527,6 +527,63 @@ svg.fighter.shrinking .fighter-muscles ellipse { animation: deflate 1000ms ease-
 .season-fighter .fighter-level small { font-size: 16px; color: var(--mist); }
 .lobby-rank { display: flex; align-items: center; gap: 8px; margin: 0; font: 500 12px/1.2 var(--mono); color: var(--mist); }
 .lobby-rank b { color: var(--t, var(--paper)); font: 700 14px/1 var(--display); text-transform: uppercase; letter-spacing: .04em; }
+/* ---------------------------------------------------------------- gym rank (SR ladder on Overwatch tiers) */
+.emblem { --t: var(--mist); flex: none; overflow: visible; }
+.emblem-plate { fill: color-mix(in srgb, var(--t) 12%, var(--ink)); stroke: var(--t); stroke-width: 3; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--t) 70%, transparent)); }
+.emblem-rim { fill: none; stroke: color-mix(in srgb, var(--t) 45%, transparent); stroke-width: 1.2; }
+.emblem-glyph path { fill: none; stroke: var(--t); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.emblem-glyph path.fill { fill: var(--t); stroke-width: 1.5; }
+.emblem-pip { fill: var(--line); }
+.emblem-pip.on { fill: var(--t); filter: drop-shadow(0 0 3px var(--t)); }
+.sr-bar { --t: var(--gold); position: relative; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--t) 12%, var(--ink)); border: 1px solid var(--line); overflow: hidden; }
+.sr-bar i { position: absolute; inset: 0 auto 0 0; }
+.sr-from { background: color-mix(in srgb, var(--t) 35%, transparent); }
+.sr-fill { background: var(--t); box-shadow: 0 0 10px var(--t); }
+.ready.animate .sr-fill { animation: sr-fill 900ms 350ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes sr-fill { from { width: var(--from); } }
+.gym-q { display: grid; place-items: center; width: 34px; height: 38px; font: 800 20px/1 var(--display); color: var(--mist); border: 2px dashed var(--line); border-radius: 6px; }
+.gym-q.big { width: 92px; height: 103px; font-size: 44px; }
+
+.rank-gain { flex-direction: row; gap: 16px; align-items: center; max-width: 600px; padding: 12px 16px; margin-top: 12px; }
+.rank-gain-body { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+.rank-gain-top { display: flex; align-items: baseline; gap: 12px; margin: 0; font: 500 13px/1.2 var(--mono); color: var(--mist); }
+.rank-gain-top span b { color: var(--t); font: 700 15px/1 var(--display); text-transform: uppercase; letter-spacing: .04em; }
+.sr-gain { font: 800 30px/1 var(--display); font-stretch: 120%; color: var(--gold); text-shadow: 0 0 14px color-mix(in srgb, var(--gold) 55%, transparent); font-variant-numeric: tabular-nums; }
+.rank-gain.loss .sr-gain, .rank-gain.decay .sr-gain { color: var(--warn); text-shadow: none; }
+.sr-parts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sr-parts li { padding: 3px 8px; font: 500 11px/1.3 var(--mono); color: var(--mist); border: 1px solid var(--line); border-radius: 4px; }
+.sr-parts li b { color: var(--gold); font-weight: 600; }
+.sr-parts li.neg b { color: var(--warn); }
+.sr-parts li.x2 { border-color: color-mix(in srgb, var(--hype) 50%, var(--line)); } .sr-parts li.x2 b { color: var(--hype); }
+.ready.animate .sr-parts li { animation: fade 260ms both; }
+.ready.animate .sr-parts li:nth-child(1) { animation-delay: 500ms; } .ready.animate .sr-parts li:nth-child(2) { animation-delay: 620ms; }
+.ready.animate .sr-parts li:nth-child(3) { animation-delay: 740ms; } .ready.animate .sr-parts li:nth-child(n+4) { animation-delay: 860ms; }
+.placement-pips { display: grid; justify-items: center; gap: 6px; }
+.placement-pips span { font: 800 34px/1 var(--display); color: var(--hype); }
+.placement-pips div { display: flex; gap: 4px; }
+.placement-pips i { width: 10px; height: 6px; border-radius: 1px; background: var(--line); }
+.placement-pips i.on { background: var(--hype); box-shadow: 0 0 6px var(--hype); }
+
+.gym-row { --t: var(--mist); display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 10px; text-align: left; font: 500 12px/1.3 var(--mono); color: var(--mist);
+  background: color-mix(in srgb, var(--t) 7%, transparent); border: 1px solid color-mix(in srgb, var(--t) 35%, var(--line)); border-radius: var(--radius); cursor: pointer; }
+.gym-row b { color: var(--t); font: 700 14px/1 var(--display); text-transform: uppercase; letter-spacing: .04em; }
+.gym-row:hover, .gym-row:focus-visible { border-color: var(--t); }
+
+.gym-panel { --t: var(--mist); display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border-color: color-mix(in srgb, var(--t) 40%, var(--line)); box-shadow: 0 0 30px -16px var(--t); }
+.gym-head { display: flex; align-items: center; gap: 18px; }
+.gym-title { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.gym-title .eyebrow { margin: 0; }
+.gym-name { margin: 0; font: 800 38px/1 var(--display); font-stretch: 120%; text-transform: uppercase; color: var(--t); text-shadow: 0 0 18px color-mix(in srgb, var(--t) 45%, transparent); }
+.gym-line { margin: 0; font-weight: 600; color: var(--paper); }
+.gym-rivalry { margin: 0; padding-left: 10px; border-left: 3px solid var(--hype); font: 600 14px/1.35 var(--body); color: var(--hype); }
+.gym-matches { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.gym-match { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px 48px; gap: 10px; align-items: center; padding: 5px 10px; font: 500 12px/1.3 var(--mono); color: var(--mist);
+  border-left: 3px solid var(--gold); background: color-mix(in srgb, var(--gold) 5%, transparent); border-radius: 3px; }
+.gym-match.loss, .gym-match.decay { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 5%, transparent); }
+.gm-kind { color: var(--paper); font-weight: 600; } .gm-why { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-sr { text-align: right; font: 700 14px/1 var(--display); color: var(--gold); font-variant-numeric: tabular-nums; }
+.gym-match.loss .gm-sr, .gym-match.decay .gm-sr { color: var(--warn); }
+@media (prefers-reduced-motion: reduce) { .ready .sr-fill, .ready .sr-parts li { animation: none; } }
 /* Rank colours last, so they win over each component's grey default. */
 .t-bronze { --t: var(--rank-bronze); } .t-silver { --t: var(--rank-silver); } .t-gold { --t: var(--rank-gold); }
 .t-platinum { --t: var(--rank-platinum); } .t-emerald { --t: var(--rank-emerald); } .t-diamond { --t: var(--rank-diamond); }

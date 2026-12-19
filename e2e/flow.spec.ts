@@ -55,6 +55,8 @@ test('first run → focus → task → move → ready → launch → history, us
     // The fighter grows from those camera-counted push-ups.
     await expect(win.getByTestId('growth-line')).toHaveText('New muscle: biceps + chest.')
     await expect(win.getByTestId('xp-gain')).toContainText('XP')
+    // First ranked match: a placement, counted double.
+    await expect(win.getByTestId('rank-gain')).toContainText('Placement 1 of 5')
 
     // Ready: Enter launches the chosen game (recorded, not opened, in tests).
     await win.keyboard.press('Enter')

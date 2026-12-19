@@ -29,7 +29,7 @@ test('work loop: with no game open the alarm takes over Home, Enter starts a set
     await expect(win.getByTestId('alarm-snooze')).toContainText('2 left')
     await win.keyboard.press('Enter')
     await finishWithOverride(win)
-    await expect(win.getByText('Set logged as an override. Back to it.')).toBeVisible()
+    await expect(win.getByText('Set logged as an override, unranked. Back to it.')).toBeVisible()
     await expect(win.locator('.lobby')).toBeVisible()
   } finally {
     await app.close()

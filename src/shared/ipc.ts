@@ -313,7 +313,9 @@ export const WidgetStateSchema = z.object({
   quota: z.number().int().min(1),
   fighter: z.object({ legs: z.number().min(0).max(1), arms: z.number().min(0).max(1), chest: z.number().min(0).max(1), core: z.number().min(0).max(1) }),
   /** The next viewer challenge, if challenges are on. Twitch login names only (text). */
-  challenge: z.object({ id: z.string().max(80), viewer: z.string().max(40), reps: z.number().int().min(1), exercise: z.string().max(40), waiting: z.number().int().min(0) }).nullable().default(null)
+  challenge: z.object({ id: z.string().max(80), viewer: z.string().max(40), reps: z.number().int().min(1), exercise: z.string().max(40), waiting: z.number().int().min(0) }).nullable().default(null),
+  /** Gym rank once placed: "Gold 2", its 0-44 ladder step (for the rank-up alert) and SR. Text and numbers only. */
+  gymRank: z.object({ name: z.string().max(24), step: z.number().int().min(0).max(44), sr: z.number().int().min(0) }).nullable().default(null)
 }).strict()
 export type WidgetState = z.infer<typeof WidgetStateSchema>
 

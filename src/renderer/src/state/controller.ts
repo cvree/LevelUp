@@ -1,6 +1,7 @@
 import {
   formatRank, newRankGear, seasonTrack, answerTask, applyOverride, coachSet, isQuickSet, quickSet, routineForChallenge, setAnswersChallenge, elapsedMs, endFocus, flexDueAt, flexPlan, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
-  type ActiveSession, type CoachSet, type OwRole, type OwTier, type RankChange, type SeasonTrack, type FlexPlan, type MatchResult, type FlexSlot, type MoveOverride, type TaskResult
+  type ActiveSession, type CoachSet, type OwRole, type OwTier, type RankChange, type SeasonTrack, type FlexPlan, type MatchResult, type FlexSlot, type MoveOverride, type TaskResult,
+  PLACEMENT_MATCHES, gymRank, gymMoment, type GymRank
 } from '@readyup/session'
 import { EXERCISE_NAMES, exerciseById } from '@readyup/exercise'
 import type { CoachView, RankView, Settings, SettingsPatch } from '@shared/ipc'
@@ -80,6 +81,23 @@ function applyMotion(s: Settings): void {
 /** The season track from the current rank file and history, or null before it loads. */
 export function track(s = get()): SeasonTrack | null {
   return s.rank ? seasonTrack(s.rank.file, s.history, s.settings.owRank.focus, s.settings.owRank.goal) : null
+}
+
+// ---------------------------------------------------------------- gym rank
+
+/** Your gym rank, replayed from history (nothing stored). */
+export function gym(s = get()): GymRank {
+  return gymRank(s.history, now(), s.settings.dailyQuota)
+}
+
+/** Placement done or a new division: the takeover. Returns a short SR note for the quick-set toast. */
+function gymNews(before: GymRank, after: GymRank): string {
+  const m = gymMoment(before, after)
+  if (m?.kind === 'placed') moment('Placed', m.title, null)
+  else if (m?.kind === 'tier_up' || m?.kind === 'promoted') moment('Rank up', m.title, null)
+  const last = after.events.at(-1)
+  if (!last || last.kind === 'unranked' || last.at < now() - 60_000) return ''
+  return last.placement ? ` Placement ${PLACEMENT_MATCHES - after.placementsLeft} of ${PLACEMENT_MATCHES}.` : ` ${last.delta >= 0 ? '+' : ''}${last.delta} SR.`
 }
 
 let lastWorn: number | null = null
@@ -394,8 +412,10 @@ async function goReady(): Promise<void> {
   if (!a || a.phase !== 'move') return
   const ready = markReady(a, now())
   await persist(ready)
+  const gymBefore = gym()
   const history = await api().saveRecord(toRecord(ready, 'ready', now()))
   set({ history })
+  const srNote = gymNews(gymBefore, gym())
   const head = get().challenges?.state.queue[0]
   if (head && ready.move.override === null && setAnswersChallenge(ready.move, head)) {
     set({ challenges: await api().challengeComplete(head.id) })
@@ -410,7 +430,7 @@ async function goReady(): Promise<void> {
     // Today's flex check may come right after the last rep.
     if (flexInterrupt('after', 'lobby', null)) return
     go('lobby')
-    toast(ready.move.override ? 'Set logged as an override. Back to it.' : `Set done: ${ready.move.cameraCounted} ${exerciseById(ready.move.exerciseId).copy.unit}, camera-counted. Back to it.`)
+    toast(ready.move.override ? 'Set logged as an override, unranked. Back to it.' : `Set done: ${ready.move.cameraCounted} ${exerciseById(ready.move.exerciseId).copy.unit}, camera-counted.${srNote} Back to it.`)
     return
   }
   // Today's flex check may come right after the last rep, before the Ready moment.

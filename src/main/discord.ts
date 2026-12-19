@@ -21,7 +21,7 @@ export type DiscordStatus = 'off' | 'not_configured' | 'connecting' | 'connected
 
 /** Turns the shared widget state into what friends see on your Discord profile. */
 export function activityFor(s: WidgetState, now: number): DiscordActivity {
-  const state = `LV ${s.level}${s.streak > 0 ? ` · ${s.streak}-day streak` : ''} · ${s.quotaReps}/${s.quota} reps today`
+  const state = `${s.gymRank ? `Gym ${s.gymRank.name} · ` : ''}LV ${s.level}${s.streak > 0 ? ` · ${s.streak}-day streak` : ''} · ${s.quotaReps}/${s.quota} reps today`
   const assets = { large_image: 'levelup', large_text: 'LevelUp' }
   switch (s.phase) {
     case 'focus':

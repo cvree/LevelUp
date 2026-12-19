@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
-import { FEEDS, formatRank, decayOf, elapsedMs, fighterAt, fighterState, nextGear, nextPart, peakOf, type FighterState, type ProgressState, type MuscleGroup, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
+import { FEEDS, PLACEMENT_MATCHES, formatGymRank, formatRank, decayOf, elapsedMs, fighterAt, fighterState, nextGear, nextPart, peakOf, type FighterState, type ProgressState, type MuscleGroup, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { CoachLine } from '../ui/CoachLine'
+import { RankEmblem } from '../ui/RankEmblem'
 import { Fighter } from '../ui/Fighter'
 import { RecapSheet } from '../ui/RecapSheet'
 import { ShareCardSheet } from '../ui/ShareCardSheet'
@@ -122,6 +123,7 @@ export function Lobby(): React.JSX.Element {
             <li key={g}>{g} <b>{fighter.muscles[g].level}</b>{best.muscles[g].level > fighter.muscles[g].level && <span className="down" title={`Your best: ${best.muscles[g].level}`} aria-label={`down from ${best.muscles[g].level}`}>▾</span>}</li>
           ))}
         </ul>
+        <GymRow />
         {track?.peak && (
           <p className={`lobby-rank t-${track.peak.tier}`} data-testid="lobby-rank">Overwatch <b>{formatRank(track.peak)}</b> · {track.worn.length}/9 season gear</p>
         )}
@@ -201,4 +203,20 @@ function fighterNote(f: ReturnType<typeof fighterState>, level: number, routineG
   if (part) return `${part.reps} more ${unit} and your fighter grows ${part.name.toLowerCase()}.`
   const next = nextGear(level)
   return next ? `Built from camera-counted reps only. ${next.name} unlocks at LV ${next.level}.` : 'Every piece of gear earned. Keep it: levels can drop.'
+}
+
+/** Your gym rank at a glance; opens the season screen (T). */
+function GymRow(): React.JSX.Element {
+  useStore((s) => s.history)
+  const g = C.gym()
+  return (
+    <button className={`gym-row ${g.placed ? `t-${g.tier}` : ''}`} onClick={() => C.go('season')} data-testid="lobby-gym" aria-keyshortcuts="T">
+      {g.placed ? <RankEmblem tier={g.tier} division={g.division} size={34} label={false} /> : <span className="gym-q" aria-hidden="true">?</span>}
+      <span>
+        {g.placed
+          ? <>Gym <b>{formatGymRank(g)}</b> · {g.toNext ? `${g.toNext} SR to the next division` : 'top of the ladder'}</>
+          : <>Gym rank: <b>{PLACEMENT_MATCHES - g.placementsLeft}/{PLACEMENT_MATCHES}</b> placements</>}
+      </span>
+    </button>
+  )
 }
