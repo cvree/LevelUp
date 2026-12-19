@@ -1,6 +1,6 @@
 import type { ActiveSession, GameKey, OwRole, OwTier, SessionRecord, SoundPrint } from '@readyup/session'
 import type {
-  ChallengeView, CoachView, DetectGamesResult, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PickedShortcut, PowerEvent, RankView, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, UpdateView, WidgetState
+  ChallengeView, CoachView, DetectGamesResult, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PhoneStatus, PickedShortcut, PowerEvent, RankView, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, UpdateView, WidgetState
 } from '../shared/ipc'
 
 export interface ReadyUpApi {
@@ -39,6 +39,10 @@ export interface ReadyUpApi {
   /** Sends the latest state to the stream widget (ignored while it's off). */
   pushWidgetState(state: WidgetState): void
   widgetStatus(): Promise<{ running: boolean; url: string | null; error: string | null }>
+  /** Phone view: whether it's listening on the home network, and the pairing link + QR code. */
+  phoneStatus(): Promise<PhoneStatus>
+  /** Makes a new pairing code; phones paired with the old one stop updating. */
+  phoneNewCode(): Promise<PhoneStatus>
   /** Copies short text (a link) to the clipboard. */
   copyText(text: string): Promise<boolean>
   discordStatus(): Promise<'off' | 'not_configured' | 'connecting' | 'connected' | 'no_discord'>

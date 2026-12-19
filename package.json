@@ -54,6 +54,7 @@
     "zustand": "5.0.15"
   },
   "dependencies": {
-    "electron-updater": "6.8.12"
+    "electron-updater": "6.8.12",
+    "qrcode-generator": "2.0.4"
   }
 }

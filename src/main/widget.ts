@@ -88,7 +88,7 @@ export class WidgetServer {
       return
     }
     if (path === '/font.woff2' || path === '/street.woff2') {
-      const font = this.loadFont(path === '/font.woff2' ? /^chakra-petch-latin-700-normal.*\.woff2$/ : /^sedgwick-ave-display-latin-400-normal.*\.woff2$/)
+      const font = this.loadFont(path === '/font.woff2' ? DISPLAY_FONT : /^sedgwick-ave-display-latin-400-normal.*\.woff2$/)
       if (!font) return end(res, 404, 'Not found')
       res.writeHead(200, { ...common, 'Content-Type': 'font/woff2' })
       return void res.end(font)
@@ -102,19 +102,24 @@ export class WidgetServer {
    */
   private loadFont(pattern: RegExp): Buffer | null {
     const key = pattern.source
-    if (this.fonts.has(key)) return this.fonts.get(key) ?? null
-    let font: Buffer | null = null
-    if (this.rendererDir) {
-      try {
-        const dir = join(this.rendererDir, 'assets')
-        const file = readdirSync(dir).find((f) => pattern.test(f))
-        if (file) font = readFileSync(join(dir, file))
-      } catch { /* no font: the page falls back to system fonts */ }
-    }
-    this.fonts.set(key, font)
-    return font
+    if (!this.fonts.has(key)) this.fonts.set(key, findBundledFont(this.rendererDir, pattern))
+    return this.fonts.get(key) ?? null
   }
 }
+
+/** One of the renderer's bundled fonts, or null (pages then fall back to system fonts). Shared with the phone view. */
+export function findBundledFont(rendererDir: string | null, pattern: RegExp): Buffer | null {
+  if (!rendererDir) return null
+  try {
+    const dir = join(rendererDir, 'assets')
+    const file = readdirSync(dir).find((f) => pattern.test(f))
+    return file ? readFileSync(join(dir, file)) : null
+  } catch {
+    return null
+  }
+}
+
+export const DISPLAY_FONT = /^chakra-petch-latin-700-normal.*\.woff2$/
 
 function end(res: ServerResponse, code: number, text: string): void {
   res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff' })

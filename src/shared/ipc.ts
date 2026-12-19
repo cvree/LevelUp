@@ -60,6 +60,8 @@ export const OwRankSchema = z.object({
 export type OwRankSettings = z.infer<typeof OwRankSchema>
 export const DEFAULT_OW_RANK: OwRankSettings = { profile: false, battleTag: null, platform: 'pc', focus: 'best', goal: 'grandmaster' }
 
+const PhoneViewSchema = z.object({ enabled: z.boolean(), port: z.number().int().min(1024).max(65535) })
+
 const CameraChoice = z.object({ deviceId: z.string().max(512), label: z.string().max(512) }).nullable()
 
 export const SettingsV1Schema = z.object({ version: z.literal(1), camera: CameraChoice, mirror: z.boolean() })
@@ -118,7 +120,9 @@ export const SettingsSchema = SettingsV3Schema.extend({
   /** Auto-update from GitHub Releases. On by default (cv, 2026-12-18); the switch is in Settings → Updates. */
   autoUpdate: z.boolean().default(true),
   /** Overwatch rank and the season track. Added inside v4 with a default, so older v4 files load unchanged. */
-  owRank: OwRankSchema.default({ ...DEFAULT_OW_RANK })
+  owRank: OwRankSchema.default({ ...DEFAULT_OW_RANK }),
+  /** Phone view on your home Wi-Fi (text only, paired by QR code). Off by default. Added inside v4 with a default. */
+  phoneView: PhoneViewSchema.default({ enabled: false, port: 47821 })
 })
 export type Settings = z.infer<typeof SettingsSchema>
 
@@ -135,7 +139,8 @@ export const DEFAULT_SETTINGS: Settings = {
   gamesScanned: false,
   coach: { ...DEFAULT_COACH },
   autoUpdate: true,
-  owRank: { ...DEFAULT_OW_RANK }
+  owRank: { ...DEFAULT_OW_RANK },
+  phoneView: { enabled: false, port: 47821 }
 }
 
 /** Upgrades older settings files without losing choices. */
@@ -143,9 +148,9 @@ export function migrateSettings(raw: unknown): Settings | null {
   const v4 = SettingsSchema.safeParse(raw)
   if (v4.success) return v4.data
   const v3 = SettingsV3Schema.safeParse(raw)
-  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true, owRank: { ...DEFAULT_OW_RANK } }
+  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true, owRank: { ...DEFAULT_OW_RANK }, phoneView: { ...DEFAULT_SETTINGS.phoneView } }
   const v2 = SettingsV2Schema.safeParse(raw)
-  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true, owRank: { ...DEFAULT_OW_RANK } }
+  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true, owRank: { ...DEFAULT_OW_RANK }, phoneView: { ...DEFAULT_SETTINGS.phoneView } }
   const v1 = SettingsV1Schema.safeParse(raw)
   if (v1.success) return { ...DEFAULT_SETTINGS, camera: v1.data.camera, mirror: v1.data.mirror }
   return null
@@ -154,7 +159,7 @@ export function migrateSettings(raw: unknown): Settings | null {
 // Fields with a .default() must not fill in their default when a patch leaves them out (that would silently switch
 // them off on every unrelated change), so the patch uses the plain schemas.
 export const SettingsPatchSchema = SettingsSchema.omit({ version: true })
-  .extend({ challenges: ChallengeRulesSchema, fpsLock: FpsLockSchema, autoStart: z.boolean(), gamesScanned: z.boolean(), coach: CoachSchema, autoUpdate: z.boolean(), owRank: OwRankSchema })
+  .extend({ challenges: ChallengeRulesSchema, fpsLock: FpsLockSchema, autoStart: z.boolean(), gamesScanned: z.boolean(), coach: CoachSchema, autoUpdate: z.boolean(), owRank: OwRankSchema, phoneView: PhoneViewSchema })
   .partial()
   .strict()
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>
@@ -311,6 +316,9 @@ export const WidgetStateSchema = z.object({
   challenge: z.object({ id: z.string().max(80), viewer: z.string().max(40), reps: z.number().int().min(1), exercise: z.string().max(40), waiting: z.number().int().min(0) }).nullable().default(null)
 }).strict()
 export type WidgetState = z.infer<typeof WidgetStateSchema>
+
+/** Phone view, as Settings shows it. `qr` is the pairing link as QR modules (dark = true); `url` holds the pairing secret. */
+export interface PhoneStatus { running: boolean; url: string | null; qr: boolean[][] | null; error: string | null }
 
 /** Auto-update, as Settings and Home show it. */
 export type UpdateStatus =

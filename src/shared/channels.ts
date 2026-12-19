@@ -25,6 +25,8 @@ export const IPC = {
   gamesDetect: 'games:detect',
   widgetState: 'widget:state',
   widgetStatus: 'widget:status',
+  phoneStatus: 'phone:status',
+  phoneNewCode: 'phone:new-code',
   copyText: 'platform:copy-text',
   discordStatus: 'discord:status',
   shareCardSave: 'share:save',

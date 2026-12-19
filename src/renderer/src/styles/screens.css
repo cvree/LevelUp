@@ -357,6 +357,10 @@ svg.fighter.shrinking .fighter-muscles ellipse { animation: deflate 1000ms ease-
 .ready.animate .xp-gain { animation: fade 300ms 800ms both; }
 
 .widget-setup { display: flex; flex-direction: column; gap: 8px; }
+.phone-setup { display: flex; flex-direction: column; gap: 10px; }
+.phone-qr { width: 168px; height: 168px; border-radius: var(--radius); box-shadow: 0 0 0 1px var(--line), 0 0 28px -10px var(--gold); }
+.phone-qr .qr-light { fill: var(--paper); } .phone-qr .qr-dark { fill: var(--ink); }
+.phone-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .widget-url { font: 500 13px/1 var(--mono); padding: 9px 12px; border-radius: var(--radius); background: var(--ink); border: 1px solid var(--line); color: var(--gold); user-select: all; }
 
 /* ---------- share card ---------- */
