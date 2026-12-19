@@ -64,9 +64,11 @@ jobs:
           path: test-results
           retention-days: 7
       - name: Build unsigned installers (x64 and arm64)
+        # bash: PowerShell splits arguments like -c.publish.channel at the dot.
+        shell: bash
         run: |
           npx electron-builder --win nsis --x64 --publish never
-          npx electron-builder --win nsis --arm64 --publish never
+          npx electron-builder --win nsis --arm64 --publish never --config.publish.channel=arm64
       - uses: actions/upload-artifact@v4
         with:
           name: ready-up-windows-installers

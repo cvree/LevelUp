@@ -419,7 +419,7 @@ M1 delivers the project foundation and a **proof of concept**, not the designed 
 
 1. **Code signing.** Either an OV/EV code-signing certificate from a certificate authority or Microsoft's Trusted Signing service. Without signing, SmartScreen warns every user, and reputation builds slowly even after signing.
 2. **Windows build tooling.** Build on Windows (a Windows CI runner or your PC) for proper icon, version info and signing.
-3. **Update strategy.** Auto-update (needs signed builds and a hosting location) or manual downloads.
+3. **Update strategy.** Auto-update (needs signed builds and a hosting location) or manual downloads. **Update 18 Dec 2026:** cv asked for auto-update now, before signing. It reads GitHub Releases and is on by default, the one network feature cv chose to switch on by default; the switch is in Settings (see ROADMAP Phase 7).
 4. **Privacy statement.** Plain-language page: no network, no telemetry, camera processed locally, where data lives, how to delete it.
 5. **Licenses.** Final `THIRD_PARTY_NOTICES.md` shipped inside the app (Apache-2.0 NOTICE requirements included).
 6. **Name check.** A trademark search for "Ready Up" before public distribution.

@@ -23,6 +23,8 @@ connected (phone, Discord, Twitch, Arduino) without giving up privacy.
 6. **Local by default.** No network at runtime unless the user switches an integration on. Each integration
    says exactly what it sends, talks only to the hosts it names, and lives in the main process behind typed IPC.
    Video never leaves the user's network and is never written to disk. Twitch/Discord only ever receive text.
+   One owner-approved exception (2026-12-18): auto-update is on by default. It talks only to GitHub Releases,
+   sends nothing about the user, and is switched off in Settings → Updates.
 
 ## Code conventions
 
