@@ -19,6 +19,7 @@ import { WidgetServer } from './widget'
 import { DISCORD_CLIENT_ID, DiscordPresence, activityFor } from './discord'
 import { getSystemInfo } from './system'
 import { cardFileName, decodeCardPng } from './share'
+import { clipFileName, decodeRecapClip } from './recap'
 import { FlexStore, decodeFlexJpeg, type FlexEntry, type KeyProtector } from './flex'
 import { TWITCH_ACTIVATE_URL, TWITCH_CLIENT_ID, TWITCH_HOST, TwitchAuth } from './twitch'
 import { TwitchEvents } from './twitch-events'
@@ -497,6 +498,34 @@ function registerIpc(): void {
     writeFileAtomic(target, png)
     log.add({ type: 'share.saved', data: { bytes: png.length } })
     return { ok: true, path: target, bytes: png.length }
+  })
+  // Only the clip main itself just wrote can be shown in its folder; the renderer never names a path.
+  let lastClip: string | null = null
+  handle(IPC.recapSave, async (_e, raw, week): Promise<ExportResult> => {
+    const clip = decodeRecapClip(raw)
+    if (!clip) return { ok: false, reason: 'error', message: 'That clip could not be saved.' }
+    const name = clipFileName(week, clip.ext, new Date())
+    let target: string
+    if (E2E && process.env.READYUP_E2E_EXPORT_DIR) {
+      mkdirSync(process.env.READYUP_E2E_EXPORT_DIR, { recursive: true })
+      target = join(process.env.READYUP_E2E_EXPORT_DIR, name)
+    } else {
+      const res = await dialog.showSaveDialog(mainWindow ?? new BrowserWindow({ show: false }), {
+        title: 'Save weekly recap', defaultPath: join(app.getPath('videos'), name),
+        filters: [{ name: clip.ext === 'mp4' ? 'MP4 video' : 'WebM video', extensions: [clip.ext] }]
+      })
+      if (res.canceled || !res.filePath) return { ok: false, reason: 'cancelled' }
+      target = res.filePath
+    }
+    writeFileAtomic(target, clip.buf)
+    lastClip = target
+    log.add({ type: 'recap.saved', data: { bytes: clip.buf.length, ext: clip.ext } })
+    return { ok: true, path: target, bytes: clip.buf.length }
+  })
+  handle(IPC.recapReveal, () => {
+    if (!lastClip || !existsSync(lastClip)) return false
+    if (!E2E) shell.showItemInFolder(lastClip)
+    return true
   })
   ipcMain.on(IPC.widgetState, (e, raw) => {
     if (!trustedSender(e)) return
