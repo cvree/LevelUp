@@ -37,7 +37,7 @@
       </uap:VisualElements>
       <Extensions>
         <!-- Start with Windows, in the tray (cv's default). Windows enables it after the first launch; people switch it in
-             Settings > Apps > Startup. uap10:Parameters passes --hidden so LevelUp opens in the tray, not on screen. -->
+             Settings > Apps > Startup. uap10:Parameters hands LevelUp its "hidden" switch so it opens in the tray, not on screen. -->
         <desktop:Extension Category="windows.startupTask" Executable="${executable}" EntryPoint="Windows.FullTrustApplication" uap10:Parameters="--hidden">
           <desktop:StartupTask TaskId="LevelUpStartup" Enabled="true" DisplayName="LevelUp" />
         </desktop:Extension>
