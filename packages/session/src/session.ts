@@ -1,5 +1,5 @@
 import { finishTimer, recoverTimer, startTimer } from './timer'
-import type { ActiveSession, MoveOverride, MoveRecord, Routine, SessionRecord, TaskResult } from './schemas'
+import type { ActiveSession, MatchRecord, MoveOverride, MoveRecord, Routine, SessionRecord, TaskResult } from './schemas'
 
 export function newSession(routine: Routine, task: string, now: number, id: string): ActiveSession {
   return {
@@ -64,7 +64,7 @@ export function toRecord(s: ActiveSession, status: SessionRecord['status'], now:
     taskResult: s.taskResult,
     move: s.move,
     launches: [],
-    matches: []
+    matches: s.match ? [s.match] : []
   }
 }
 
@@ -72,9 +72,9 @@ export function toRecord(s: ActiveSession, status: SessionRecord['status'], now:
  * A set on its own, from the set coach (after a game, or on the work loop): no focus block, straight to Move.
  * The focus timer is a finished zero, so it's recorded honestly as no focus time.
  */
-export function quickSet(routine: Routine, label: string, now: number, id: string): ActiveSession {
+export function quickSet(routine: Routine, label: string, now: number, id: string, match?: MatchRecord): ActiveSession {
   const s = newSession({ ...routine, gameId: null }, label, now, id)
-  return { ...s, phase: 'move', focus: finishTimer({ ...startTimer(0, now) }, now, false) }
+  return { ...s, phase: 'move', focus: finishTimer({ ...startTimer(0, now) }, now, false), ...(match ? { match } : {}) }
 }
 
 export function isQuickSet(s: Pick<ActiveSession, 'focus'>): boolean {

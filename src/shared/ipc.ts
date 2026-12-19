@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { DEFAULT_CHALLENGE_RULES, DEFAULT_COACH, DEFAULT_DAILY_QUOTA, DEFAULT_ROUTINE, OW_ROLES, OW_TIERS, RoutineSchema } from '@readyup/session'
-import type { ChallengeState, ChallengeVerdict, RankChange, RankFile, DueReason, FlexShotId, FlexSlot, GameKey, MatchPhase } from '@readyup/session'
+import { DEFAULT_CHALLENGE_RULES, DEFAULT_COACH, DEFAULT_RESULT_REPS, DEFAULT_DAILY_QUOTA, DEFAULT_ROUTINE, OW_ROLES, OW_TIERS, RoutineSchema } from '@readyup/session'
+import type { ChallengeState, ChallengeVerdict, DueReason, FlexShotId, FlexSlot, GameKey, MatchPhase, MatchResult, RankChange, RankFile } from '@readyup/session'
 
 export { IPC } from './channels'
 
@@ -38,7 +38,9 @@ export const CoachSchema = z.object({
   /** Read the end-of-match banner from a tiny in-memory screen thumbnail (Overwatch 2, Marvel Rivals). Never saved or sent. */
   matchScreen: z.boolean().default(true),
   /** Listen to the PC's own sound for the end-of-match sting it learned. Band loudness in memory only, never recorded. */
-  matchSound: z.boolean().default(true)
+  matchSound: z.boolean().default(true),
+  /** Loss = more reps: the set after a match follows its end screen (VICTORY / DEFEAT). Added inside v4, so it has a default. */
+  resultReps: z.object({ enabled: z.boolean(), win: z.number().int().min(1).max(100), loss: z.number().int().min(1).max(100) }).default({ ...DEFAULT_RESULT_REPS })
 })
 
 export const FpsLockSchema = z.object({ overwatch: z.boolean(), fps: z.number().int().min(15).max(30) })
@@ -223,6 +225,8 @@ export interface CoachView {
   /** How LevelUp learns a match ended: the game's own local client, the end screen, or your hotkey (and the game closing). */
   matchData: 'client' | 'screen' | 'hotkey' | null
   gamesSinceSet: number
+  /** What each of those games' end screens said (win, loss, or null when unknown), oldest first. */
+  results: Array<MatchResult | null>
   everyGames: number
   nextWorkAt: number | null
   ringing: boolean

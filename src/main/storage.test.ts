@@ -76,7 +76,15 @@ describe('settings storage', () => {
   it('a coach saved before the end-screen check gets it on, with a 10 second countdown, keeping its other choices', () => {
     const d = dir()
     writeFileSync(join(d, 'settings.json'), JSON.stringify({ ...DEFAULT_SETTINGS, coach: { enabled: true, everyGames: 2, workLoop: false, workMinutes: 60, sounds: false } }))
-    expect(new SettingsStore(d).get().coach).toEqual({ enabled: true, everyGames: 2, workLoop: false, workMinutes: 60, sounds: false, countdownSeconds: 10, matchScreen: true, matchSound: true })
+    expect(new SettingsStore(d).get().coach).toEqual({ enabled: true, everyGames: 2, workLoop: false, workMinutes: 60, sounds: false, countdownSeconds: 10, matchScreen: true, matchSound: true, resultReps: { enabled: true, win: 8, loss: 15 } })
+  })
+  it('a coach saved before "loss = more reps" gets it on (8 for a win, 15 for a loss), keeping its other choices', () => {
+    const d = dir()
+    writeFileSync(join(d, 'settings.json'), JSON.stringify({ ...DEFAULT_SETTINGS, coach: { enabled: true, everyGames: 1, workLoop: true, workMinutes: 45, sounds: true, countdownSeconds: 5, matchScreen: false, matchSound: true } }))
+    const c = new SettingsStore(d).get().coach
+    expect(c.resultReps).toEqual({ enabled: true, win: 8, loss: 15 })
+    expect(c.countdownSeconds).toBe(5)
+    expect(c.matchScreen).toBe(false)
   })
   it('a version 4 file from before the season track gets Overwatch rank with profile reading off, and keeps it through other changes', () => {
     const d = dir()
