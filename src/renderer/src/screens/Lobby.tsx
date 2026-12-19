@@ -5,6 +5,7 @@ import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { CoachLine } from '../ui/CoachLine'
 import { Fighter } from '../ui/Fighter'
+import { RecapSheet } from '../ui/RecapSheet'
 import { ShareCardSheet } from '../ui/ShareCardSheet'
 import { QuotaRow, XpBar } from '../ui/Progress'
 import { Kbd, ReadyCheck, Shell, useKeys } from '../ui/kit'
@@ -18,6 +19,7 @@ export function Lobby(): React.JSX.Element {
   const history = useStore((s) => s.history)
   const [task, setTask] = useState('')
   const [sharing, setSharing] = useState(false)
+  const [recapping, setRecapping] = useState(false)
   const t = C.now()
   const week = weekTotals(history, t)
   const progress = progressState(history, t, settings.dailyQuota)
@@ -30,7 +32,8 @@ export function Lobby(): React.JSX.Element {
   useKeys({
     Enter: () => (isReady ? void C.launch() : inProgress ? C.continueActive() : void C.startFocus(task)),
     h: () => C.go('history'),
-    e: () => C.go('settings')
+    e: () => C.go('settings'),
+    r: () => setRecapping(true)
   }, ['Enter'])
 
   useEffect(() => {
@@ -113,9 +116,11 @@ export function Lobby(): React.JSX.Element {
         <p className="fighter-note">{fighterNote(fighter, progress.level, (FEEDS[settings.routine.exerciseId] ?? []).map((x) => x.group), exerciseById(settings.routine.exerciseId).copy.unit)}</p>
         <div className="row">
           <button className="btn ghost small share-btn" onClick={() => setSharing(true)} data-testid="share-open">Make a share card</button>
+          <button className="btn ghost small" onClick={() => setRecapping(true)} data-testid="recap-open" aria-keyshortcuts="R">Weekly recap clip</button>
           <button className="btn ghost small" onClick={() => C.go('flex')} data-testid="flex-open">{settings.flexCheck.enabled ? 'Flex timeline' : 'Flex check'}</button>
         </div>
         <ShareCardSheet open={sharing} onClose={() => setSharing(false)} />
+        <RecapSheet open={recapping} onClose={() => setRecapping(false)} />
       </aside>
       </div>
     </Shell>

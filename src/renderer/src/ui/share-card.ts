@@ -1,5 +1,5 @@
 import streetFontUrl from '@fontsource/sedgwick-ave-display/files/sedgwick-ave-display-latin-400-normal.woff2?url'
-import { fighterParts, type FighterState, type ShareCard } from '@readyup/session'
+import { fighterParts, type FighterPart, type FighterState, type ShareCard } from '@readyup/session'
 import { BONES, FISTS, HEAD, MUSCLES } from './fighter-geometry'
 
 /**
@@ -10,9 +10,9 @@ import { BONES, FISTS, HEAD, MUSCLES } from './fighter-geometry'
 export const CARD_W = 1200
 export const CARD_H = 630
 
-const STREET = '"LevelUp Street"'
-const TECH = '"Chakra Petch"'
-const C = {
+export const STREET = '"LevelUp Street"'
+export const TECH = '"Chakra Petch"'
+export const C = {
   wall: '#0b0d0a',
   wall2: '#151a12',
   acid: 'hsl(113 98% 68%)',
@@ -39,7 +39,7 @@ export function loadCardFonts(): Promise<void> {
 }
 
 /** Small seeded PRNG so a card looks the same every time it's drawn for the same moment. */
-function rng(seed: number): () => number {
+export function rng(seed: number): () => number {
   let a = seed >>> 0
   return () => {
     a = (a + 0x6d2b79f5) >>> 0
@@ -56,30 +56,30 @@ function seedOf(card: ShareCard): number {
   return h
 }
 
-function wall(ctx: CanvasRenderingContext2D, r: () => number): void {
-  const g = ctx.createLinearGradient(0, 0, CARD_W, CARD_H)
+export function wall(ctx: CanvasRenderingContext2D, r: () => number, W = CARD_W, H = CARD_H): void {
+  const g = ctx.createLinearGradient(0, 0, W, H)
   g.addColorStop(0, C.wall2)
   g.addColorStop(1, C.wall)
   ctx.fillStyle = g
-  ctx.fillRect(0, 0, CARD_W, CARD_H)
+  ctx.fillRect(0, 0, W, H)
   // Concrete speckle.
-  for (let i = 0; i < 2600; i++) {
+  for (let i = 0; i < Math.round((2600 * W * H) / (CARD_W * CARD_H)); i++) {
     const v = r()
     ctx.fillStyle = v > 0.5 ? `rgba(255,255,255,${0.012 + r() * 0.03})` : `rgba(0,0,0,${0.08 + r() * 0.12})`
-    ctx.fillRect(r() * CARD_W, r() * CARD_H, 1 + r() * 2, 1 + r() * 2)
+    ctx.fillRect(r() * W, r() * H, 1 + r() * 2, 1 + r() * 2)
   }
   // Faint block lines, like a painted cinder-block wall.
   ctx.strokeStyle = 'rgba(255,255,255,0.025)'
   ctx.lineWidth = 2
-  for (let y = 0; y < CARD_H; y += 70) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CARD_W, y); ctx.stroke()
+  for (let y = 0; y < H; y += 70) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke()
     const off = (y / 70) % 2 === 0 ? 0 : 75
-    for (let x = off; x < CARD_W; x += 150) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 70); ctx.stroke() }
+    for (let x = off; x < W; x += 150) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 70); ctx.stroke() }
   }
 }
 
 /** A soft overspray cloud, the halo a spray can leaves around a tag. */
-function overspray(ctx: CanvasRenderingContext2D, r: () => number, x: number, y: number, radius: number, color: string, alpha: number): void {
+export function overspray(ctx: CanvasRenderingContext2D, r: () => number, x: number, y: number, radius: number, color: string, alpha: number): void {
   const g = ctx.createRadialGradient(x, y, 0, x, y, radius)
   g.addColorStop(0, color)
   g.addColorStop(1, 'transparent')
@@ -97,7 +97,7 @@ function overspray(ctx: CanvasRenderingContext2D, r: () => number, x: number, y:
   ctx.restore()
 }
 
-function fitFont(ctx: CanvasRenderingContext2D, text: string, family: string, weight: string, max: number, width: number): number {
+export function fitFont(ctx: CanvasRenderingContext2D, text: string, family: string, weight: string, max: number, width: number): number {
   let size = max
   ctx.font = `${weight} ${size}px ${family}`
   while (size > 40 && ctx.measureText(text).width > width) {
@@ -111,13 +111,28 @@ function fitFont(ctx: CanvasRenderingContext2D, text: string, family: string, we
  * The throw-up: drawn on its own layer so the highlight only touches paint, and each drip starts at the lowest
  * painted pixel of its column, so it hangs off a letter instead of floating under it.
  */
+export interface TagLayer { layer: HTMLCanvasElement; bx: number; by: number }
+
 function tag(ctx: CanvasRenderingContext2D, r: () => number, text: string, x: number, y: number, width: number, maxSize: number): void {
+  const t = tagLayer(ctx, r, text, width, maxSize)
+  if (!t) return
+  ctx.save()
+  ctx.translate(x - t.bx, y - t.by)
+  ctx.rotate(-0.05)
+  ctx.shadowColor = C.acid
+  ctx.shadowBlur = 40
+  ctx.drawImage(t.layer, 0, 0)
+  ctx.restore()
+}
+
+/** Paints a tag once onto its own canvas, so an animation can reuse it every frame. */
+export function tagLayer(ctx: CanvasRenderingContext2D, r: () => number, text: string, width: number, maxSize: number): TagLayer | null {
   const size = fitFont(ctx, text, STREET, '400', maxSize, width)
   const layer = document.createElement('canvas')
   layer.width = Math.ceil(width + 80)
   layer.height = Math.ceil(size * 1.9)
   const l = layer.getContext('2d')
-  if (!l) return
+  if (!l) return null
   const bx = 24
   const by = Math.round(size * 1.02)
   l.font = `400 ${size}px ${STREET}`
@@ -166,14 +181,7 @@ function tag(ctx: CanvasRenderingContext2D, r: () => number, text: string, x: nu
     l.fillStyle = C.acid
     l.beginPath(); l.arc(col, top + len, thick * 0.9, 0, Math.PI * 2); l.fill()
   }
-
-  ctx.save()
-  ctx.translate(x - bx, y - by)
-  ctx.rotate(-0.05)
-  ctx.shadowColor = C.acid
-  ctx.shadowBlur = 40
-  ctx.drawImage(layer, 0, 0)
-  ctx.restore()
+  return { layer, bx, by }
 }
 
 /** The number that matters, big and clean in the app's display font, like a sticker slapped next to the tag. */
@@ -192,14 +200,20 @@ function badge(ctx: CanvasRenderingContext2D, card: ShareCard, x: number, baseli
 }
 
 function fighter(ctx: CanvasRenderingContext2D, f: FighterState, x: number, y: number, height: number): void {
+  drawFighterBody(ctx, fighterParts(f), averageGrowth(f), f.faded, x, y, height)
+}
+
+export function averageGrowth(f: FighterState): number {
+  return (f.muscles.legs.growth + f.muscles.arms.growth + f.muscles.chest.growth + f.muscles.core.growth) / 4
+}
+
+/** The fighter from part sizes (0..1 each), so an animation can blend two weeks of growth. */
+export function drawFighterBody(ctx: CanvasRenderingContext2D, parts: Record<FighterPart, number>, avg: number, faded: boolean, x: number, y: number, height: number, alpha = 1): void {
   const s = height / 244
-  const g = { legs: f.muscles.legs.growth, arms: f.muscles.arms.growth, chest: f.muscles.chest.growth, core: f.muscles.core.growth }
-  const avg = (g.legs + g.arms + g.chest + g.core) / 4
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(s, s)
-  ctx.globalAlpha = f.faded ? 0.75 : 1
-  const parts = fighterParts(f)
+  ctx.globalAlpha = alpha * (faded ? 0.75 : 1)
   for (const m of MUSCLES) {
     const k = parts[m.part]
     if (k <= 0) continue
@@ -209,7 +223,7 @@ function fighter(ctx: CanvasRenderingContext2D, f: FighterState, x: number, y: n
     ctx.beginPath()
     ctx.ellipse(0, 0, m.rx * k, m.ry * k, 0, 0, Math.PI * 2)
     ctx.fillStyle = C.cyan
-    ctx.globalAlpha = (f.faded ? 0.6 : 1) * (0.55 + 0.4 * k)
+    ctx.globalAlpha = alpha * (faded ? 0.6 : 1) * (0.55 + 0.4 * k)
     ctx.shadowColor = C.cyan
     ctx.shadowBlur = 18
     ctx.fill()
