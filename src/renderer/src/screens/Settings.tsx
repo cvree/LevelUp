@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FLEX_DELETE_ALL_PHRASE, type ChallengeView, type FpsLockView, type TwitchStatusView } from '@shared/ipc'
+import { FLEX_DELETE_ALL_PHRASE, type ChallengeView, type FpsLockView, type PhoneStatus, type TwitchStatusView } from '@shared/ipc'
 import { EXERCISE_LIST, exerciseById } from '@readyup/exercise'
 import { OW_ROLES, OW_TIERS, ROLE_NAME, TIER_NAME, parseBattleTag } from '@readyup/session'
 import * as C from '../state/controller'
@@ -76,6 +76,7 @@ export function Settings(): React.JSX.Element {
           <p className="fine">The camera only turns on during camera setup, Move and Diagnostics. Video stays on this computer and is never saved.</p>
         </div>
 
+        <PhoneSettings />
         <StreamWidgetSettings />
         <DiscordSettings />
         <TwitchSettings />
@@ -124,6 +125,55 @@ export function Settings(): React.JSX.Element {
         <p>This removes your history, the session in progress, your games and your settings from this PC. It can't be undone.</p>
       </Sheet>
     </Shell>
+  )
+}
+
+/** Phone view: your ready check on your phone over home Wi-Fi, paired by QR code. Off until switched on. */
+function PhoneSettings(): React.JSX.Element {
+  const p = useStore((s) => s.settings.phoneView)
+  const [status, setStatus] = useState<PhoneStatus | null>(null)
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    let live = true
+    void window.readyup.phoneStatus().then((st) => { if (live) setStatus(st) })
+    return () => { live = false }
+  }, [p.enabled, p.port])
+  const qr = status?.qr
+  return (
+    <div className="set-group" aria-labelledby="set-phone">
+      <h2 id="set-phone" className="h2">Phone</h2>
+      <label className="check">
+        <input type="checkbox" checked={p.enabled} onChange={(e) => void C.updateSettings({ phoneView: { ...p, enabled: e.target.checked } })} />
+        See your ready check on your phone (same Wi-Fi)
+      </label>
+      {p.enabled && (
+        <div className="phone-setup">
+          {qr && status?.url ? (
+            <>
+              <svg className="phone-qr" viewBox={`-4 -4 ${qr.length + 8} ${qr.length + 8}`} role="img" aria-label="QR code for the phone view" data-testid="phone-qr" shapeRendering="crispEdges">
+                <rect x={-4} y={-4} width={qr.length + 8} height={qr.length + 8} className="qr-light" />
+                <path className="qr-dark" d={qr.flatMap((row, y) => row.map((dark, x) => (dark ? `M${x} ${y}h1v1h-1z` : ''))).join('')} />
+              </svg>
+              <ol className="phone-steps fine">
+                <li>Open your phone's camera and point it at the code.</li>
+                <li>Tap the link. Your ready check shows up live.</li>
+                <li>On iPhone: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. It opens like an app from then on.</li>
+              </ol>
+              <div className="row tight">
+                <code className="widget-url" data-testid="phone-url">{status.url.replace(/\/p\/[^/]+\/$/, '/p/••••/')}</code>
+                <button className="btn small" onClick={() => { void window.readyup.copyText(status.url!).then(() => setCopied(true)) }}>{copied ? 'Copied' : 'Copy link'}</button>
+                <button className="btn small" onClick={() => { setCopied(false); void window.readyup.phoneNewCode().then(setStatus) }}>New code</button>
+              </div>
+            </>
+          ) : (
+            !status?.error && <p className="fine">Starting…</p>
+          )}
+          {status?.error && <p className="fine warn" role="alert">{status.error}</p>}
+          {status?.running && status.url && <p className="fine ok" role="status">Phone view is on. If Windows asks, allow LevelUp on <strong>private networks</strong>.</p>}
+        </div>
+      )}
+      <p className="fine">Your phone sees your phase, reps, quota, streak, level and fighter. Text only, never video. It works only on your home network, and only for phones that scanned the code. New code unpairs them all.</p>
+    </div>
   )
 }
 

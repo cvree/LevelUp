@@ -28,6 +28,7 @@ Settings → Delete all data removes all of it. Uninstalling the Microsoft Store
 | Twitch viewer challenges | Yes | `id.twitch.tv`, `api.twitch.tv`, `eventsub.wss.twitch.tv` | Your Twitch sign-in, to receive your channel's redeems and cheers |
 | Discord status | Yes | The Discord app on your PC (local pipe) | Text only: phase, rep count, level, streak |
 | Stream widget | Yes | Only your own PC (`127.0.0.1`), for OBS or Streamlabs | Text and the fighter drawing |
+| Phone view | Yes | Only phones on your home network that scanned the pairing QR code (the phone asks your PC; nothing goes to the internet) | Text only: phase, reps, quota, streak, level, fighter sizes |
 | Updates (GitHub installer only) | No (switch off in Settings → Updates) | `github.com` | Nothing about you: it asks whether there's a newer version |
 
 The Microsoft Store copy is updated by the Store and never checks GitHub. Share cards are drawn on your PC and only go

@@ -4,7 +4,7 @@ import type { WidgetState } from '../../../shared/ipc'
 import { useStore } from './store'
 
 /**
- * Feeds the stream widget and Discord Rich Presence. Only runs while one of them is switched on in Settings, sends at most a few small
+ * Feeds the stream widget, the phone view and Discord Rich Presence. Only runs while one of them is switched on in Settings, sends at most a few small
  * text messages a second, and nothing at all while the widget is off.
  */
 export function startWidgetFeed(now: () => number): void {
@@ -12,7 +12,7 @@ export function startWidgetFeed(now: () => number): void {
   let timer: number | null = null
   const send = (): void => {
     const s = useStore.getState()
-    if (!s.settings.streamWidget.enabled && !s.settings.discordPresence) return
+    if (!s.settings.streamWidget.enabled && !s.settings.discordPresence && !s.settings.phoneView.enabled) return
     const state = widgetState(now())
     const json = JSON.stringify(state)
     if (json === last) return
@@ -30,7 +30,7 @@ export function startWidgetFeed(now: () => number): void {
   // The focus countdown ticks once a second on stream.
   window.setInterval(() => {
     const s = useStore.getState()
-    if (s.settings.streamWidget.enabled && s.active?.phase === 'focus') send()
+    if ((s.settings.streamWidget.enabled || s.settings.phoneView.enabled) && s.active?.phase === 'focus') send()
     // Discord shows its own countdown from the end time, so it doesn't need ticks.
   }, 1000)
   schedule()

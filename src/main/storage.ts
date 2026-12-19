@@ -28,7 +28,7 @@ export function writeFileAtomic(path: string, data: string | Uint8Array): void {
 }
 
 /** Reads JSON; an unreadable file is kept aside (never deleted) and reported. */
-function readJson(path: string, onWarning: (m: string) => void): unknown {
+export function readJson(path: string, onWarning: (m: string) => void): unknown {
   if (!existsSync(path)) return undefined
   try {
     return JSON.parse(readFileSync(path, 'utf8'))

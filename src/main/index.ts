@@ -16,6 +16,7 @@ import { APP_ORIGIN, DEV_CSP, isLocalUrl, isTrustedOrigin } from './security'
 import { ActiveSessionStore, HistoryStore, SettingsStore, writeFileAtomic } from './storage'
 import { resolveUserData, type MigrationResult } from './migrate'
 import { WidgetServer } from './widget'
+import { PhoneServer } from './phone'
 import { DISCORD_CLIENT_ID, DiscordPresence, activityFor } from './discord'
 import { getSystemInfo } from './system'
 import { cardFileName, decodeCardPng } from './share'
@@ -320,6 +321,16 @@ async function syncWidget(): Promise<void> {
   const port = E2E && process.env.READYUP_E2E_WIDGET_PORT ? Number(process.env.READYUP_E2E_WIDGET_PORT) : w.port
   await widget.start(port)
 }
+
+let phone: PhoneServer | null = null
+/** Starts or stops the phone view to match settings. Tests can force a free port with READYUP_E2E_PHONE_PORT. */
+async function syncPhone(): Promise<void> {
+  if (!phone) return
+  const p = store.get().phoneView
+  if (!p.enabled) return phone.stop()
+  const port = E2E && process.env.READYUP_E2E_PHONE_PORT ? Number(process.env.READYUP_E2E_PHONE_PORT) : p.port
+  await phone.start(port)
+}
 const startup: StartupMetrics = { windowReadyMs: null }
 let systemInfo: Promise<SystemInfo> | null = null
 
@@ -410,6 +421,7 @@ function registerIpc(): void {
     // Just switched on, or a new BattleTag: read the profile once now.
     if (next.owRank.profile && (!before.profile || before.battleTag !== next.owRank.battleTag || before.platform !== next.owRank.platform)) void checkRank('manual')
     await syncWidget()
+    await syncPhone()
     syncMinuteTimer()
     syncChallenges()
     await syncFpsLock()
@@ -419,6 +431,8 @@ function registerIpc(): void {
     return next
   })
   handle(IPC.widgetStatus, () => widget.status())
+  handle(IPC.phoneStatus, () => phone?.status() ?? { running: false, url: null, qr: null, error: null })
+  handle(IPC.phoneNewCode, () => phone?.newCode() ?? { running: false, url: null, qr: null, error: null })
   handle(IPC.copyText, (_e, text) => {
     clipboard.writeText(z.string().max(500).parse(text))
     return true
@@ -576,6 +590,7 @@ function registerIpc(): void {
     const parsed = WidgetStateSchema.safeParse(raw)
     if (!parsed.success) return
     if (widget.status().running) widget.push(parsed.data)
+    phone?.push(parsed.data)
     if (store.get().discordPresence) discord.update(activityFor(parsed.data, Date.now()))
   })
 
@@ -888,8 +903,17 @@ app.whenReady().then(() => {
     firstCheckMs: e2eUpdate ? 300 : undefined,
     idlePollMs: e2eUpdate ? 300 : undefined
   })
+  phone = new PhoneServer(
+    app.getPath('userData'),
+    app.isPackaged ? join(process.resourcesPath, 'tray.png') : join(__dirname, '../../build/icon.png'),
+    join(__dirname, '../renderer'),
+    (type, data) => log.add({ type, data }),
+    // Tests run where there may be no home network, so they can name the address the link uses.
+    E2E && process.env.READYUP_E2E_PHONE_HOST ? () => [process.env.READYUP_E2E_PHONE_HOST!] : undefined
+  )
   registerIpc()
   void syncWidget()
+  void syncPhone()
   syncMinuteTimer()
   syncChallenges()
   void syncFpsLock()
@@ -908,6 +932,7 @@ app.on('window-all-closed', () => app.quit())
 app.on('before-quit', () => {
   quitting = true
   void widget.stop()
+  void phone?.stop()
   discord.disconnect()
   challenges?.stop()
   owLock?.stop()
