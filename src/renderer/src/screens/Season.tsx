@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
 import {
+  PLACEMENT_MATCHES, SR, formatGymRank, gymLine, rivalryLine, type GymEvent,
   OW_ROLES, OW_TIERS, ROLE_NAME, TIER_NAME, fighterState, formatRank, latestByRole, progressState, seasonReadings, trackLine,
   type OwRole, type OwTier, type RankReading, type Rung
 } from '@readyup/session'
@@ -8,6 +9,7 @@ import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { Fighter } from '../ui/Fighter'
 import { Kbd, Shell, useKeys } from '../ui/kit'
+import { RankEmblem, SrBar } from '../ui/RankEmblem'
 
 /**
  * "Gym rat to Grandmaster": the Overwatch season track. Your real rank climbs one lane, your camera-counted reps climb
@@ -73,6 +75,7 @@ export function Season(): React.JSX.Element {
               </div>
             )}
           <ProfileStatus />
+          <GymPanel unit={unit} ow={t.peak} />
 
           <ol className="ladder" aria-label="Season track, Champion at the top">
             {[...t.rungs].reverse().map((r) => <RungRow key={r.tier} r={r} reps={t.reps} goal={o.goal === r.tier} unit={unit} />)}
@@ -94,6 +97,48 @@ export function Season(): React.JSX.Element {
         </aside>
       </div>
     </Shell>
+  )
+}
+
+/** Gym rank: SR from every ready check, set against your Overwatch rank. */
+function GymPanel({ unit, ow }: { unit: string; ow: RankReading | null }): React.JSX.Element {
+  useStore((s) => s.history)
+  const g = C.gym()
+  const rivalry = rivalryLine(g, ow)
+  const recent = g.events.filter((e) => e.kind !== 'unranked').slice(-4).reverse()
+  return (
+    <section className={`gym-panel card ${g.placed ? `t-${g.tier}` : ''}`} aria-label="Your gym rank" data-testid="gym-panel">
+      <div className="gym-head">
+        {g.placed ? <RankEmblem tier={g.tier} division={g.division} size={92} /> : <span className="gym-q big" aria-hidden="true">?</span>}
+        <div className="gym-title">
+          <p className="eyebrow">Gym rank{g.placed ? ` · ${g.sr} SR` : ''}</p>
+          <p className="gym-name" data-testid="gym-name">{g.placed ? formatGymRank(g) : `Placements ${PLACEMENT_MATCHES - g.placementsLeft}/${PLACEMENT_MATCHES}`}</p>
+          {g.placed && <SrBar g={g} />}
+        </div>
+      </div>
+      <p className="gym-line" data-testid="gym-line">{gymLine(g, unit)}</p>
+      {rivalry && <p className="gym-rivalry" data-testid="gym-rivalry">{rivalry}</p>}
+      {g.placed && <p className="fine">{g.shield ? 'Demotion protection ready: your next drop stops at the division line.' : 'Demotion protection used. One full set charges it again.'}</p>}
+      {recent.length > 0 && (
+        <ol className="gym-matches" aria-label="Recent ranked ready checks, newest first">
+          {recent.map((e) => <GymMatch key={`${e.at}-${e.kind}`} e={e} />)}
+        </ol>
+      )}
+      <p className="fine">Every ready check is a ranked match. Only camera-counted reps move your SR; an override plays unranked. A missed day costs {-SR.missedDay} SR, and a streak freeze covers it.</p>
+    </section>
+  )
+}
+
+function GymMatch({ e }: { e: GymEvent }): React.JSX.Element {
+  const word = e.kind === 'decay' ? 'Missed day' : e.kind === 'win' ? 'Win' : 'Loss'
+  const when = new Date(e.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })
+  return (
+    <li className={`gym-match ${e.kind}`}>
+      <span className="gm-kind">{word}{e.placement ? ' · placement' : ''}</span>
+      <span className="gm-why">{e.parts.map((p) => p.label).join(' · ')}</span>
+      <span className="gm-when">{when}</span>
+      <b className="gm-sr">{e.delta >= 0 ? '+' : '−'}{Math.abs(e.delta)}</b>
+    </li>
   )
 }
 

@@ -156,6 +156,27 @@ img { max-width: 100%; display: block; }
 .evo .soft + figcaption b { color: var(--ember); }
 
 /* quota */
+.rank-card { border: 1px solid var(--line); border-radius: 10px; background: var(--ink-2); padding: 28px; display: grid; gap: 24px; }
+.rank-card .match { display: flex; gap: 18px; align-items: center; }
+.rank-card .match > svg { width: 76px; flex: none; }
+.rank-card .match > div { flex: 1; display: grid; gap: 10px; }
+.rank-card .sr { font: 700 34px/1 var(--tech); color: var(--acid); text-shadow: var(--glow); display: flex; align-items: baseline; gap: 12px; }
+.rank-card .sr span { font: 400 14px/1 "Plex Mono", monospace; color: var(--mist); text-shadow: none; }
+.rank-card .sr b { font: 700 17px/1 var(--tech); color: var(--t); text-transform: uppercase; }
+.rank-card .bar { height: 8px; border-radius: 4px; background: var(--wall); border: 1px solid var(--line); overflow: hidden; }
+.rank-card .bar i { display: block; height: 100%; width: 67%; background: var(--t); box-shadow: 0 0 10px var(--t); }
+.rank-card .chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.rank-card .chips li { padding: 3px 8px; font: 400 12px/1.3 "Plex Mono", monospace; color: var(--mist); border: 1px solid var(--line); border-radius: 4px; }
+.rank-card .chips b { color: var(--acid); font-weight: 400; }
+.emb .pl { fill: color-mix(in srgb, var(--t) 12%, var(--wall)); stroke: var(--t); stroke-width: 3; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--t) 70%, transparent)); }
+.emb .gl path { fill: none; stroke: var(--t); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.emb .gl path.f { fill: var(--t); stroke-width: 1.5; }
+.emb rect { fill: var(--line); } .emb rect.on { fill: var(--t); }
+.rank-card .ladder { display: grid; grid-template-columns: repeat(9, 1fr); align-items: start; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.rank-card .ladder li { display: grid; justify-items: center; gap: 6px; padding-top: calc((8 - var(--i)) * 7px); transition-delay: calc(var(--i) * 60ms); }
+.rank-card .ladder svg { width: 100%; max-width: 52px; }
+.rank-card .ladder span { font: 700 9px/1 var(--tech); text-transform: uppercase; letter-spacing: .04em; color: var(--t); writing-mode: vertical-rl; transform: rotate(180deg); }
+.rank-card .rival { margin: 0; padding-left: 12px; border-left: 3px solid var(--cyan); color: var(--cyan); font-weight: 600; }
 .quota-card { border: 1px solid var(--line); border-radius: 10px; background: var(--ink-2); padding: 30px; display: grid; gap: 22px; }
 .qrow { display: flex; align-items: center; gap: 20px; }
 .ring { width: 110px; height: 110px; flex: none; }
@@ -362,6 +383,35 @@ footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wr
       <div class="notif" role="img" aria-label="Example Windows notification: 5-day streak on the line. 18 reps left today. Your fighter is getting nervous. One set saves it.">
         <div class="ic">LU</div><div><b>5-day streak on the line</b><span>18 reps left today. Your fighter is getting nervous. One set saves it.</span></div>
       </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="ranked">
+  <div class="overspray" aria-hidden="true" style="left:-220px;top:60px"></div>
+  <div class="wrap split flip">
+    <div>
+      <p class="kicker">Gym rank</p>
+      <h2 class="h2 rise">Ranked, for your <em>body</em>.</h2>
+      <p class="sub rise">Every ready check is a ranked match. Full sets win SR, short sets lose it, a missed day costs you. Five placements, then the same climb you know from Overwatch: Bronze 5 to Champion 1.</p>
+      <ul class="points rise">
+        <li><b>Your aim vs your body.</b> Add your Overwatch rank and LevelUp tells you who's ahead: "Overwatch says Diamond 4. The gym says Gold 2."</li>
+        <li><b>Demotion protection</b>, like the real thing. One bad day stops at the division line. One full set charges it again.</li>
+        <li><b>Tilt into gains.</b> Lost a match? The set after it pays bonus SR.</li>
+        <li><b>Honest SR.</b> Only camera-counted reps move it. Overrides play unranked.</li>
+      </ul>
+    </div>
+    <div class="rank-card rise">
+      <div class="match" style="--t:hsl(46 96% 60%)">
+        <svg class="emb" viewBox="0 0 100 112" aria-hidden="true"><g transform="skewX(-3)"><path class="pl" d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z"/><g class="gl"><path d="M32 62 L50 50 L68 62"/><path d="M32 50 L50 38 L68 50"/><path d="M32 38 L50 26 L68 38"/></g></g><rect class="on" x="23.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="34.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="46.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="57.5" y="103" width="8" height="6" rx="1"/><rect class="" x="69.0" y="103" width="8" height="6" rx="1"/></svg>
+        <div>
+          <div class="sr">+32 SR <span>Gym <b>Gold 2</b></span></div>
+          <div class="bar"><i></i></div>
+          <ul class="chips"><li>Full set <b>+16</b></li><li>Full focus <b>+6</b></li><li>9 in a row <b>+10</b></li></ul>
+        </div>
+      </div>
+      <ol class="ladder" aria-label="Gym rank tiers, Bronze to Champion"><li class="rise" style="--t:hsl(26 60% 56%);--i:0"><svg class="emb" viewBox="0 0 100 112" aria-hidden="true"><g transform="skewX(-3)"><path class="pl" d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z"/><g class="gl"><path d="M32 62 L50 50 L68 62"/></g></g><rect class="on" x="23.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="34.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="46.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="57.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="69.0" y="103" width="8" height="6" rx="1"/></svg><span>Bronze</span></li><li class="rise" style="--t:hsl(210 12% 80%);--i:1"><svg class="emb" viewBox="0 0 100 112" aria-hidden="true"><g transform="skewX(-3)"><path class="pl" d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z"/><g class="gl"><path d="M32 62 L50 50 L68 62"/><path d="M32 50 L50 38 L68 50"/></g></g><rect class="on" x="23.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="34.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="46.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="57.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="69.0" y="103" width="8" height="6" rx="1"/></svg><span>Silver</span></li><li class="rise" style="--t:hsl(46 96% 60%);--i:2"><svg class="emb" viewBox="0 0 100 112" aria-hidden="true"><g transform="skewX(-3)"><path class="pl" d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z"/><g class="gl"><path d="M32 62 L50 50 L68 62"/><path d="M32 50 L50 38 L68 50"/><path d="M32 38 L50 26 L68 38"/></g></g><rect class="on" x="23.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="34.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="46.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="57.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="69.0" y="103" width="8" height="6" rx="1"/></svg><span>Gold</span></li><li class="rise" style="--t:hsl(188 30% 84%);--i:3"><svg class="emb" viewBox="0 0 100 112" aria-hidden="true"><g transform="skewX(-3)"><path class="pl" d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z"/><g class="gl"><path d="M50 26 L68 46 L50 72 L32 46 Z"/></g></g><rect class="on" x="23.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="34.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="46.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="57.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="69.0" y="103" width="8" height="6" rx="1"/></svg><span>Platinum</span></li><li class="rise" style="--t:hsl(152 82% 52%);--i:4"><svg class="emb" viewBox="0 0 100 112" aria-hidden="true"><g transform="skewX(-3)"><path class="pl" d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z"/><g class="gl"><path d="M50 26 L68 46 L50 72 L32 46 Z"/><path d="M32 46 L68 46"/></g></g><rect class="on" x="23.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="34.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="46.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="57.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="69.0" y="103" width="8" height="6" rx="1"/></svg><span>Emerald</span></li><li class="rise" style="--t:hsl(200 95% 76%);--i:5"><svg class="emb" viewBox="0 0 100 112" aria-hidden="true"><g transform="skewX(-3)"><path class="pl" d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z"/><g class="gl"><path d="M50 26 L68 46 L50 72 L32 46 Z"/><path d="M32 46 L68 46"/><path d="M41 36 L50 46 L59 36 M50 46 L50 72"/></g></g><rect class="on" x="23.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="34.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="46.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="57.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="69.0" y="103" width="8" height="6" rx="1"/></svg><span>Diamond</span></li><li class="rise" style="--t:hsl(20 90% 64%);--i:6"><svg class="emb" viewBox="0 0 100 112" aria-hidden="true"><g transform="skewX(-3)"><path class="pl" d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z"/><g class="gl"><path d="M50 70 L50 36 M50 50 L26 40 L32 58 Z M50 50 L74 40 L68 58 Z"/></g></g><rect class="on" x="23.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="34.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="46.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="57.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="69.0" y="103" width="8" height="6" rx="1"/></svg><span>Master</span></li><li class="rise" style="--t:hsl(270 85% 76%);--i:7"><svg class="emb" viewBox="0 0 100 112" aria-hidden="true"><g transform="skewX(-3)"><path class="pl" d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z"/><g class="gl"><path d="M50 70 L50 36 M50 50 L26 40 L32 58 Z M50 50 L74 40 L68 58 Z"/><path d="M38 34 L42 24 L50 30 L58 24 L62 34 Z"/></g></g><rect class="on" x="23.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="34.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="46.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="57.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="69.0" y="103" width="8" height="6" rx="1"/></svg><span>Grandmaster</span></li><li class="rise" style="--t:hsl(335 92% 68%);--i:8"><svg class="emb" viewBox="0 0 100 112" aria-hidden="true"><g transform="skewX(-3)"><path class="pl" d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z"/><g class="gl"><path d="M50 70 L50 36 M50 50 L26 40 L32 58 Z M50 50 L74 40 L68 58 Z"/><path d="M38 34 L42 24 L50 30 L58 24 L62 34 Z"/><path class="f" d="M50 12 L53 19 L60 19 L54.5 23.5 L56.5 30 L50 26 L43.5 30 L45.5 23.5 L40 19 L47 19 Z"/></g></g><rect class="on" x="23.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="34.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="46.0" y="103" width="8" height="6" rx="1"/><rect class="on" x="57.5" y="103" width="8" height="6" rx="1"/><rect class="on" x="69.0" y="103" width="8" height="6" rx="1"/></svg><span>Champion</span></li></ol>
+      <p class="rival">Overwatch says Diamond 4. The gym says Gold 2. Next stop on the way up: Gold 1, 33 SR away.</p>
     </div>
   </div>
 </section>

@@ -8,12 +8,13 @@ import { DiscordPresence, activityFor } from './discord'
 
 const BASE: WidgetState = {
   phase: 'move', focusRemainingMs: 0, focusTotalMs: 0, count: 4, target: 10, unit: 'push-ups', exercise: 'Push-ups',
-  level: 6, xpIntoLevel: 0, xpForNextLevel: 100, streak: 5, quotaReps: 14, quota: 30, fighter: { legs: 0, arms: 0, chest: 0, core: 0 }, challenge: null
+  level: 6, xpIntoLevel: 0, xpForNextLevel: 100, streak: 5, quotaReps: 14, quota: 30, fighter: { legs: 0, arms: 0, chest: 0, core: 0 }, challenge: null, gymRank: null
 }
 
 describe('what friends see', () => {
   it('shows the set in progress with level, streak and quota', () => {
     expect(activityFor(BASE, 0)).toMatchObject({ details: 'Push-ups 4/10', state: 'LV 6 · 5-day streak · 14/30 reps today' })
+    expect(activityFor({ ...BASE, gymRank: { name: 'Gold 2', step: 13, sr: 1320 } }, 0).state).toBe('Gym Gold 2 · LV 6 · 5-day streak · 14/30 reps today')
   })
   it('counts focus down with an end time', () => {
     const a = activityFor({ ...BASE, phase: 'focus', focusRemainingMs: 18 * 60_000 }, 1_000_000)

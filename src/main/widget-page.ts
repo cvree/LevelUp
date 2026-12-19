@@ -120,7 +120,7 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
     $('sf').className = 'slot f' + (s.phase === 'focus' ? ' on' : at > 0 ? ' done' : '');
     $('sm').className = 'slot m' + (s.phase === 'move' ? ' on' : at > 2 ? ' done' : '');
     $('sp').className = 'slot p' + (s.phase === 'ready' ? ' done' : '');
-    $('lv').textContent = 'LV ' + s.level;
+    $('lv').textContent = 'LV ' + s.level + (s.gymRank ? ' · ' + s.gymRank.name.toUpperCase() : '');
     $('xp').style.width = Math.round(100 * s.xpIntoLevel / Math.max(1, s.xpForNextLevel)) + '%';
     $('sn').textContent = s.streak; $('streak').className = 'streak' + (s.streak > 0 ? ' lit' : '');
     if (s.challenge) {
@@ -137,7 +137,9 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
     });
     if (last) {
       if (counting && s.count > last.count) { var n = $('n'); n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
-      if (s.level > last.level) alertNow('LEVEL UP', 'hype', 'LV ' + s.level);
+      if (s.gymRank && last.gymRank && s.gymRank.step > last.gymRank.step) alertNow('RANK UP', 'hype', s.gymRank.name.toUpperCase());
+      else if (s.gymRank && !last.gymRank) alertNow('PLACED', 'hype', s.gymRank.name.toUpperCase());
+      else if (s.level > last.level) alertNow('LEVEL UP', 'hype', 'LV ' + s.level);
       else if (s.level < last.level) alertNow('LEVEL DOWN', 'down', 'LV ' + s.level);
       else if (s.quotaReps >= s.quota && last.quotaReps < last.quota) alertNow('SMASHED', '', s.quotaReps + ' REPS');
       else if (s.phase === 'ready' && last.phase !== 'ready') alertNow('READY', '');

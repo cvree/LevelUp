@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
-import { GEAR_LEVELS, MUSCLE_MEMORY, decayOf, peakOf, fighterState, newParts, formatClock, progressState, type FighterState, type MuscleGroup } from '@readyup/session'
+import { PLACEMENT_MATCHES, formatGymRank, gymRank, GEAR_LEVELS, MUSCLE_MEMORY, decayOf, peakOf, fighterState, newParts, formatClock, progressState, type FighterState, type MuscleGroup } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { Fighter } from '../ui/Fighter'
 import { LevelUpBurst } from '../ui/LevelUpBurst'
+import { RankEmblem, SrBar } from '../ui/RankEmblem'
 import { ShareCardSheet } from '../ui/ShareCardSheet'
 import { Kbd, ReadyCheck, Shell, useKeys } from '../ui/kit'
 import { moveSummary, slotsFor, taskWord } from './common'
@@ -38,6 +39,7 @@ export function Ready(): React.JSX.Element {
           <div><dt>{active.move.override ? active.move.override.selfReported ?? '—' : active.move.cameraCounted + active.move.corrections.reduce((s, c) => s + c.delta, 0)}</dt><dd>{unit}, {repsLine}</dd></div>
         </dl>
         <p className="fine">{moveSummary(active.move)}</p>
+        <RankGain history={history} sessionId={active.id} quota={settings.dailyQuota} reduced={reduced} />
         </div>
         <GrowthMoment history={history} sessionId={active.id} quota={settings.dailyQuota} reduced={reduced} />
         </div>
@@ -51,6 +53,61 @@ export function Ready(): React.JSX.Element {
       </section>
     </Shell>
   )
+}
+
+/** What this ready check did for your gym rank: the SR, why, and the bar filling from where you were. */
+function RankGain({ history, sessionId, quota, reduced }: { history: ReturnType<typeof useStore.getState>['history']; sessionId: string; quota: number; reduced: boolean }): React.JSX.Element | null {
+  const t = C.now()
+  const after = gymRank(history, t, quota)
+  const before = gymRank(history.filter((r) => r.id !== sessionId), t, quota)
+  const ev = after.events.find((e) => e.sessionId === sessionId)
+  const shown = useCountUp(ev?.delta ?? 0, reduced)
+  if (!ev) return null
+  if (ev.kind === 'unranked') return <p className="fine rank-gain-unranked" data-testid="rank-gain">Override: played unranked, so your gym rank stays honest.</p>
+  const sign = ev.delta >= 0 ? '+' : '−'
+  return (
+    <div className={`rank-gain card ${ev.kind}`} data-testid="rank-gain">
+      {after.placed ? <RankEmblem tier={after.tier} division={after.division} size={64} /> : <PlacementPips left={after.placementsLeft} />}
+      <div className="rank-gain-body">
+        <p className="rank-gain-top">
+          <b className="sr-gain" data-testid="sr-gain">{sign}{Math.abs(shown)} SR</b>
+          <span>{after.placed ? <>Gym <b className={`t-${after.tier}`}>{formatGymRank(after)}</b></> : `Placement ${PLACEMENT_MATCHES - after.placementsLeft} of ${PLACEMENT_MATCHES}`}</span>
+        </p>
+        {after.placed && <SrBar g={after} from={before.placed ? before.sr : undefined} />}
+        <ul className="sr-parts">
+          {ev.parts.map((p) => <li key={p.label} className={p.sr < 0 ? 'neg' : ''}>{p.label} <b>{p.sr >= 0 ? '+' : '−'}{Math.abs(p.sr)}</b></li>)}
+          {ev.placement && <li className="x2">Placement <b>×2</b></li>}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+function PlacementPips({ left }: { left: number }): React.JSX.Element {
+  return (
+    <div className="placement-pips" aria-label={`${PLACEMENT_MATCHES - left} of ${PLACEMENT_MATCHES} placements played`}>
+      <span>?</span>
+      <div>{Array.from({ length: PLACEMENT_MATCHES }, (_, i) => <i key={i} className={i < PLACEMENT_MATCHES - left ? 'on' : ''} />)}</div>
+    </div>
+  )
+}
+
+/** Counts up to `to` over ~700 ms with full motion; lands straight on it with reduced motion. */
+function useCountUp(to: number, reduced: boolean): number {
+  const [v, setV] = useState(reduced ? to : 0)
+  useEffect(() => {
+    if (reduced) { setV(to); return }
+    let raf = 0
+    const start = performance.now() + 350
+    const step = (now: number): void => {
+      const k = Math.max(0, Math.min(1, (now - start) / 700))
+      setV(Math.round(to * (1 - Math.pow(1 - k, 3))))
+      if (k < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [to, reduced])
+  return v
 }
 
 const WORD: Record<MuscleGroup, string> = { legs: 'Legs', arms: 'Arms', chest: 'Chest', core: 'Core' }
