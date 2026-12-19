@@ -84,7 +84,7 @@ The phases below are ordered for that.
 - [~] **Idle budget.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Measure idle CPU and RAM of the app in the tray; add a check that fails if idle CPU or
   memory grows past the budget in `docs/TASTE.md`. (S)
 
-- [~] **Decay you can see, and the comeback.** (PR link below) cv (2026-12-18): "DEFINITELY ADD DECAY. THAT IS SO FUN AND
+- [~] **Decay you can see, and the comeback.** ([PR 15](https://github.com/cvree/ReadyUp/pull/15)) cv (2026-12-18): "DEFINITELY ADD DECAY. THAT IS SO FUN AND
   COOL." Decay ramps: the first missed day in a row costs 2%, each next one a point more, up to 6% (a week ≈ a quarter, a
   month hits the 25% floor). Parts can disappear ("Lost: six-pack"). Muscle memory: below your best, camera-counted reps
   rebuild double until you're back (lifetime, quota and XP still count each rep once). Home shows the shrink once a day
@@ -150,7 +150,7 @@ The phases below are ordered for that.
   second, last 12 s in memory. Each screen-confirmed end keeps the loudest new 2 s as a "sound print" for that game
   (`packages/session/src/match-sound.ts`, `sound-prints.json`, no audio). After two matches agree, the sound alone ends
   a match, which covers exclusive full screen. Delete all data removes the prints.
-- [~] **Loss = more reps.** (PR link below) cv (2026-12-18): "A loss costs 15 pushups and a win costs 8. Tilt turns into
+- [~] **Loss = more reps.** ([PR 15](https://github.com/cvree/ReadyUp/pull/15)) cv (2026-12-18): "A loss costs 15 pushups and a win costs 8. Tilt turns into
   gains." The end screen's gold VICTORY or red DEFEAT picks the set after the match (`coachSet` in
   `packages/session/src/coach.ts`); any loss since your last set makes it a defeat set. Unknown results (hotkey, game closed,
   sound alone, VALORANT) keep your usual set, and the alarm offers "I lost" (L) / "I won" (W). The result is kept on the

@@ -90,7 +90,7 @@ Lasting preferences from PR reviews, newest first. Format: `YYYY-MM-DD · rule �
 
 - 2026-12-18 · Decay is a feature, not a punishment: "DEFINITELY ADD DECAY. THAT IS SO FUN AND COOL." Make the loss visible
   and dramatic, and always show the way back. Losses cost more reps than wins: "Tilt turns into gains, and that's the hook
-  people will share." · (PR 13)
+  people will share." · ([PR 15](https://github.com/cvree/ReadyUp/pull/15))
 
 - 2026-12-17 · The flex check is not a surprise: "it should be randomly after or before" the reps, and it asks for specific shots, "like a face check bicep check". Destructive bulk actions are "slightly harder": tucked away and confirmed by typing, but still accessible. Single deletes stay easy. · ([PR 9](https://github.com/cvree/ReadyUp/pull/9))
 - 2026-12-17 · Nothing in the Move flow may need a mouse or keyboard once you're in position: "you need to be in a pushup position to hit the im set... terribly unpractical." Setup must never be stricter than the counter. · (PR 7)
