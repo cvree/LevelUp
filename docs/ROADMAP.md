@@ -169,6 +169,15 @@ The phases below are ordered for that.
   public career profile on overwatch.blizzard.com (opt-in, that host only, BattleTag in the address is all it sends; never
   touches the game). Every reading says where it came from. The profile's season number starts a new track by itself.
   `needs-cv`: check the profile read against cv's real (public) BattleTag.
+- [~] **Gym rank: the full rank system.** (PR link below) cv (2026-12-19): "WORK on implementing the utter rank system. Make the site and
+  app utterly fun." LevelUp's own ranked ladder on the Overwatch tiers, Bronze 5 to Champion 1, 100 SR a division
+  (`packages/session/src/gym-rank.ts`, replayed from history, nothing stored). Every ready check is a ranked match: a full set
+  wins SR (+ full focus, win streak, extra reps, the daily quota, and "tilt into gains" after a lost match), under half the set
+  or an early end loses it, a missed day costs 25 (a streak freeze covers it), an override plays unranked. Five placements count
+  double, then a "Placed" takeover; a new division gets "Rank up". Demotion protection stops the first drop at the line and a win
+  recharges it. Ready shows the SR counting up with the reasons on chips; Home has the emblem; the season screen sets your gym rank
+  against your Overwatch rank ("Overwatch says Diamond 4. The gym says Gold 2."). Stream widget (RANK UP / PLACED alerts),
+  Discord status and the landing page show it too. Next: a soft reset each Overwatch season, and ranks between friends (Phase 2 leagues).
 - [ ] `needs-cv` Tune the screen check against cv's real Victory/Defeat screens (a missed end logs the numbers it saw
   when you press Ctrl+Alt+M, never the picture).
 - [ ] `needs-cv` Check each game honours the file: VALORANT settings may sync from Riot's cloud, Overwatch may

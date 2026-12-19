@@ -1,5 +1,5 @@
 import { exerciseById } from '@readyup/exercise'
-import { fighterState, moveTotal, progressState, remainingMs } from '@readyup/session'
+import { fighterState, formatGymRank, gymRank, moveTotal, progressState, rankValue, remainingMs } from '@readyup/session'
 import type { WidgetState } from '../../../shared/ipc'
 import { useStore } from './store'
 
@@ -42,6 +42,7 @@ export function widgetState(t: number): WidgetState {
   const p = progressState(history, t, settings.dailyQuota)
   const missed = new Set(p.days.filter((d) => d.missed && !d.frozen).map((d) => d.key))
   const f = fighterState(history, t, missed)
+  const g = gymRank(history, t, settings.dailyQuota)
   const exerciseId = active?.move.exerciseId ?? settings.routine.exerciseId
   const def = exerciseById(exerciseId)
   // While a set is under way, today's quota includes the reps counted so far.
@@ -63,6 +64,7 @@ export function widgetState(t: number): WidgetState {
     fighter: { legs: f.muscles.legs.growth, arms: f.muscles.arms.growth, chest: f.muscles.chest.growth, core: f.muscles.core.growth },
     challenge: head
       ? { id: head.id.slice(0, 80), viewer: head.viewer.slice(0, 40), reps: head.reps, exercise: exerciseById(head.exerciseId).name.slice(0, 40), waiting: (challenges?.state.queue.length ?? 1) - 1 }
-      : null
+      : null,
+    gymRank: g.placed ? { name: formatGymRank(g), step: rankValue(g), sr: g.sr } : null
   }
 }
