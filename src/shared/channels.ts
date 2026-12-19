@@ -8,6 +8,7 @@ export const IPC = {
   log: 'log:event',
   exportLog: 'log:export',
   openCameraSettings: 'platform:open-camera-settings',
+  openStartupSettings: 'platform:open-startup-settings',
   notify: 'platform:notify',
   powerEvent: 'platform:power',
   historyList: 'history:list',

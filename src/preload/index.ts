@@ -14,6 +14,7 @@ const api: ReadyUpApi = {
   log: (type, data = {}) => ipcRenderer.send(IPC.log, { type, data }),
   exportLog: (payload) => ipcRenderer.invoke(IPC.exportLog, payload),
   openCameraSettings: () => ipcRenderer.invoke(IPC.openCameraSettings),
+  openStartupSettings: () => ipcRenderer.invoke(IPC.openStartupSettings),
   notify: (title, body) => ipcRenderer.invoke(IPC.notify, title, body),
   onPower: (cb) => {
     const listener = (_e: IpcRendererEvent, ev: PowerEvent): void => cb(ev)

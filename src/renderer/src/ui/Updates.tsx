@@ -17,6 +17,7 @@ export function UpdateBanner(): React.JSX.Element | null {
 export function updateLine(v: UpdateView, on: boolean, now: number): string {
   const s = v.status
   switch (s.kind) {
+    case 'store': return `Version ${v.current}. The Microsoft Store keeps LevelUp up to date.`
     case 'unsupported': return `Version ${v.current}. Updates come with the installed app (this copy runs from source).`
     case 'off': return on ? `Version ${v.current}.` : `Version ${v.current}. Updates are off: get new versions from the download page.`
     case 'checking': return `Version ${v.current}. Checking for a new version…`
@@ -40,7 +41,8 @@ export function UpdateSettings(): React.JSX.Element {
   const update = useStore((s) => s.update)
   const settings = useStore((s) => s.settings)
   const on = settings.autoUpdate === true
-  const supported = update !== null && update.status.kind !== 'unsupported'
+  // The Store copy is updated by the Store: no switch, no Check now.
+  const supported = update !== null && update.status.kind !== 'unsupported' && update.status.kind !== 'store'
   const busy = update?.status.kind === 'checking' || update?.status.kind === 'downloading'
   return (
     <div className="set-group" aria-labelledby="set-updates">
@@ -59,7 +61,27 @@ export function UpdateSettings(): React.JSX.Element {
             : <button className="btn" disabled={busy} onClick={() => void window.readyup.updateCheck()} data-testid="update-check">Check now</button>}
         </div>
       )}
-      <p className="fine">LevelUp asks GitHub Releases (github.com) whether there's a newer version and downloads it from there. Nothing about you is sent, and it checks the download before installing. It never installs during a ready check, a match or an alarm.</p>
+      {update?.status.kind !== 'store' && <p className="fine">LevelUp asks GitHub Releases (github.com) whether there's a newer version and downloads it from there. Nothing about you is sent, and it checks the download before installing. It never installs during a ready check, a match or an alarm.</p>}
     </div>
+  )
+}
+
+/**
+ * Settings → Games: start with Windows. The GitHub install has its own switch. In the Microsoft Store package
+ * Windows owns the switch (the package's startup task), so this says where it is and opens it.
+ */
+export function StartWithWindows(): React.JSX.Element {
+  const settings = useStore((s) => s.settings)
+  const store = useStore((s) => s.runtime.distribution === 'store')
+  if (store) {
+    return (
+      <div className="row tight" data-testid="autostart-store">
+        <p className="fine">LevelUp starts with Windows and waits in the tray. Switch it in Windows Settings under Apps, then Startup.</p>
+        <button className="btn ghost small" onClick={() => void window.readyup.openStartupSettings()} data-testid="autostart-open">Open startup settings</button>
+      </div>
+    )
+  }
+  return (
+    <label className="check"><input type="checkbox" checked={settings.autoStart} onChange={(e) => void C.updateSettings({ autoStart: e.target.checked })} data-testid="autostart" /> Start LevelUp when I sign in to Windows. It waits in the tray and notices when you play.</label>
   )
 }

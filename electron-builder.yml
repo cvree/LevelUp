@@ -29,8 +29,25 @@ publish:
 win:
   target: nsis
   icon: build/icon.png
-  # No certificate yet: the .exe and installer are unsigned (icon and file details are still applied).
+  # The GitHub installer is unsigned (SmartScreen asks once). The Microsoft Store package is signed by the Store.
   artifactName: LevelUp-Setup-${arch}.${ext}
+# Microsoft Store package. The Store signs it (no SmartScreen warning) and updates it, so LevelUp's own updater stays
+# off there (src/main/distribution.ts). Identity values come from Partner Center and are passed by the release workflow:
+#   --config.appx.identityName=... --config.appx.publisher=CN=... --config.appx.publisherDisplayName=...
+# Built with: electron-builder --win appx --x64 (and --arm64). Windows only (makeappx).
+appx:
+  customManifestPath: appxmanifest.xml
+  applicationId: LevelUp
+  displayName: LevelUp
+  backgroundColor: "#0e1f0b"
+  languages: [en-US]
+  # runFullTrust: a normal desktop app. webcam: counting reps (video stays in memory). internetClient: the optional
+  # Twitch integration. Nothing else.
+  capabilities: [runFullTrust, internetClient, webcam]
+  # 20H1 (2004) or later: needed for uap10:Parameters on the startup task.
+  minVersion: 10.0.19041.0
+  maxVersionTested: 10.0.26100.0
+  artifactName: LevelUp-Store-${arch}.${ext}
 nsis:
   oneClick: true
   perMachine: false

@@ -3,6 +3,11 @@
 # them as a GitHub Release. Installed copies with updates switched on download it and install it by themselves.
 # Pushing a tag like v0.4.0 still works too.
 #
+# Microsoft Store (free, signed by the Store, no SmartScreen warning): once the repository variables
+# STORE_IDENTITY_NAME, STORE_PUBLISHER and STORE_PUBLISHER_NAME are set (Partner Center → Product identity), every
+# release also builds LevelUp-Store.msixupload (run → Artifacts) for Partner Center. After the first submission is live,
+# add STORE_PRODUCT_ID and the four Store API secrets and it's sent to the Store by itself. Guide: docs/STORE.md.
+#
 # The installers keep the same file names in every release, so these links always point at the newest version
 # (the landing page and README use them):
 #   https://github.com/cvree/ReadyUp/releases/latest/download/LevelUp-Setup-x64.exe
@@ -31,7 +36,14 @@ jobs:
   windows:
     name: Build and publish Windows installers
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    env:
+      # Optional: only for sending the Store package automatically (docs/STORE.md, part 3). Empty is fine.
+      STORE_TENANT_ID: ${{ secrets.STORE_TENANT_ID }}
+      STORE_SELLER_ID: ${{ secrets.STORE_SELLER_ID }}
+      STORE_CLIENT_ID: ${{ secrets.STORE_CLIENT_ID }}
+      STORE_CLIENT_SECRET: ${{ secrets.STORE_CLIENT_SECRET }}
+      STORE_PRODUCT_ID: ${{ vars.STORE_PRODUCT_ID }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -74,13 +86,34 @@ jobs:
           done
           grep -q "LevelUp-Setup-x64.exe" release/latest.yml
           grep -q "LevelUp-Setup-arm64.exe" release/arm64.yml
+      - name: Build the Microsoft Store package (skipped until the Store variables are set)
+        shell: bash
+        env:
+          STORE_IDENTITY_NAME: ${{ vars.STORE_IDENTITY_NAME }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          STORE_PUBLISHER_NAME: ${{ vars.STORE_PUBLISHER_NAME }}
+        run: node scripts/store-package.mjs
+      - name: Keep the Store package for Partner Center
+        if: hashFiles('release/LevelUp-Store.msixupload') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: levelup-store-${{ steps.version.outputs.version }}
+          path: release/LevelUp-Store.msixupload
+          retention-days: 90
+          if-no-files-found: error
       - name: Publish the release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ steps.version.outputs.version }}
         run: |
+          store=""
+          if [ -n "$STORE_PRODUCT_ID" ]; then
+            store="**Easiest: [get LevelUp from the Microsoft Store](https://apps.microsoft.com/detail/$STORE_PRODUCT_ID).** Signed, no warnings, updates by itself. Or use the installer below."
+          fi
           cat > notes.md <<NOTES
+          $store
+
           ## Install
 
           1. Download **[LevelUp-Setup-x64.exe](https://github.com/${{ github.repository }}/releases/download/v$V/LevelUp-Setup-x64.exe)**. That's the right one for almost every PC (Intel or AMD).
@@ -97,3 +130,12 @@ jobs:
           gh release create "v$V" \
             release/LevelUp-Setup-x64.exe release/LevelUp-Setup-arm64.exe release/latest.yml release/arm64.yml \
             --target "$GITHUB_SHA" --title "LevelUp $V" --notes-file notes.md --generate-notes --latest
+      - name: Set up the Microsoft Store CLI
+        if: hashFiles('release/LevelUp-Store.msixupload') != '' && env.STORE_PRODUCT_ID != '' && env.STORE_CLIENT_SECRET != ''
+        uses: microsoft/microsoft-store-apppublisher@v1.1
+      - name: Send the package to the Microsoft Store
+        if: hashFiles('release/LevelUp-Store.msixupload') != '' && env.STORE_PRODUCT_ID != '' && env.STORE_CLIENT_SECRET != ''
+        shell: pwsh
+        run: |
+          msstore reconfigure --tenantId $env:STORE_TENANT_ID --sellerId $env:STORE_SELLER_ID --clientId $env:STORE_CLIENT_ID --clientSecret $env:STORE_CLIENT_SECRET
+          msstore publish $env:GITHUB_WORKSPACE -i "$env:GITHUB_WORKSPACE/release/LevelUp-Store.msixupload" -id $env:STORE_PRODUCT_ID

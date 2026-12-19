@@ -30,6 +30,7 @@ import { SoundPrintStore } from './sound-prints'
 import { OW_PROFILE_HOST, RankService, RankStore, fetchProfileRanks } from './rank'
 import { valorantMatchPhase } from './riot-local'
 import { UpdateRunner, type UpdateEngine } from './updater'
+import { detectDistribution, STARTUP_SETTINGS_URI } from './distribution'
 import { createElectronEngine, createFakeEngine } from './update-engine'
 import { MIN_SIZE, placeWindow, readWindowState, type WindowState } from './window-state'
 
@@ -72,7 +73,10 @@ registerAppScheme()
 // Windows needs an app id for notifications (it matches electron-builder's appId).
 if (process.platform === 'win32') app.setAppUserModelId('app.readyup.desktop')
 
+const e2eDistribution = E2E && process.env.READYUP_E2E_DISTRIBUTION === 'store' ? 'store' : undefined
+const distribution = detectDistribution({ platform: process.platform, packaged: app.isPackaged, windowsStore: process.windowsStore, e2e: e2eDistribution })
 const runtime: RuntimeConfig = {
+  distribution,
   timeScale: E2E ? Math.max(1, Number(process.env.READYUP_E2E_TIME_SCALE ?? '1')) : 1,
   e2e: E2E,
   flexSlot: E2E && (process.env.READYUP_E2E_FLEX_SLOT === 'before' || process.env.READYUP_E2E_FLEX_SLOT === 'after') ? process.env.READYUP_E2E_FLEX_SLOT : undefined
@@ -201,7 +205,8 @@ const relaunchedHidden = ((): boolean => {
 })()
 const startedHidden = process.argv.includes('--hidden') || relaunchedHidden
 function syncAutoStart(): void {
-  if (process.platform !== 'win32' || !app.isPackaged || E2E) return
+  // The Store package starts with Windows through the startup task in its manifest (switched in Windows Settings).
+  if (process.platform !== 'win32' || !app.isPackaged || E2E || distribution === 'store') return
   const want = store.get().autoStart
   app.setLoginItemSettings({ openAtLogin: want, args: ['--hidden'] })
   // Windows lets you switch startup apps off in Task Manager, and LevelUp won't override that. Say so once, when you
@@ -611,6 +616,11 @@ function registerIpc(): void {
   })
 
   handle(IPC.runtimeConfig, () => runtime)
+  handle(IPC.openStartupSettings, async () => {
+    if (process.platform !== 'win32' || E2E) return false
+    await shell.openExternal(STARTUP_SETTINGS_URI)
+    return true
+  })
 
   // ---- sessions and history ----
   handle(IPC.historyList, () => history.list())
@@ -856,7 +866,9 @@ app.whenReady().then(() => {
   updater = new UpdateRunner({
     current: app.getVersion(),
     // Packaged Windows builds only (the installer is what updates). Tests use a pretend GitHub.
-    supported: e2eUpdate ? true : app.isPackaged && process.platform === 'win32' && !E2E,
+    supported: e2eUpdate ? true : distribution === 'installer' && !E2E,
+    // The Microsoft Store updates its own copies; LevelUp never downloads anything there.
+    storeManaged: distribution === 'store',
     enabled: () => store.get().autoUpdate,
     idle: () => {
       const a = active.load()

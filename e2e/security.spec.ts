@@ -21,7 +21,7 @@ test('renderer is sandboxed, isolated and has no Node access', async () => {
     expect(globals.process).toBe('undefined')
     expect(globals.api).toEqual([
       'addMatch', 'challengeComplete', 'challengeReset', 'challengeSkip', 'challengeState', 'clearActiveSession', 'coachBusy', 'coachNotOver', 'coachSetDone', 'coachSnooze', 'coachSoundEnd', 'coachState', 'copyShareCard', 'copyText', 'deleteAllData', 'detectGames', 'discordStatus', 'exportHistory', 'exportLog', 'flexDelete', 'flexDeleteAll', 'flexList', 'flexRead', 'flexSave', 'fpsLockStatus', 'getRuntimeConfig', 'getSettings', 'getStartupMetrics',
-      'getSystemInfo', 'launchGame', 'listHistory', 'loadActiveSession', 'log', 'notify', 'onChallenge', 'onCoach', 'onCoachLearn', 'onFpsLock', 'onPower', 'onRank', 'onUpdate', 'openCameraSettings', 'pickShortcut', 'pushWidgetState', 'rankCheck', 'rankNewSeason', 'rankSetManual',
+      'getSystemInfo', 'launchGame', 'listHistory', 'loadActiveSession', 'log', 'notify', 'onChallenge', 'onCoach', 'onCoachLearn', 'onFpsLock', 'onPower', 'onRank', 'onUpdate', 'openCameraSettings', 'openStartupSettings', 'pickShortcut', 'pushWidgetState', 'rankCheck', 'rankNewSeason', 'rankSetManual',
       'rankState', 'revealRecapClip', 'saveActiveSession', 'saveRecapClip', 'saveRecord', 'saveShareCard', 'soundPrintLearn', 'soundPrints', 'twitchCancel', 'twitchOpenActivate', 'twitchSignIn', 'twitchSignOut', 'twitchStatus', 'updateCheck', 'updateRestart', 'updateSettings', 'updateState', 'validateGame', 'widgetStatus'
     ])
   } finally {

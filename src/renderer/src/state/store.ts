@@ -39,7 +39,7 @@ export const useStore = create<AppStore>(() => ({
   screen: 'boot',
   returnTo: null,
   settings: DEFAULT_SETTINGS,
-  runtime: { timeScale: 1, e2e: false },
+  runtime: { timeScale: 1, e2e: false, distribution: 'source' },
   active: null,
   recovered: false,
   sleptDuringFocus: false,
