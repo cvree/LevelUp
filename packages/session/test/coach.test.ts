@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { coachStep, isRinging, newCoach, nextWorkAlarm, valorantPhase, type CoachInput, type CoachRules, type CoachState } from '../src/coach'
+import { DEFAULT_RESULT_REPS, coachSet, coachStep, isRinging, newCoach, nextWorkAlarm, resultOfBanner, valorantPhase, type CoachInput, type CoachRules, type CoachState } from '../src/coach'
 
 const R: CoachRules = { enabled: true, everyGames: 1, workLoop: true, workMinutes: 45, }
 const MIN = 60_000
@@ -115,5 +115,47 @@ describe('match-end countdown and "Still in a match"', () => {
     s = run([tick(20 * MIN)], CD, s)
     expect(s.due?.reason).toBe('game_closed')
     expect(s.gamesSinceSet).toBe(1)
+  })
+})
+
+describe('loss = more reps', () => {
+  const RR = DEFAULT_RESULT_REPS
+  it('the end screen colour is the result: gold is a win, red is a loss', () => {
+    expect(resultOfBanner('gold')).toBe('win')
+    expect(resultOfBanner('red')).toBe('loss')
+    expect(resultOfBanner(null)).toBeNull()
+  })
+  it('a loss costs 15, a win 8, and an unknown result keeps the usual set', () => {
+    expect(coachSet(['loss'], RR, 10)).toEqual({ reps: 15, verdict: 'loss' })
+    expect(coachSet(['win'], RR, 10)).toEqual({ reps: 8, verdict: 'win' })
+    expect(coachSet([null], RR, 10)).toEqual({ reps: 10, verdict: null })
+    expect(coachSet([], RR, 10)).toEqual({ reps: 10, verdict: null })
+  })
+  it('any loss since the last set makes it a loss set; only all wins make a win set', () => {
+    expect(coachSet(['loss', 'win'], RR, 10).verdict).toBe('loss')
+    expect(coachSet(['win', null], RR, 10).verdict).toBeNull()
+    expect(coachSet(['win', 'win'], RR, 10).reps).toBe(8)
+  })
+  it('switched off, the result never changes the set', () => {
+    expect(coachSet(['loss'], { ...RR, enabled: false }, 10)).toEqual({ reps: 10, verdict: null })
+    expect(coachSet(['loss'], undefined, 12)).toEqual({ reps: 12, verdict: null })
+  })
+  it('the coach keeps each game\'s result until the set, and "Still in a match" takes the last one back', () => {
+    const E2 = { ...R, everyGames: 2 }
+    let s = run([tick(0, 'overwatch2'), { type: 'match_over', now: 5 * MIN, result: 'loss' }], E2)
+    expect(s.results).toEqual(['loss'])
+    expect(s.due).toBeNull()
+    s = run([{ type: 'match_over', now: 15 * MIN, result: 'win' }], E2, s)
+    expect(s.results).toEqual(['loss', 'win'])
+    expect(s.due?.reason).toBe('match')
+    expect(coachSet(s.results, RR, 10).reps).toBe(15)
+    s = run([{ type: 'not_over', now: 15 * MIN + 1000 }], E2, s)
+    expect(s.results).toEqual(['loss'])
+    s = run([{ type: 'match_over', now: 25 * MIN }, { type: 'set_done', now: 30 * MIN }], E2, s)
+    expect(s.results).toEqual([])
+  })
+  it('closing the game and the hotkey count as unknown results', () => {
+    const s = run([tick(0, 'marvel_rivals'), tick(5 * MIN)])
+    expect(s.results).toEqual([null])
   })
 })

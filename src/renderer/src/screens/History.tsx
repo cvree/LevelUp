@@ -69,9 +69,9 @@ function Details({ record, onClose }: { record: SessionRecord | null; onClose: (
               <div><dt>Corrections</dt><dd><ul className="plain">{r.move.corrections.map((c, i) => <li key={i}>{c.delta > 0 ? '+1' : '−1'} at {new Date(c.t).toLocaleTimeString()} (camera count was {c.cameraCountAtTime})</li>)}</ul></dd></div>
             )}
             <div><dt>Game sessions</dt><dd>{r.launches.length ? r.launches.map((l) => `${l.gameName}${l.ok ? '' : ' (didn\'t open)'} at ${new Date(l.at).toLocaleTimeString()}`).join(', ') : 'None launched from LevelUp'}</dd></div>
-            <div><dt>Matches</dt><dd>{r.matches.length ? r.matches.map((m) => m.result ?? 'played').join(', ') : 'None logged'}</dd></div>
+            <div><dt>Matches</dt><dd>{r.matches.length ? r.matches.map((m) => `${m.result ?? 'played'}${m.note ? ` (${m.note})` : ''}`).join(', ') : 'None logged'}</dd></div>
           </dl>
-          <p className="fine">LevelUp can't see matches. Log them here if you want to keep track.</p>
+          <p className="fine">Overwatch 2 and Marvel Rivals results come from the end screen when LevelUp reads one. Log any other match here.</p>
           <div className="row" role="group" aria-label="Log a match">
             <span className="field-label">Log a match:</span>
             {(['win', 'loss', 'draw', null] as const).map((res) => (

@@ -21,11 +21,28 @@ export const FEEDS: Readonly<Record<string, ReadonlyArray<{ group: MuscleGroup; 
 /** Growth curve: fast early gains, slow later, full size at about 8,000 reps of one group. */
 export const GROWTH_SCALE = 1200
 export const GROWTH_FULL = 8000
-/** Each past day without a single camera-counted rep costs this share of effective reps. */
-export const FADE_PER_MISSED_DAY = 0.015
+/**
+ * Decay (cv, 2026-12-18: "DEFINITELY ADD DECAY. THAT IS SO FUN AND COOL"). The first missed day in a row costs this
+ * share of effective reps, each further missed day in a row costs one point more, up to FADE_MAX. So one slip is a
+ * scratch, a week off costs about a quarter, and a month takes you down to the floor.
+ */
+export const FADE_START = 0.02
+export const FADE_STEP = 0.01
+export const FADE_MAX = 0.06
+/**
+ * Muscle memory: while a group is below its best, each camera-counted rep rebuilds this many reps of size, until it is
+ * back at its best. Lifetime reps, the quota and XP still count each rep once.
+ */
+export const MUSCLE_MEMORY = 2
 /** Fading never takes a group below this share of its best. */
 export const FADE_FLOOR = 0.25
 export const MAX_LEVEL = 21
+
+/** The share a missed day costs when it is the `run`-th missed day in a row (1 = the first). */
+export function fadeRate(run: number): number {
+  if (run <= 0) return 0
+  return Math.min(FADE_MAX, FADE_START + (run - 1) * FADE_STEP)
+}
 
 export function growthFromReps(reps: number): number {
   if (reps <= 0) return 0
@@ -55,6 +72,12 @@ export interface FighterState {
   missedDays: number
   /** True while the fighter is below its best because of missed days. */
   faded: boolean
+  /** Missed days in a row, ending yesterday. 0 when yesterday wasn't missed. */
+  missedRun: number
+  /** What tonight costs if today ends up missed too (a share of effective reps, before the floor). */
+  nextFade: number
+  /** Effective reps per group just before the current run of missed days began (equal to now when there's no run). */
+  beforeRun: Record<MuscleGroup, number>
 }
 
 function nextDayKey(key: string): string {
@@ -83,6 +106,9 @@ export function fighterState(records: readonly SessionRecord[], now: number, mis
   const today = localDayKey(now)
   const days = [...perDay.keys()].sort()
   let missedCount = 0
+  let run = 0
+  const snapshot = (): Record<MuscleGroup, number> => ({ legs: muscles.legs.effectiveReps, arms: muscles.arms.effectiveReps, chest: muscles.chest.effectiveReps, core: muscles.core.effectiveReps })
+  let beforeRun = snapshot()
   if (days.length > 0) {
     for (let key = days[0]!; key <= today; key = nextDayKey(key)) {
       const gained = perDay.get(key)
@@ -91,21 +117,29 @@ export function fighterState(records: readonly SessionRecord[], now: number, mis
         for (const g of MUSCLE_GROUPS) {
           const m = muscles[g]
           m.lifetimeReps += gained[g]
-          m.effectiveReps += gained[g]
+          // Muscle memory: below your best, reps rebuild double until you're back.
+          const memory = Math.min(gained[g], Math.max(0, m.peakReps - m.effectiveReps) / MUSCLE_MEMORY)
+          m.effectiveReps += memory * MUSCLE_MEMORY + (gained[g] - memory)
           m.peakReps = Math.max(m.peakReps, m.effectiveReps)
         }
       }
       // Today isn't missed until it's over.
       const missed = key < today && (missedDays ? missedDays.has(key) : !gained)
       if (missed) {
+        if (run === 0) beforeRun = snapshot()
         missedCount++
+        run++
+        const rate = fadeRate(run)
         for (const g of MUSCLE_GROUPS) {
           const m = muscles[g]
-          m.effectiveReps = Math.max(m.peakReps * FADE_FLOOR, m.effectiveReps * (1 - FADE_PER_MISSED_DAY))
+          m.effectiveReps = Math.max(m.peakReps * FADE_FLOOR, m.effectiveReps * (1 - rate))
         }
+      } else if (key < today) {
+        run = 0
       }
     }
   }
+  if (run === 0) beforeRun = snapshot()
 
   let faded = false
   for (const g of MUSCLE_GROUPS) {
@@ -115,7 +149,56 @@ export function fighterState(records: readonly SessionRecord[], now: number, mis
     if (m.effectiveReps < m.peakReps - 1e-9) faded = true
   }
   const level = Math.floor(MUSCLE_GROUPS.reduce((sum, g) => sum + muscles[g].level, 0) / MUSCLE_GROUPS.length)
-  return { muscles, level, missedDays: missedCount, faded }
+  return { muscles, level, missedDays: missedCount, faded, missedRun: run, nextFade: days.length > 0 ? fadeRate(run + 1) : 0, beforeRun }
+}
+
+/** The same fighter shown at other effective reps per group: its best (`peakReps`), or before a run of missed days. */
+export function fighterAt(f: FighterState, reps: Record<MuscleGroup, number>): FighterState {
+  const muscles = Object.fromEntries(MUSCLE_GROUPS.map((g) => {
+    const effectiveReps = Math.max(0, reps[g])
+    const growth = growthFromReps(effectiveReps)
+    return [g, { ...f.muscles[g], effectiveReps, growth, level: levelFromGrowth(growth) }]
+  })) as Record<MuscleGroup, MuscleState>
+  const level = Math.floor(MUSCLE_GROUPS.reduce((sum, g) => sum + muscles[g].level, 0) / MUSCLE_GROUPS.length)
+  const faded = MUSCLE_GROUPS.some((g) => muscles[g].effectiveReps < muscles[g].peakReps - 1e-9)
+  return { ...f, muscles, level, faded }
+}
+
+export const peakOf = (f: FighterState): FighterState =>
+  fighterAt(f, { legs: f.muscles.legs.peakReps, arms: f.muscles.arms.peakReps, chest: f.muscles.chest.peakReps, core: f.muscles.core.peakReps })
+
+export interface Decay {
+  /** Share of total size lost from your best, 0 to 1 (by reps). */
+  lost: number
+  /** Share lost in the current run of missed days alone. */
+  lostThisRun: number
+  /** Parts you had at your best and don't show now ("Six-pack"). */
+  lostParts: string[]
+  /** Parts that disappeared during the current run of missed days. */
+  lostThisRunParts: string[]
+  /** Camera-counted reps (per group) that still rebuild double before that group is back at its best. */
+  memoryReps: Record<MuscleGroup, number>
+}
+
+const sumReps = (r: Record<MuscleGroup, number>): number => MUSCLE_GROUPS.reduce((s, g) => s + r[g], 0)
+
+/** How far the fighter has decayed, for the Lobby and the comeback lines. All from the same honest reps. */
+export function decayOf(f: FighterState): Decay {
+  const eff = { legs: f.muscles.legs.effectiveReps, arms: f.muscles.arms.effectiveReps, chest: f.muscles.chest.effectiveReps, core: f.muscles.core.effectiveReps }
+  const peak = { legs: f.muscles.legs.peakReps, arms: f.muscles.arms.peakReps, chest: f.muscles.chest.peakReps, core: f.muscles.core.peakReps }
+  const peakSum = sumReps(peak)
+  const beforeSum = sumReps(f.beforeRun)
+  const now = fighterParts(f)
+  const best = fighterParts(peakOf(f))
+  const before = fighterParts(fighterAt(f, f.beforeRun))
+  const memoryReps = Object.fromEntries(MUSCLE_GROUPS.map((g) => [g, Math.max(0, Math.ceil((peak[g] - eff[g]) / MUSCLE_MEMORY - 1e-9))])) as Record<MuscleGroup, number>
+  return {
+    lost: peakSum > 0 ? Math.max(0, 1 - sumReps(eff) / peakSum) : 0,
+    lostThisRun: beforeSum > 0 ? Math.max(0, 1 - sumReps(eff) / beforeSum) : 0,
+    lostParts: FIGHTER_PARTS.filter((p) => best[p.part] > 0 && now[p.part] === 0).map((p) => p.name),
+    lostThisRunParts: FIGHTER_PARTS.filter((p) => before[p.part] > 0 && now[p.part] === 0).map((p) => p.name),
+    memoryReps
+  }
 }
 
 /**

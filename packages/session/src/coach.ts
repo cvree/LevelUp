@@ -25,9 +25,36 @@ export interface CoachRules {
   matchScreen?: boolean
   /** Listen for the end-of-match sound (learned from screen-confirmed ends) in the same games. */
   matchSound?: boolean
+  /** Loss = more reps: the set's size follows the result the end screen showed. */
+  resultReps?: ResultReps
 }
 
-export const DEFAULT_COACH: Required<CoachRules> & { sounds: boolean } = { enabled: true, everyGames: 1, workLoop: true, workMinutes: 45, countdownSeconds: 10, matchScreen: true, matchSound: true, sounds: true }
+/**
+ * Loss = more reps (cv, 2026-12-18): "A loss costs 15 pushups and a win costs 8. Tilt turns into gains." The end screen
+ * already tells VICTORY (gold) from DEFEAT (red), so the set after a match follows it. Unknown results (the hotkey, the
+ * game closing, the sound alone, VALORANT) keep your usual set.
+ */
+export type MatchResult = 'win' | 'loss'
+export interface ResultReps { enabled: boolean; win: number; loss: number }
+export const DEFAULT_RESULT_REPS: ResultReps = { enabled: true, win: 8, loss: 15 }
+
+export const DEFAULT_COACH: Required<CoachRules> & { sounds: boolean } = { enabled: true, everyGames: 1, workLoop: true, workMinutes: 45, countdownSeconds: 10, matchScreen: true, matchSound: true, resultReps: { ...DEFAULT_RESULT_REPS }, sounds: true }
+
+/** The end screen's banner colour as a result: gold is VICTORY, red is DEFEAT. */
+export const resultOfBanner = (banner: 'gold' | 'red' | null): MatchResult | null => (banner === 'gold' ? 'win' : banner === 'red' ? 'loss' : null)
+
+export interface CoachSet { reps: number; verdict: MatchResult | null }
+
+/**
+ * The set the coach asks for. Any loss since your last set makes it a loss set (one bad game isn't hidden by the next
+ * one going well); every game won makes it a win set; anything unknown keeps your routine's reps.
+ */
+export function coachSet(results: ReadonlyArray<MatchResult | null>, rules: ResultReps | undefined, routineReps: number): CoachSet {
+  if (!rules?.enabled || results.length === 0) return { reps: routineReps, verdict: null }
+  if (results.includes('loss')) return { reps: rules.loss, verdict: 'loss' }
+  if (results.every((r) => r === 'win')) return { reps: rules.win, verdict: 'win' }
+  return { reps: routineReps, verdict: null }
+}
 export const SNOOZE_MS = 5 * 60_000
 export const MAX_SNOOZES = 2
 
@@ -42,6 +69,8 @@ export interface CoachState {
   uncounted: boolean
   /** Finished games (matches) since the last set. */
   gamesSinceSet: number
+  /** What each of those games' end screens said, oldest first (null = unknown). */
+  results: Array<MatchResult | null>
   /** Start of the current work loop: the last set, or when the last game closed, or app start. */
   loopFrom: number
   /** `ringsAt`: when the alarm starts (after the match-end countdown). */
@@ -54,7 +83,7 @@ export interface CoachState {
 
 export type CoachInput =
   | { type: 'tick'; now: number; game: GameKey | null; phase: MatchPhase | null }
-  | { type: 'match_over'; now: number }
+  | { type: 'match_over'; now: number; result?: MatchResult | null }
   | { type: 'set_done'; now: number }
   | { type: 'snooze'; now: number }
   | { type: 'busy'; now: number; busy: boolean }
@@ -62,14 +91,15 @@ export type CoachInput =
   | { type: 'not_over'; now: number }
 
 export function newCoach(now: number): CoachState {
-  return { game: null, phase: null, uncounted: false, gamesSinceSet: 0, loopFrom: now, due: null, snoozes: 0, snoozedUntil: null, busy: false }
+  return { game: null, phase: null, uncounted: false, gamesSinceSet: 0, results: [], loopFrom: now, due: null, snoozes: 0, snoozedUntil: null, busy: false }
 }
 
-function finishGame(s: CoachState, now: number, rules: CoachRules, reason: DueReason): CoachState {
+function finishGame(s: CoachState, now: number, rules: CoachRules, reason: DueReason, result: MatchResult | null = null): CoachState {
   const gamesSinceSet = s.gamesSinceSet + 1
+  const results = [...s.results, result].slice(-6)
   const wait = reason === 'match' ? Math.max(0, rules.countdownSeconds ?? 0) * 1000 : 0
   const due = s.due ?? (gamesSinceSet >= Math.max(1, rules.everyGames) ? { reason, since: now, ringsAt: now + wait } : null)
-  return { ...s, gamesSinceSet, due, uncounted: false }
+  return { ...s, gamesSinceSet, results, due, uncounted: false }
 }
 
 export function coachStep(s: CoachState, input: CoachInput, rules: CoachRules): CoachState {
@@ -78,15 +108,15 @@ export function coachStep(s: CoachState, input: CoachInput, rules: CoachRules): 
     case 'busy':
       return { ...s, busy: input.busy }
     case 'set_done':
-      return { ...s, gamesSinceSet: 0, loopFrom: input.now, due: null, snoozes: 0, snoozedUntil: null }
+      return { ...s, gamesSinceSet: 0, results: [], loopFrom: input.now, due: null, snoozes: 0, snoozedUntil: null }
     case 'not_over':
       if (!s.game) return s
-      return { ...s, gamesSinceSet: Math.max(0, s.gamesSinceSet - 1), due: s.due?.reason === 'match' ? null : s.due, uncounted: true, snoozes: 0, snoozedUntil: null }
+      return { ...s, gamesSinceSet: Math.max(0, s.gamesSinceSet - 1), results: s.results.slice(0, -1), due: s.due?.reason === 'match' ? null : s.due, uncounted: true, snoozes: 0, snoozedUntil: null }
     case 'snooze':
       if (!s.due || s.snoozes >= MAX_SNOOZES) return s
       return { ...s, snoozes: s.snoozes + 1, snoozedUntil: input.now + SNOOZE_MS }
     case 'match_over':
-      return s.game ? finishGame({ ...s, phase: s.phase === 'ingame' ? null : s.phase }, input.now, rules, 'match') : s
+      return s.game ? finishGame({ ...s, phase: s.phase === 'ingame' ? null : s.phase }, input.now, rules, 'match', input.result ?? null) : s
     case 'tick': {
       let n: CoachState = { ...s, game: input.game, phase: input.game ? input.phase : null }
       if (s.game && input.game !== s.game) {

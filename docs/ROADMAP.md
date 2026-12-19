@@ -41,7 +41,7 @@ The phases below are ordered for that.
 
 ## Phase 1: Make it feel like a game
 
-- [~] **Growing avatar, model ("your fighter").** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); fade: 1.5% of effective reps per day with no camera-counted reps, floor 25% of best) cv asked for it directly. Pure model in `packages/session`
+- [~] **Growing avatar, model ("your fighter").** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); fade: ramps from 2% to 6% per missed day in a row, floor 25% of best, see "Decay you can see") cv asked for it directly. Pure model in `packages/session`
   with unit tests. Each muscle group grows from its own camera-counted reps:
   `growth = min(1, ln(1 + reps/1200) / ln(1 + 8000/1200))`, group level `1 + floor(growth × 20)`.
   Squats → legs (quads, glutes, calves); push-ups and knee push-ups → arms and chest; sit-ups, and plank later
@@ -84,6 +84,12 @@ The phases below are ordered for that.
 - [~] **Idle budget.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Measure idle CPU and RAM of the app in the tray; add a check that fails if idle CPU or
   memory grows past the budget in `docs/TASTE.md`. (S)
 
+- [~] **Decay you can see, and the comeback.** (PR link below) cv (2026-12-18): "DEFINITELY ADD DECAY. THAT IS SO FUN AND
+  COOL." Decay ramps: the first missed day in a row costs 2%, each next one a point more, up to 6% (a week ≈ a quarter, a
+  month hits the 25% floor). Parts can disappear ("Lost: six-pack"). Muscle memory: below your best, camera-counted reps
+  rebuild double until you're back (lifetime, quota and XP still count each rep once). Home shows the shrink once a day
+  (muscles flash ember as they deflate), a dashed ghost of your best, what tonight costs, and the way back; Ready says
+  "Comeback" and "All the way back".
 - [~] **Hands-free camera setup and a fighter that grows part by part.** (PR 7) cv (2026-12-17): setup was "so so hard" and
   "I'm set" needed a mouse from a push-up position. Setup is now never stricter than the counter: only an unseen joint, no head or
   facing the camera blocks; framing, distance and light are advice. Holding still for 2 s passes setup everywhere, no click.
@@ -144,6 +150,11 @@ The phases below are ordered for that.
   second, last 12 s in memory. Each screen-confirmed end keeps the loudest new 2 s as a "sound print" for that game
   (`packages/session/src/match-sound.ts`, `sound-prints.json`, no audio). After two matches agree, the sound alone ends
   a match, which covers exclusive full screen. Delete all data removes the prints.
+- [~] **Loss = more reps.** (PR link below) cv (2026-12-18): "A loss costs 15 pushups and a win costs 8. Tilt turns into
+  gains." The end screen's gold VICTORY or red DEFEAT picks the set after the match (`coachSet` in
+  `packages/session/src/coach.ts`); any loss since your last set makes it a defeat set. Unknown results (hotkey, game closed,
+  sound alone, VALORANT) keep your usual set, and the alarm offers "I lost" (L) / "I won" (W). The result is kept on the
+  record, marked "end screen" or "you said". Numbers in Settings, on by default.
 - [ ] `needs-cv` Tune the screen check against cv's real Victory/Defeat screens (a missed end logs the numbers it saw
   when you press Ctrl+Alt+M, never the picture).
 - [ ] `needs-cv` Check each game honours the file: VALORANT settings may sync from Riot's cloud, Overwatch may

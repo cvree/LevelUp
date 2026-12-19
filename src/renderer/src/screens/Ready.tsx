@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
-import { GEAR_LEVELS, fighterState, newParts, formatClock, progressState, type FighterState, type MuscleGroup } from '@readyup/session'
+import { GEAR_LEVELS, MUSCLE_MEMORY, decayOf, peakOf, fighterState, newParts, formatClock, progressState, type FighterState, type MuscleGroup } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { Fighter } from '../ui/Fighter'
@@ -73,7 +73,7 @@ function GrowthMoment({ history, sessionId, quota, reduced }: { history: ReturnT
   return (
     <div className="growth">
       {leveled && <LevelUpBurst level={pAfter.level} gear={newGear} reduced={reduced} />}
-      <Fighter state={after} from={before} pulse={gainedGroups(before, after)} size={170} reduced={reduced} alive gearLevel={pAfter.level} />
+      <Fighter state={after} from={before} ghost={after.faded ? peakOf(after) : undefined} pulse={gainedGroups(before, after)} size={170} reduced={reduced} alive gearLevel={pAfter.level} />
       {line && <p className="growth-line" data-testid="growth-line">{line}</p>}
       {xp > 0 && <p className="xp-gain" data-testid="xp-gain">+{xp} XP{pAfter.level > pBefore.level ? ` · LV ${pAfter.level}` : ''}</p>}
       {quotaJustMet && <p className="growth-line">Daily quota done{pAfter.streak > 1 ? ` · ${pAfter.streak}-day streak` : ''}</p>}
@@ -90,6 +90,13 @@ function growthLine(before: FighterState, after: FighterState): string | null {
   const groups = gainedGroups(before, after)
   if (groups.length === 0) return null
   const fresh = newParts(before, after)
+  // The comeback: muscle memory rebuilt it double.
+  if (before.faded) {
+    const back = fresh.length > 0 ? ` ${fresh.join(' + ')} back.` : ''
+    if (!after.faded) return `All the way back.${back} Muscle memory paid off.`
+    const left = Math.max(0, ...groups.map((g) => decayOf(after).memoryReps[g]))
+    return `Comeback: rebuilding ${MUSCLE_MEMORY === 2 ? 'double' : `${MUSCLE_MEMORY}×`}.${back}${left > 0 ? ` ${left} more reps to your best.` : ''}`
+  }
   if (fresh.length > 0) return `New muscle: ${fresh.join(' + ').toLowerCase()}.`
   const up = groups.filter((g) => after.muscles[g].level > before.muscles[g].level)
   if (up.length > 0) return `${up.map((g) => `${WORD[g]} LV ${after.muscles[g].level}`).join(' · ')}. Level up.`
