@@ -23,7 +23,7 @@
     "test": "npm run check:repo && vitest run",
     "test:e2e": "npm run build && playwright test",
     "test:e2e:linux": "npm run build && xvfb-run -a -s \"-screen 0 1600x1000x24\" playwright test",
-    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never && electron-builder --win nsis --arm64 --publish never"
+    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never && electron-builder --win nsis --arm64 --publish never --config.publish.channel=arm64"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
@@ -52,5 +52,8 @@
     "vitest": "4.1.11",
     "zod": "4.6.7",
     "zustand": "5.0.15"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.12"
   }
 }

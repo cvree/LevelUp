@@ -8,6 +8,7 @@ import { playFanfare, playReadyChord, startAlarm } from '../state/sound'
 import { Sheet, Shell, Stepper, useKeys } from '../ui/kit'
 import { PhoneHelp } from './Camera'
 import { GamesEditor } from './Games'
+import { UpdateSettings } from '../ui/Updates'
 
 export function Settings(): React.JSX.Element {
   const settings = useStore((s) => s.settings)
@@ -93,6 +94,8 @@ export function Settings(): React.JSX.Element {
             <button className="btn small ghost" onClick={() => playReadyChord()}>Preview sound</button>
           </div>
         </div>
+
+        <UpdateSettings />
 
         <div className="set-group" aria-labelledby="set-data">
           <h2 id="set-data" className="h2">Your data</h2>

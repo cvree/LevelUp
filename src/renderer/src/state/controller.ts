@@ -50,6 +50,8 @@ export async function boot(): Promise<void> {
   listener = new MatchListener(api(), runtime.e2e)
   api().onCoach(onCoach)
   void api().coachState().then(onCoach)
+  api().onUpdate((update) => set({ update }))
+  void api().updateState().then((update) => set({ update }))
   api().onRank(onRank)
   void api().rankState().then((rank) => { set({ rank }); lastWorn = track()?.worn.length ?? null })
   useStore.subscribe((s, prev) => { if (s.history !== prev.history) checkNewGear() })

@@ -1,6 +1,6 @@
 import type { ActiveSession, GameKey, OwRole, OwTier, SessionRecord, SoundPrint } from '@readyup/session'
 import type {
-  ChallengeView, CoachView, DetectGamesResult, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PickedShortcut, PowerEvent, RankView, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, WidgetState
+  ChallengeView, CoachView, DetectGamesResult, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PickedShortcut, PowerEvent, RankView, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, UpdateView, WidgetState
 } from '../shared/ipc'
 
 export interface ReadyUpApi {
@@ -90,6 +90,12 @@ export interface ReadyUpApi {
   coachSetDone(): Promise<CoachView>
   /** A ready check is under way, so the coach must not ring over it. */
   coachBusy(busy: boolean): void
+  /** Auto-update (only after the user says yes; talks only to GitHub Releases). */
+  updateState(): Promise<UpdateView>
+  onUpdate(cb: (v: UpdateView) => void): () => void
+  updateCheck(): Promise<UpdateView>
+  /** Installs a downloaded update now: LevelUp closes and opens again in a few seconds. */
+  updateRestart(): Promise<boolean>
 
   /** Overwatch rank and the season track. */
   rankState(): Promise<RankView>
