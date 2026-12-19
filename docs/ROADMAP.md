@@ -102,7 +102,7 @@ The phases below are ordered for that.
 - [~] **Share cards.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) 1200×630 Street-style cards for level-ups, streak milestones, smashed quotas and ready checks,
   drawn locally on a canvas (text and fighter only, never camera). Copy image to paste into Discord, or save PNG.
   From Ready (S) and the Lobby fighter card. (M)
-- [~] **Weekly recap clip.** (PR link below) cv (2026-12-18): "an auto-made video of your fighter's growth plus your stats ...
+- [~] **Weekly recap clip.** ([PR 14](https://github.com/cvree/ReadyUp/pull/14)) cv (2026-12-18): "an auto-made video of your fighter's growth plus your stats ...
   free marketing every week. make the video shorter 10 seconds." A 10 s, 1080×1920 clip made on the PC from history
   (`packages/session/src/recap.ts`): hook line + rep count, before/after fighter glow-up, day bars and three stat slams, a
   Street verdict tag (COMEBACK, PERFECT WEEK, LEVEL UP …), then a seamless loop. Synthesized 120 BPM soundtrack, every hit on
