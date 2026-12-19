@@ -29,6 +29,8 @@ export const IPC = {
   discordStatus: 'discord:status',
   shareCardSave: 'share:save',
   shareCardCopy: 'share:copy',
+  recapSave: 'recap:save',
+  recapReveal: 'recap:reveal',
   flexList: 'flex:list',
   flexRead: 'flex:read',
   flexSave: 'flex:save',

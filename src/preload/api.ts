@@ -46,6 +46,10 @@ export interface ReadyUpApi {
   saveShareCard(pngDataUrl: string, kind: string): Promise<ExportResult>
   /** Puts a share card PNG on the clipboard, ready to paste into Discord. */
   copyShareCard(pngDataUrl: string): Promise<boolean>
+  /** Saves a weekly recap clip (MP4 or WebM bytes) where the user picks. */
+  saveRecapClip(bytes: Uint8Array, week: number): Promise<ExportResult>
+  /** Shows the last saved recap clip in its folder (only that file). */
+  revealRecapClip(): Promise<boolean>
 
   /** Flex check photos (opt-in). Stored encrypted on this PC; never uploaded. */
   flexList(): Promise<FlexListResult>
