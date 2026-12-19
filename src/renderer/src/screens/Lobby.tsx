@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
-import { FEEDS, elapsedMs, fighterState, nextGear, nextPart, type MuscleGroup, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
+import { FEEDS, decayOf, elapsedMs, fighterAt, fighterState, nextGear, nextPart, peakOf, type FighterState, type ProgressState, type MuscleGroup, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { CoachLine } from '../ui/CoachLine'
@@ -24,6 +24,11 @@ export function Lobby(): React.JSX.Element {
   const progress = progressState(history, t, settings.dailyQuota)
   const fighter = fighterState(history, t, new Set(progress.days.filter((d) => d.missed && !d.frozen).map((d) => d.key)))
   const reduced = useStore((s) => s.reducedMotion)
+  const best = peakOf(fighter)
+  const routineGroups = (FEEDS[settings.routine.exerciseId] ?? []).map((x) => x.group)
+  const unit = exerciseById(settings.routine.exerciseId).copy.unit
+  // The decay moment: the first time Home shows today, a fighter that lost muscle overnight shrinks from where it was.
+  const [shrinkFrom] = useState<FighterState | undefined>(() => decayMoment(fighter, t))
   const game = C.chosenGame(settings)
   const isReady = active?.phase === 'ready'
   const inProgress = active && !isReady
@@ -104,15 +109,16 @@ export function Lobby(): React.JSX.Element {
       </section>
       <aside className="fighter-card" aria-label="Your fighter">
         <p className="eyebrow">Your fighter</p>
-        <Fighter state={fighter} size={220} reduced={reduced} alive gearLevel={progress.level} />
+        <Fighter state={fighter} from={shrinkFrom} ghost={fighter.faded ? best : undefined} size={220} reduced={reduced} alive gearLevel={progress.level} />
         <XpBar p={progress} />
         <ul className="fighter-groups">
-          <li>legs <b>{fighter.muscles.legs.level}</b></li>
-          <li>arms <b>{fighter.muscles.arms.level}</b></li>
-          <li>chest <b>{fighter.muscles.chest.level}</b></li>
-          <li>core <b>{fighter.muscles.core.level}</b></li>
+          {(['legs', 'arms', 'chest', 'core'] as const).map((g) => (
+            <li key={g}>{g} <b>{fighter.muscles[g].level}</b>{best.muscles[g].level > fighter.muscles[g].level && <span className="down" title={`Your best: ${best.muscles[g].level}`} aria-label={`down from ${best.muscles[g].level}`}>▾</span>}</li>
+          ))}
         </ul>
-        <p className="fighter-note">{fighterNote(fighter, progress.level, (FEEDS[settings.routine.exerciseId] ?? []).map((x) => x.group), exerciseById(settings.routine.exerciseId).copy.unit)}</p>
+        {fighter.faded
+          ? <DecayNote f={fighter} p={progress} groups={routineGroups} unit={unit} />
+          : <p className="fighter-note">{fighterNote(fighter, progress.level, routineGroups, unit)}</p>}
         <div className="row">
           <button className="btn ghost small share-btn" onClick={() => setSharing(true)} data-testid="share-open">Make a share card</button>
           <button className="btn ghost small" onClick={() => C.go('flex')} data-testid="flex-open">{settings.flexCheck.enabled ? 'Flex timeline' : 'Flex check'}</button>
@@ -139,10 +145,46 @@ function ChallengeBanner(): React.JSX.Element | null {
   )
 }
 
+/** Home plays the shrink once per day per launch, so it's a moment, not a loop. */
+const shrinkSeen = new Set<string>()
+function decayMoment(f: FighterState, t: number): FighterState | undefined {
+  if (f.missedRun === 0) return undefined
+  const day = new Date(t).toDateString()
+  if (shrinkSeen.has(day)) return undefined
+  shrinkSeen.add(day)
+  return fighterAt(f, f.beforeRun)
+}
+
+const pct = (x: number): number => Math.max(1, Math.round(x * 100))
+const list = (xs: readonly string[]): string => xs.map((x) => x.toLowerCase()).join(' and ')
+
+/**
+ * Decay, out loud (cv: "DEFINITELY ADD DECAY"). Dramatic but kind: what it cost, what it'll cost tonight, and the way
+ * back, which is faster than the way up.
+ */
+function DecayNote({ f, p, groups, unit }: { f: FighterState; p: ProgressState; groups: readonly MuscleGroup[]; unit: string }): React.JSX.Element {
+  const d = decayOf(f)
+  // Muscle memory in your routine's reps when it feeds a group that shrank, otherwise in the group that shrank most.
+  const memory = Math.max(0, ...groups.map((g) => d.memoryReps[g]))
+  const other = (['legs', 'arms', 'chest', 'core'] as const).reduce((a, b) => (d.memoryReps[b] > d.memoryReps[a] ? b : a))
+  const memoryWhat = memory > 0 ? `${memory} ${unit}` : `${d.memoryReps[other]} ${other} reps`
+  const hit = f.missedRun > 0
+    ? `${f.missedRun} missed day${f.missedRun === 1 ? '' : 's'}. Shrank ${pct(d.lostThisRun)}%.`
+    : `${pct(d.lost)}% off your best.`
+  const lost = f.missedRun > 0 ? d.lostThisRunParts : d.lostParts
+  return (
+    <div className="decay" data-testid="decay" role="status">
+      <span className="decay-hit">{hit}</span>
+      {lost.length > 0 && <span>Lost: {list(lost)}. It comes back.</span>}
+      <span className="decay-memory">Muscle memory: your next <b>{memoryWhat}</b> rebuild double.</span>
+      {!p.today.met && f.missedRun > 0 && <span>Miss today too and it shrinks {pct(f.nextFade)}% more tonight.</span>}
+    </div>
+  )
+}
+
 function fighterNote(f: ReturnType<typeof fighterState>, level: number, routineGroups: readonly MuscleGroup[], unit: string): string {
   const total = f.muscles.legs.lifetimeReps + f.muscles.arms.lifetimeReps + f.muscles.core.lifetimeReps
   if (total === 0) return 'Every camera-counted rep builds muscle. Start with one set.'
-  if (f.faded) return 'Gone a little soft from missed quotas. One set starts winning it back.'
   const part = nextPart(f, routineGroups)
   if (part) return `${part.reps} more ${unit} and your fighter grows ${part.name.toLowerCase()}.`
   const next = nextGear(level)

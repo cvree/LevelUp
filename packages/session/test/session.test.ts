@@ -123,5 +123,21 @@ describe('quick set (set coach)', () => {
     expect(s.routine.gameId).toBeNull()
     const r = toRecord(s, 'ready', 2000)
     expect(r.focus).toEqual({ measuredMs: 0, targetMs: 0, pauseCount: 0, endedEarly: false })
+    expect(r.matches).toEqual([])
+  })
+  it('a set after a read Defeat keeps the result in history, marked as read from the end screen', async () => {
+    const { quickSet, toRecord, DEFAULT_ROUTINE, ActiveSessionSchema, SessionRecordSchema } = await import('../src')
+    const s = quickSet({ ...DEFAULT_ROUTINE, reps: 15 }, 'Set after Overwatch 2', 1000, 'q2', { at: 900, result: 'loss', note: 'end screen' })
+    expect(s.move.target).toBe(15)
+    expect(ActiveSessionSchema.parse(s).match?.result).toBe('loss')
+    const r = SessionRecordSchema.parse(toRecord(s, 'ready', 2000))
+    expect(r.matches).toEqual([{ at: 900, result: 'loss', note: 'end screen' }])
+  })
+  it('an active session saved before match results existed still loads', async () => {
+    const { quickSet, DEFAULT_ROUTINE, ActiveSessionSchema } = await import('../src')
+    const old: Record<string, unknown> = { ...quickSet(DEFAULT_ROUTINE, 'x', 1, 'q3') }
+    delete old.match
+    const parsed = ActiveSessionSchema.parse(old)
+    expect(parsed.match).toBeUndefined()
   })
 })

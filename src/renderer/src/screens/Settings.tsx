@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { FLEX_DELETE_ALL_PHRASE, type ChallengeView, type FpsLockView, type TwitchStatusView } from '@shared/ipc'
-import { EXERCISE_LIST } from '@readyup/exercise'
+import { EXERCISE_LIST, exerciseById } from '@readyup/exercise'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { playFanfare, playReadyChord, startAlarm } from '../state/sound'
@@ -409,6 +409,7 @@ function FpsLockSettings(): React.JSX.Element {
 function CoachSettings(): React.JSX.Element {
   const settings = useStore((s) => s.settings)
   const c = settings.coach
+  const unit = exerciseById(settings.routine.exerciseId).copy.unit
   const set = (patch: Partial<typeof c>): void => void C.updateSettings({ coach: { ...c, ...patch } })
   const preview = (): void => {
     const stop = startAlarm()
@@ -431,6 +432,14 @@ function CoachSettings(): React.JSX.Element {
           <p className="fine">While Overwatch 2 or Marvel Rivals is open, LevelUp looks at a tiny copy of your screen every second or two. It stays in memory and is never saved or sent.</p>
           <label className="check"><input type="checkbox" checked={c.matchSound} onChange={(e) => set({ matchSound: e.target.checked })} data-testid="coach-match-sound" /> Learn the end-of-match sound</label>
           <p className="fine">Each time the screen spots a match end, LevelUp keeps the shape of the sound that played (24 loudness numbers, not a recording). After two matches it can hear the end on its own, even in exclusive full screen. Nothing is recorded or sent.</p>
+          <label className="check"><input type="checkbox" checked={c.resultReps.enabled} onChange={(e) => set({ resultReps: { ...c.resultReps, enabled: e.target.checked } })} data-testid="coach-result-reps" /> Losses cost more reps</label>
+          {c.resultReps.enabled && (
+            <>
+              <Stepper label="After a defeat" value={c.resultReps.loss} min={1} max={100} step={1} unit={unit} onChange={(v) => set({ resultReps: { ...c.resultReps, loss: v } })} />
+              <Stepper label="After a victory" value={c.resultReps.win} min={1} max={100} step={1} unit={unit} onChange={(v) => set({ resultReps: { ...c.resultReps, win: v } })} />
+              <p className="fine">The end screen says which. Any loss since your last set makes it a defeat set. When LevelUp can't read the result, you get your usual {settings.routine.reps}, or tell it how the match went.</p>
+            </>
+          )}
           <fieldset className="radios">
             <legend className="field-label">After a match ends</legend>
             {([[0, 'Pull me in right away'], [5, 'Give me 5 seconds'], [10, 'Give me 10 seconds'], [20, 'Give me 20 seconds']] as const).map(([n, label]) => (

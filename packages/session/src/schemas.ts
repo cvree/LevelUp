@@ -56,6 +56,10 @@ export type MoveRecord = z.infer<typeof MoveSchema>
 export const TaskResultSchema = z.enum(['done', 'partly', 'not_yet']).nullable()
 export type TaskResult = z.infer<typeof TaskResultSchema>
 
+/** A match result. `note` says where it came from: 'end screen' (read by LevelUp) or 'you said'. */
+export const MatchSchema = z.object({ at: z.number(), result: z.enum(['win', 'loss', 'draw']).nullable(), note: z.string().max(200).optional() })
+export type MatchRecord = z.infer<typeof MatchSchema>
+
 export const ActiveSessionSchema = z.object({
   version: z.literal(1),
   id: z.string().max(64),
@@ -67,12 +71,13 @@ export const ActiveSessionSchema = z.object({
   focus: FocusTimerSchema,
   taskResult: TaskResultSchema,
   move: MoveSchema,
-  readyAt: z.number().nullable()
+  readyAt: z.number().nullable(),
+  /** The match this set answers (a coach set after a game), when its result is known. Added later, so optional. */
+  match: MatchSchema.optional()
 })
 export type ActiveSession = z.infer<typeof ActiveSessionSchema>
 
 export const LaunchSchema = z.object({ at: z.number(), gameId: z.string().max(64), gameName: z.string().max(120), ok: z.boolean() })
-export const MatchSchema = z.object({ at: z.number(), result: z.enum(['win', 'loss', 'draw']).nullable(), note: z.string().max(200).optional() })
 
 export const SessionRecordSchema = z.object({
   id: z.string().max(64),
@@ -86,7 +91,7 @@ export const SessionRecordSchema = z.object({
   move: MoveSchema,
   /** Each launch of the game from LevelUp: one game session (not a match). */
   launches: z.array(LaunchSchema).max(100),
-  /** Matches the person logged by hand. LevelUp can't see matches. */
+  /** Match results this ready check answered: read from the end screen, or said by you (see `note`). */
   matches: z.array(MatchSchema).max(200)
 })
 export type SessionRecord = z.infer<typeof SessionRecordSchema>

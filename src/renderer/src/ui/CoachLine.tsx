@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
+import { exerciseById } from '@readyup/exercise'
 
 /** One quiet line on Home: what the set coach is waiting for. */
 export function CoachLine(): React.JSX.Element | null {
   const coach = useStore((s) => s.coach)
+  const settings = useStore((s) => s.settings)
   const [, setTick] = useState(0)
   const counting = coach?.ringsAt != null
   useEffect(() => {
@@ -14,7 +16,9 @@ export function CoachLine(): React.JSX.Element | null {
   if (!coach || coach.mode === 'off') return null
   if (coach.ringsAt !== null) {
     const secs = Math.max(0, Math.ceil((coach.ringsAt - C.now()) / 1000))
-    return <p className="coach-line" data-testid="coach-line" role="status">GG · your set opens in <b>{secs} s</b></p>
+    const plan = C.coachSetFor(settings, coach)
+    const what = plan.verdict ? `${plan.verdict === 'loss' ? 'Defeat' : 'Victory'} · ${plan.reps} ${exerciseById(settings.routine.exerciseId).copy.unit}` : 'GG · your set'
+    return <p className="coach-line" data-testid="coach-line" role="status">{what} opens in <b>{secs} s</b></p>
   }
   if (coach.mode === 'game') {
     const left = Math.max(1, coach.everyGames - coach.gamesSinceSet)

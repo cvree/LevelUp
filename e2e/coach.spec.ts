@@ -94,9 +94,10 @@ test('Overwatch 2: the Victory screen starts a short countdown, then the alarm; 
     await win.waitForTimeout(800)
     await expect(win.locator('.alarm')).toHaveCount(0)
     writeFileSync(screen, Buffer.from(syntheticScreen('victory').data))
-    await expect(win.getByTestId('coach-line')).toContainText('GG · your set opens in', { timeout: 5000 })
-    await expect(win.getByRole('heading', { name: /SET TIME/ })).toBeVisible({ timeout: 5000 })
-    await expect(win.getByText('Game over. Get up.')).toBeVisible()
+    await expect(win.getByTestId('coach-line')).toContainText('Victory · 8 push-ups opens in', { timeout: 5000 })
+    await expect(win.getByRole('heading', { name: /VICTORY LAP/ })).toBeVisible({ timeout: 5000 })
+    await expect(win.getByText('Victory. GG.')).toBeVisible()
+    await expect(win.getByTestId('alarm-set')).toContainText('8 push-ups')
     // A false alarm: M takes it back, and the same screen doesn't ring again right away.
     await win.keyboard.press('m')
     await expect(win.locator('.lobby')).toBeVisible()
@@ -129,7 +130,7 @@ test('Overwatch 2: two screen-confirmed ends teach the end sound, then the sound
     for (const seed of [1, 2]) {
       await feed(ending(seed))
       writeFileSync(screen, Buffer.from(syntheticScreen('victory').data))
-      await expect(win.getByRole('heading', { name: /SET TIME/ })).toBeVisible({ timeout: 5000 })
+      await expect(win.getByRole('heading', { name: /VICTORY LAP/ })).toBeVisible({ timeout: 5000 })
       writeFileSync(screen, play)
       await win.waitForTimeout(1800)
       await win.keyboard.press('Enter')
@@ -143,8 +144,63 @@ test('Overwatch 2: two screen-confirmed ends teach the end sound, then the sound
     writeFileSync(screen, '')
     await win.waitForTimeout(1200)
     await feed(ending(3))
+    // The sound alone can't tell a win from a loss: the usual set, and you can say how it went.
     await expect(win.getByRole('heading', { name: /SET TIME/ })).toBeVisible({ timeout: 5000 })
+    await expect(win.getByTestId('alarm-said-loss')).toBeVisible()
   } finally {
     await app.close()
   }
+})
+
+test('loss = more reps: the Defeat screen makes it a 15-rep set, kept in history as read from the end screen', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'readyup-defeat-'))
+  const procs = join(d, 'processes.txt')
+  const screen = join(d, 'screen.rgba')
+  writeFileSync(procs, 'explorer.exe\nOverwatch.exe\n')
+  writeFileSync(screen, Buffer.from(syntheticScreen('play').data))
+  const { app, win, userData } = await launch({ env: { READYUP_E2E_PROCESSES: procs, READYUP_E2E_SCREEN: screen } })
+  try {
+    await toLobby(win)
+    await win.evaluate((p) => (window as unknown as Ctl).__readyup.controller.updateSettings({ ...p, lastSetupOkAt: Date.now() }), coachRules({}))
+    await expect(win.getByTestId('coach-line')).toContainText('watching for the end screen')
+    writeFileSync(screen, Buffer.from(syntheticScreen('defeat').data))
+    await expect(win.getByRole('heading', { name: /TILT TAX/ })).toBeVisible({ timeout: 5000 })
+    await expect(win.getByText('Defeat. It happens.')).toBeVisible()
+    await expect(win.getByTestId('alarm-set')).toContainText('15 push-ups')
+    await expect(win.getByText('Losses cost 15, wins cost 8.')).toBeVisible()
+    // The result was read, so there's nothing to say about it.
+    await expect(win.getByTestId('alarm-said-loss')).toHaveCount(0)
+    await win.keyboard.press('Enter')
+    await finishWithOverride(win)
+    await expect(win.locator('.lobby')).toBeVisible()
+  } finally {
+    await app.close()
+  }
+  const history = JSON.parse(readFileSync(join(userData, 'history.json'), 'utf8'))
+  expect(history.sessions[0].move.target).toBe(15)
+  expect(history.sessions[0].matches).toEqual([expect.objectContaining({ result: 'loss', note: 'end screen' })])
+})
+
+test('when the result is unknown (the game closed), L says you lost: a 15-rep set, marked as you said', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'readyup-said-'))
+  const procs = join(d, 'processes.txt')
+  writeFileSync(procs, 'explorer.exe\nMarvel-Win64-Shipping.exe\n')
+  const { app, win, userData } = await launch({ env: { READYUP_E2E_PROCESSES: procs } })
+  try {
+    await toLobby(win)
+    await win.evaluate((p) => (window as unknown as Ctl).__readyup.controller.updateSettings({ ...p, lastSetupOkAt: Date.now() }), coachRules({ matchScreen: false }))
+    await expect(win.getByTestId('coach-line')).toContainText('Playing Marvel Rivals')
+    writeFileSync(procs, 'explorer.exe\n')
+    await expect(win.getByRole('heading', { name: /SET TIME/ })).toBeVisible({ timeout: 10_000 })
+    await expect(win.getByTestId('alarm-set')).toContainText('10 push-ups')
+    await expect(win.getByTestId('alarm-said-win')).toContainText('I won: 8')
+    await win.keyboard.press('l')
+    await finishWithOverride(win)
+    await expect(win.locator('.lobby')).toBeVisible()
+  } finally {
+    await app.close()
+  }
+  const history = JSON.parse(readFileSync(join(userData, 'history.json'), 'utf8'))
+  expect(history.sessions[0].move.target).toBe(15)
+  expect(history.sessions[0].matches).toEqual([expect.objectContaining({ result: 'loss', note: 'you said' })])
 })

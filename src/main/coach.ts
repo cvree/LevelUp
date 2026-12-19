@@ -1,6 +1,6 @@
 import {
   MAX_SNOOZES, coachStep, endWatchNoted, endWatchQuiet, endWatchSound, endWatchStep, isRinging, knownGame, newCoach, newEndWatch, nextWorkAlarm,
-  readEndScreen, runningGame,
+  readEndScreen, resultOfBanner, runningGame,
   type CoachInput, type CoachRules, type CoachState, type EndScreenRead, type EndWatch, type Frame, type GameKey, type MatchPhase
 } from '@readyup/session'
 import type { CoachView } from '../shared/ipc'
@@ -108,6 +108,7 @@ export class CoachRunner {
       phase: this.s.phase,
       matchData: g ? (g.matchSource === 'riot_local' ? 'client' : g.matchSource === 'screen' && r.matchScreen !== false && this.d.capture ? 'screen' : 'hotkey') : null,
       gamesSinceSet: this.s.gamesSinceSet,
+      results: [...this.s.results],
       everyGames: r.everyGames,
       nextWorkAt: nextWorkAlarm(this.s, r),
       ringing: isRinging(this.s, this.now()),
@@ -171,7 +172,7 @@ export class CoachRunner {
       if (r.ended) {
         this.d.onEvent?.('coach.match_screen_end', { banner: read.banner, density: +read.density.toFixed(3) })
         if (this.s.game && this.listening()) this.d.onLearnSound?.(this.s.game)
-        this.s = coachStep(this.s, { type: 'match_over', now: this.now() }, this.d.rules())
+        this.s = coachStep(this.s, { type: 'match_over', now: this.now(), result: resultOfBanner(read.banner) }, this.d.rules())
         this.emit()
       }
     } catch {

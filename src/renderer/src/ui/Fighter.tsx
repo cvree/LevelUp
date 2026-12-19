@@ -19,9 +19,13 @@ export function fighterLabel(f: FighterState): string {
 
 const AWAKE_MS = 5000
 
-export function Fighter({ state, from, pulse = [], size = 220, reduced = false, className = '', alive = false, gearLevel = 0 }: {
+const FIGHTER_TOTAL = (sizes: Sizes): number => Object.values(sizes).reduce((a, b) => a + b, 0)
+
+export function Fighter({ state, from, ghost, pulse = [], size = 220, reduced = false, className = '', alive = false, gearLevel = 0 }: {
   state: FighterState
   from?: FighterState
+  /** Decay: your best, drawn as a dashed outline around the muscle you lost ("the ghost of your gains"). */
+  ghost?: FighterState
   /** Groups that just gained: they flash once in the hype colour. */
   pulse?: readonly MuscleGroup[]
   size?: number
@@ -35,6 +39,9 @@ export function Fighter({ state, from, pulse = [], size = 220, reduced = false, 
 }): React.JSX.Element {
   const gear = new Set(gearFor(gearLevel))
   const target = fighterParts(state)
+  const ghostSizes = ghost ? fighterParts(ghost) : null
+  // Shrinking from a bigger `from` (missed days): the muscles flash ember once while they deflate.
+  const shrinking = !!from && !reduced && FIGHTER_TOTAL(fighterParts(from)) > FIGHTER_TOTAL(target) + 1e-6
   const [shown, setShown] = useState<Sizes>(() => (from && !reduced ? fighterParts(from) : target))
   const key = JSON.stringify(target)
   useEffect(() => {
@@ -57,7 +64,7 @@ export function Fighter({ state, from, pulse = [], size = 220, reduced = false, 
   const avg = (g.legs.growth + g.arms.growth + g.chest.growth + g.core.growth) / 4
   const bone = 5 + 2.5 * avg
   return (
-    <svg className={`fighter ${state.faded ? 'faded' : ''} ${alive && !reduced ? 'alive' : ''} ${alive && !reduced && !awake ? 'resting' : ''} ${className}`} viewBox="-20 -24 240 280" width={size * (240 / 280)} height={size}
+    <svg className={`fighter ${state.faded ? 'faded' : ''} ${alive && !reduced ? 'alive' : ''} ${alive && !reduced && !awake ? 'resting' : ''} ${shrinking ? 'shrinking' : ''} ${className}`} viewBox="-20 -24 240 280" width={size * (240 / 280)} height={size}
       role="img" aria-label={fighterLabel(state)} onPointerEnter={alive ? () => setWake((w) => w + 1) : undefined}>
       {gear.has('aura') && (
         <g className="gear-aura" aria-hidden="true">
@@ -67,6 +74,15 @@ export function Fighter({ state, from, pulse = [], size = 220, reduced = false, 
       )}
       {gear.has('halo') && <ellipse className="gear-halo" cx="100" cy="10" rx="24" ry="6" aria-hidden="true" />}
       <g className="fighter-body">
+      {ghostSizes && (
+        <g className="fighter-ghost" aria-hidden="true" data-testid="fighter-ghost">
+          {MUSCLES.map((m, i) => {
+            const k = ghostSizes[m.part]
+            if (k <= 0 || k <= target[m.part] + 0.02) return null
+            return <ellipse key={i} transform={`rotate(${m.rot} ${m.cx} ${m.cy})`} cx={m.cx} cy={m.cy} rx={m.rx * k} ry={m.ry * k} />
+          })}
+        </g>
+      )}
       <g className="fighter-muscles">
         {MUSCLES.map((m, i) => {
           const k = shown[m.part]

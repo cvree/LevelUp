@@ -1,6 +1,6 @@
 import {
-  answerTask, applyOverride, isQuickSet, quickSet, routineForChallenge, setAnswersChallenge, elapsedMs, endFocus, flexDueAt, flexPlan, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
-  type ActiveSession, type FlexPlan, type FlexSlot, type MoveOverride, type TaskResult
+  answerTask, applyOverride, coachSet, isQuickSet, quickSet, routineForChallenge, setAnswersChallenge, elapsedMs, endFocus, flexDueAt, flexPlan, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
+  type ActiveSession, type CoachSet, type FlexPlan, type MatchResult, type FlexSlot, type MoveOverride, type TaskResult
 } from '@readyup/session'
 import { EXERCISE_NAMES, exerciseById } from '@readyup/exercise'
 import type { CoachView, Settings, SettingsPatch } from '@shared/ipc'
@@ -153,15 +153,26 @@ export async function stillInMatch(): Promise<void> {
   toast('Got it. Back to your match. LevelUp keeps watching for the end.')
 }
 
+/**
+ * The set the alarm asks for. Loss = more reps (cv): the end screen's VICTORY or DEFEAT picks the size; `said` is the
+ * result you told LevelUp yourself when it couldn't read one.
+ */
+export function coachSetFor(settings: Settings, coach: CoachView | null, said?: MatchResult): CoachSet {
+  const results = said ? [said] : coach && coach.reason !== 'work' ? coach.results : []
+  return coachSet(results, settings.coach.resultReps, settings.routine.reps)
+}
+
 /** The alarm's main action: a set on its own, straight to Move (camera setup first if it's due). */
-export async function startCoachSet(): Promise<void> {
+export async function startCoachSet(said?: MatchResult): Promise<void> {
   const { settings, coach, active } = get()
   if (active && active.phase === 'ready') await api().clearActiveSession()
   const label = coach?.reason === 'work' ? 'Work-loop set' : coach?.game ? `Set after ${coach.game}` : 'Set between games'
-  const s = quickSet(settings.routine, label, now(), uid())
+  const plan = coachSetFor(settings, coach, said)
+  const match = plan.verdict ? { at: now(), result: plan.verdict, note: said ? 'you said' : 'end screen' } : undefined
+  const s = quickSet({ ...settings.routine, reps: plan.reps }, label, now(), uid(), match)
   set({ recovered: false })
   await persist(s)
-  api().log('coach.set_started', { reason: coach?.reason ?? null })
+  api().log('coach.set_started', { reason: coach?.reason ?? null, verdict: plan.verdict, said: said ?? null, reps: plan.reps })
   engine.setExercise(s.move.exerciseId)
   warmSoon()
   const last = settings.lastSetupOkAt

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FADE_FLOOR, PART_MIN, fighterParts, fighterState, gearFor, newParts, nextGear, nextPart, partSize, growthFromReps, levelFromGrowth, type SessionRecord } from '@readyup/session'
+import { FADE_FLOOR, FADE_MAX, FADE_START, MUSCLE_MEMORY, PART_MIN, decayOf, fadeRate, fighterAt, peakOf, fighterParts, fighterState, gearFor, newParts, nextGear, nextPart, partSize, growthFromReps, levelFromGrowth, type SessionRecord } from '@readyup/session'
 
 const DAY = 86_400_000
 // Noon local time, so day boundaries are unambiguous.
@@ -57,16 +57,65 @@ describe('your fighter', () => {
     expect(f.muscles.arms.lifetimeReps).toBe(0)
   })
 
-  it('goes soft slowly when you skip days: a week costs a little, a month costs a lot', () => {
+  it('decay ramps: one slip is a scratch, a week costs about a quarter, a month hits the floor', () => {
     const history = [rec(0, 'squat', 1000)]
+    const one = fighterState(history, D0 + 2 * DAY)
+    expect(one.muscles.legs.effectiveReps).toBeCloseTo(1000 * (1 - FADE_START))
     const week = fighterState(history, D0 + 8 * DAY)
     expect(week.missedDays).toBe(7)
+    expect(week.missedRun).toBe(7)
     expect(week.faded).toBe(true)
-    expect(week.muscles.legs.effectiveReps / 1000).toBeGreaterThan(0.85)
-    expect(week.muscles.legs.effectiveReps / 1000).toBeLessThan(0.95)
+    expect(week.muscles.legs.effectiveReps / 1000).toBeGreaterThan(0.7)
+    expect(week.muscles.legs.effectiveReps / 1000).toBeLessThan(0.8)
     const month = fighterState(history, D0 + 31 * DAY)
-    expect(month.muscles.legs.effectiveReps / 1000).toBeLessThan(0.7)
+    expect(month.muscles.legs.effectiveReps).toBeCloseTo(1000 * FADE_FLOOR)
     expect(month.muscles.legs.lifetimeReps).toBe(1000)
+  })
+
+  it('each missed day in a row costs a point more, up to the cap; a good day resets the ramp', () => {
+    expect(fadeRate(0)).toBe(0)
+    expect(fadeRate(1)).toBe(FADE_START)
+    expect(fadeRate(2)).toBeCloseTo(FADE_START + 0.01)
+    expect(fadeRate(30)).toBe(FADE_MAX)
+    // Miss 3 days, train, miss 1: the last miss is a first miss again.
+    const f = fighterState([rec(0, 'squat', 1000), rec(4, 'squat', 1)], D0 + 6 * DAY)
+    expect(f.missedRun).toBe(1)
+    expect(f.nextFade).toBeCloseTo(fadeRate(2))
+  })
+
+  it('remembers the size before the current run of missed days, for the shrink moment', () => {
+    const f = fighterState([rec(0, 'squat', 1000)], D0 + 4 * DAY)
+    expect(f.beforeRun.legs).toBe(1000)
+    expect(f.muscles.legs.effectiveReps).toBeLessThan(1000)
+    const fresh = fighterState([rec(0, 'squat', 1000)], D0 + DAY)
+    expect(fresh.missedRun).toBe(0)
+    expect(fresh.beforeRun.legs).toBe(fresh.muscles.legs.effectiveReps)
+  })
+
+  it('muscle memory: below your best, reps rebuild double until you are back, then count once', () => {
+    const faded = fighterState([rec(0, 'squat', 1000)], D0 + 8 * DAY)
+    const gap = 1000 - faded.muscles.legs.effectiveReps
+    const half = Math.floor(gap / MUSCLE_MEMORY / 2)
+    const partWay = fighterState([rec(0, 'squat', 1000), rec(8, 'squat', half)], D0 + 8 * DAY)
+    expect(partWay.muscles.legs.effectiveReps).toBeCloseTo(faded.muscles.legs.effectiveReps + half * MUSCLE_MEMORY)
+    expect(partWay.muscles.legs.lifetimeReps).toBe(1000 + half) // honest totals: each rep once
+    const back = fighterState([rec(0, 'squat', 1000), rec(8, 'squat', Math.ceil(gap / 2) + 100)], D0 + 8 * DAY)
+    expect(back.faded).toBe(false)
+    expect(back.muscles.legs.effectiveReps).toBeCloseTo(1000 + 100 + (Math.ceil(gap / 2) - gap / 2))
+  })
+
+  it('names what decay took, including parts that disappeared, and how many reps rebuild double', () => {
+    const f = fighterState([rec(0, 'sit_up', 320)], D0 + 12 * DAY)
+    const d = decayOf(f)
+    expect(d.lost).toBeGreaterThan(0.2)
+    expect(d.lostParts).toContain('Six-pack')
+    expect(d.lostThisRunParts).toContain('Six-pack')
+    expect(d.memoryReps.core).toBe(Math.ceil((320 - f.muscles.core.effectiveReps) / 2))
+    expect(d.memoryReps.legs).toBe(0)
+    const best = peakOf(f)
+    expect(best.muscles.core.effectiveReps).toBe(320)
+    expect(best.faded).toBe(false)
+    expect(fighterAt(f, f.beforeRun).muscles.core.effectiveReps).toBe(320)
   })
 
   it('never fades below a quarter of its best', () => {
