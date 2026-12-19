@@ -194,7 +194,7 @@ The phases below are ordered for that.
 - [ ] **Device placement guides.** Desktop webcam vs laptop on the floor vs phone, per exercise. (M)
 - [ ] **Phone pairing spike.** Local HTTPS + WebRTC with a self-made certificate pinned through the QR code,
   vs alternatives. (S)
-- [~] **Phone view, slice 1: watch on your home Wi-Fi.** ([PR](https://github.com/cvree/ReadyUp/pulls)) Settings → Phone shows a QR code;
+- [~] **Phone view, slice 1: watch on your home Wi-Fi.** ([PR 17](https://github.com/cvree/ReadyUp/pull/17)) Settings → Phone shows a QR code;
   the phone opens a live page (phase, reps, quota, streak, level, fighter) and can be added to the iPhone Home Screen.
   Plain HTTP on the LAN, private addresses only, secret 192-bit pairing path, new code unpairs, text only. Chosen over
   paid app builders (Kloh, $99/month) and an Apple developer account (cv, 2026-12-19: "free iPhone companion is ideal").
