@@ -56,5 +56,9 @@ export const IPC = {
   soundPrints: 'coach:sound-prints',
   soundPrintLearn: 'coach:sound-print-learn',
   coachSetDone: 'coach:set-done',
-  coachBusy: 'coach:busy'
+  coachBusy: 'coach:busy',
+  updateState: 'update:state',
+  updateEvent: 'update:event',
+  updateCheck: 'update:check',
+  updateRestart: 'update:restart'
 } as const
