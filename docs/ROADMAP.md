@@ -144,7 +144,7 @@ The phases below are ordered for that.
   second, last 12 s in memory. Each screen-confirmed end keeps the loudest new 2 s as a "sound print" for that game
   (`packages/session/src/match-sound.ts`, `sound-prints.json`, no audio). After two matches agree, the sound alone ends
   a match, which covers exclusive full screen. Delete all data removes the prints.
-- [~] **Rank-linked goals: "Gym rat to Grandmaster" (Overwatch).** (PR link in the PR) cv (2026-12-18): "is it okay to just
+- [~] **Rank-linked goals: "Gym rat to Grandmaster" (Overwatch).** ([PR 16](https://github.com/cvree/ReadyUp/pull/16)) cv (2026-12-18): "is it okay to just
   do overwatch ranks for the rank linked goals". A season track with one rung per Overwatch tier (Bronze to Champion). Your
   real rank climbs one lane, camera-counted season reps climb the other, and the rung's gear (sweatbands, chain, kicks, pads,
   visor, gauntlets, cape, crown, belt) goes on the fighter only when both reach it. Rank is typed in, or read from your own
