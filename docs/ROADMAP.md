@@ -209,7 +209,7 @@ The phases below are ordered for that.
   Plain HTTP on the LAN, private addresses only, secret 192-bit pairing path, new code unpairs, text only. Chosen over
   paid app builders (Kloh, $99/month) and an Apple developer account (cv, 2026-12-19: "free iPhone companion is ideal").
 - [ ] **Phone view, slice 2:** start/pause from the phone, and push reminders (needs HTTPS: see the spike above).
-- [~] **Phone as a camera.** (PR_LINK) Camera setup, "Use your phone as a camera", shows a QR code. The phone opens a page
+- [~] **Phone as a camera.** ([PR 20](https://github.com/cvree/LevelUp/pull/20)) Camera setup, "Use your phone as a camera", shows a QR code. The phone opens a page
   in Safari/Chrome (no app), taps Start camera, and streams to the PC over WebRTC on the home network; LevelUp switches to it
   and back to the webcam when it stops. HTTPS on port 47822 with a self-made certificate (node:crypto, no new dependency),
   same pairing code as the phone view. cv, 2026-12-20: "a way to use phone no app? scan qr code? phone and pc on same wifi?"
