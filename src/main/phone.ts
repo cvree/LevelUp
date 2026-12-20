@@ -134,6 +134,16 @@ export class PhoneServer {
     }
   }
 
+  get pairingKey(): string {
+    return this.key
+  }
+
+  /** The app's display font, for the phone pages. */
+  displayFont(): Buffer | null {
+    if (this.font === undefined) this.font = findBundledFont(this.rendererDir, DISPLAY_FONT)
+    return this.font
+  }
+
   push(state: WidgetState): void {
     this.state = state
   }
@@ -163,10 +173,10 @@ export class PhoneServer {
       return void res.end(phoneManifest())
     }
     if (file === 'font.woff2') {
-      if (this.font === undefined) this.font = findBundledFont(this.rendererDir, DISPLAY_FONT)
-      if (!this.font) return end(res, 404, 'Not found')
+      const font = this.displayFont()
+      if (!font) return end(res, 404, 'Not found')
       res.writeHead(200, { ...common, 'Content-Type': 'font/woff2', 'Cache-Control': 'max-age=86400' })
-      return void res.end(this.font)
+      return void res.end(font)
     }
     if (file === 'icon.png') {
       const icon = this.loadIcon()
@@ -177,13 +187,14 @@ export class PhoneServer {
     end(res, 404, 'Not found')
   }
 
-  private keyMatches(candidate: string | undefined): boolean {
+  /** True when this is the current pairing code. The phone camera page checks the same code. */
+  keyMatches(candidate: string | undefined): boolean {
     if (!candidate || !KEY_RE.test(candidate)) return false
     return timingSafeEqual(Buffer.from(candidate), Buffer.from(this.key))
   }
 
   /** Slows down guessing: after 20 wrong paths in a minute, that address gets 429 until the minute is up. */
-  private tooMany(from: string): boolean {
+  tooMany(from: string): boolean {
     const t = this.now()
     const b = this.bad.get(from)
     if (!b || t - b.since > 60_000) {
@@ -201,7 +212,7 @@ export class PhoneServer {
   }
 }
 
-function end(res: ServerResponse, code: number, text: string): void {
+export function end(res: ServerResponse, code: number, text: string): void {
   res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff' })
   res.end(text)
 }

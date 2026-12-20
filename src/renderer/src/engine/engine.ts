@@ -2,6 +2,7 @@ import { LANDMARK_COUNT, type Landmark, type PoseFrame } from '@readyup/pose-typ
 import { RepCounter, RepTally, exerciseById, setupChecks, type Correction, type CounterSnapshot, type RepEvent, type Thresholds } from '@readyup/exercise'
 import { generate, normalReps, presetById, type Segment } from '@readyup/sim'
 import { CameraService, type CameraDevice, type CameraState } from '../camera/CameraService'
+import { PHONE_DEVICE, PhoneLink } from '../camera/PhoneLink'
 import { PoseClient, type PoseResult, type PoseStatus } from '../pose/PoseClient'
 import type { ModelVariant } from '../pose/protocol'
 import { liveHint } from './hints'
@@ -50,6 +51,8 @@ export class Engine {
   counter = new RepCounter(exerciseById('push_up'))
   readonly tally = new RepTally()
   private camera: CameraService | null = null
+  /** The phone camera over Wi-Fi. Created on first use, so tests and older windows without the bridge are unaffected. */
+  private phoneLink: PhoneLink | null = null
   private readonly pose: PoseClient
   private video: HTMLVideoElement | null = null
   private listeners = new Set<Listener>()
@@ -106,6 +109,36 @@ export class Engine {
     void api.getSystemInfo().then((system) => useApp.setState({ system }))
   }
 
+  /** Starts answering phones that scan the camera QR code. Safe to call repeatedly. */
+  listenForPhone(): void {
+    if (this.phoneLink) return
+    this.phoneLink = new PhoneLink()
+    this.phoneLink.onChange((stream) => void this.onPhone(stream))
+  }
+
+  /**
+   * A phone camera connected: the user scanned the code to use it, so switch to it (and remember it).
+   * It went away: go back to the webcam instead of showing an unplugged camera.
+   */
+  private async onPhone(stream: MediaStream | null): Promise<void> {
+    const cam = this.camera
+    useApp.setState({ phoneConnected: stream !== null })
+    if (stream) {
+      await window.readyup.updateSettings({ camera: { deviceId: PHONE_DEVICE.deviceId, label: PHONE_DEVICE.label } })
+      if (!cam) return
+      await cam.refreshDevices()
+      if (this.cameraWanted && this.source === 'live') await this.selectCamera(PHONE_DEVICE.deviceId)
+      return
+    }
+    if (!cam) return
+    await cam.refreshDevices()
+    if (cam.state.deviceId === PHONE_DEVICE.deviceId) {
+      this.interrupt()
+      if (this.cameraWanted && this.source === 'live') await cam.start(cam.resolvePreferred(null))
+      else cam.stop()
+    }
+  }
+
   /** Loads the pose model in the background so Move starts instantly. Safe to call repeatedly. */
   warmModel(): void {
     if (this.pose.status.status === 'idle' || this.pose.status.status === 'error') void this.pose.init('full', 'auto')
@@ -117,7 +150,7 @@ export class Engine {
   async attach(video: HTMLVideoElement): Promise<void> {
     this.video = video
     this.cameraWanted = true
-    if (!this.camera) this.camera = new CameraService(video, (s) => this.onCamera(s), (devices) => useApp.setState({ devices }))
+    if (!this.camera) this.camera = new CameraService(video, (s) => this.onCamera(s), (devices) => useApp.setState({ devices }), () => this.phoneLink?.stream ?? null)
     else this.camera.setVideo(video)
     this.warmModel()
     this.startLoop(video)

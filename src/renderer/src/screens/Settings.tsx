@@ -6,7 +6,7 @@ import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { playFanfare, playReadyChord, startAlarm } from '../state/sound'
 import { Sheet, Shell, Stepper, useKeys } from '../ui/kit'
-import { PhoneHelp } from './Camera'
+import { PhoneHelp, QrCode } from './PhoneCamera'
 import { GamesEditor } from './Games'
 import { StartWithWindows, UpdateSettings } from '../ui/Updates'
 
@@ -150,10 +150,7 @@ function PhoneSettings(): React.JSX.Element {
         <div className="phone-setup">
           {qr && status?.url ? (
             <>
-              <svg className="phone-qr" viewBox={`-4 -4 ${qr.length + 8} ${qr.length + 8}`} role="img" aria-label="QR code for the phone view" data-testid="phone-qr" shapeRendering="crispEdges">
-                <rect x={-4} y={-4} width={qr.length + 8} height={qr.length + 8} className="qr-light" />
-                <path className="qr-dark" d={qr.flatMap((row, y) => row.map((dark, x) => (dark ? `M${x} ${y}h1v1h-1z` : ''))).join('')} />
-              </svg>
+              <QrCode qr={qr} label="QR code for the phone view" testId="phone-qr" />
               <ol className="phone-steps fine">
                 <li>Open your phone's camera and point it at the code.</li>
                 <li>Tap the link. Your ready check shows up live.</li>

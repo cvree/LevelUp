@@ -1,6 +1,6 @@
 import type { ActiveSession, GameKey, OwRole, OwTier, SessionRecord, SoundPrint } from '@readyup/session'
 import type {
-  ChallengeView, CoachView, DetectGamesResult, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PhoneStatus, PickedShortcut, PowerEvent, RankView, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, UpdateView, WidgetState
+  ChallengeView, CoachView, DetectGamesResult, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PhoneCameraOffer, PhoneStatus, PickedShortcut, PowerEvent, RankView, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, UpdateView, WidgetState
 } from '../shared/ipc'
 
 export interface ReadyUpApi {
@@ -43,6 +43,12 @@ export interface ReadyUpApi {
   phoneStatus(): Promise<PhoneStatus>
   /** Makes a new pairing code; phones paired with the old one stop updating. */
   phoneNewCode(): Promise<PhoneStatus>
+  /** Phone camera: whether its HTTPS page is listening, and the link + QR code (same pairing code as the phone view). */
+  phoneCameraStatus(): Promise<PhoneStatus>
+  /** A phone opened the camera page and wants to stream: answer its WebRTC offer with phoneCameraAnswer. */
+  onPhoneCameraOffer(cb: (offer: PhoneCameraOffer) => void): () => void
+  /** The answer to a phone's offer, or null to turn it away. */
+  phoneCameraAnswer(id: number, sdp: string | null): Promise<boolean>
   /** Copies short text (a link) to the clipboard. */
   copyText(text: string): Promise<boolean>
   discordStatus(): Promise<'off' | 'not_configured' | 'connecting' | 'connected' | 'no_discord'>

@@ -55,6 +55,10 @@ export function cameraDisplayName(label: string | null): string {
  * and turn browser errors into states the UI can explain.
  */
 export class CameraService {
+  /** The phone camera's id in the device list (see PhoneLink). */
+  static readonly PHONE_ID = 'levelup-phone-camera'
+  static readonly PHONE_LABEL = 'Phone camera (Wi-Fi)'
+
   private stream: MediaStream | null = null
   private lastFrameAt = 0
   private stallTimer: number | null = null
@@ -72,7 +76,9 @@ export class CameraService {
   constructor(
     video: HTMLVideoElement,
     private readonly onState: (s: CameraState) => void,
-    private readonly onDevices: (d: CameraDevice[]) => void
+    private readonly onDevices: (d: CameraDevice[]) => void,
+    /** The phone camera's stream while one is connected over Wi-Fi. */
+    private readonly phone: () => MediaStream | null = () => null
   ) {
     this.video = video
     navigator.mediaDevices.addEventListener('devicechange', () => void this.handleDeviceChange())
@@ -100,6 +106,7 @@ export class CameraService {
     this.devices = all
       .filter((d) => d.kind === 'videoinput')
       .map((d, i) => ({ deviceId: d.deviceId, label: d.label || `Camera ${i + 1}` }))
+    if (this.phone()) this.devices.push({ deviceId: CameraService.PHONE_ID, label: CameraService.PHONE_LABEL })
     this.onDevices(this.devices)
     return this.devices
   }
@@ -137,15 +144,19 @@ export class CameraService {
       const stream = await this.open(device)
       if (gen !== this.gen) {
         // Another start or a stop happened while this camera was opening.
-        stream.getTracks().forEach((t) => t.stop())
+        if (stream !== this.phone()) stream.getTracks().forEach((t) => t.stop())
         return this.state
       }
       this.stream = stream
       const track = stream.getVideoTracks()[0]
       if (!track) throw new DOMException('No video track', 'NotFoundError')
-      track.addEventListener('ended', () => {
-        if (this.stream === stream) this.handleEnded()
-      })
+      // A phone that drops off is handled by the engine (it falls back to the webcam), not as an unplug.
+      const isPhone = device?.deviceId === CameraService.PHONE_ID
+      if (!isPhone) {
+        track.addEventListener('ended', () => {
+          if (this.stream === stream) this.handleEnded()
+        })
+      }
       this.video.srcObject = stream
       this.video.muted = true
       await this.video.play()
@@ -154,8 +165,10 @@ export class CameraService {
       const s = track.getSettings()
       await this.refreshDevices()
       if (gen !== this.gen) return this.state
-      const label = track.label || device?.label || 'Camera'
-      const deviceId = s.deviceId ?? device?.deviceId ?? null
+      // A phone's track label is a random id, so it gets its own name.
+      const label = isPhone ? CameraService.PHONE_LABEL : track.label || device?.label || 'Camera'
+      // A phone's track carries a random id of its own; keep the phone's fixed one so the list and settings match.
+      const deviceId = isPhone ? CameraService.PHONE_ID : s.deviceId ?? device?.deviceId ?? null
       this.wanted = deviceId ? { deviceId, label } : null
       this.lastFrameAt = performance.now()
       this.stalledAt = 0
@@ -180,6 +193,11 @@ export class CameraService {
    * the camera offers by default.
    */
   private async open(device: CameraDevice | null): Promise<MediaStream> {
+    if (device?.deviceId === CameraService.PHONE_ID) {
+      const phone = this.phone()
+      if (!phone || !phone.getVideoTracks().some((t) => t.readyState === 'live')) throw new DOMException('Phone camera not connected', 'NotFoundError')
+      return phone
+    }
     const pick = device ? { deviceId: { exact: device.deviceId } } : {}
     const ask = (video: MediaTrackConstraints): Promise<MediaStream> => {
       const pending = navigator.mediaDevices.getUserMedia({ audio: false, video })
@@ -207,7 +225,8 @@ export class CameraService {
     this.gen++
     if (this.stallTimer !== null) window.clearInterval(this.stallTimer)
     this.stallTimer = null
-    this.stream?.getTracks().forEach((t) => t.stop())
+    // The phone's stream belongs to the phone link: stopping its tracks would end the phone's connection for good.
+    if (this.stream && this.stream !== this.phone()) this.stream.getTracks().forEach((t) => t.stop())
     this.stream = null
     this.video.srcObject = null
     if (updateState) this.set({ status: 'idle', message: null })

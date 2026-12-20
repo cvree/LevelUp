@@ -28,6 +28,8 @@ export interface EngineState {
   exerciseId: string
   camera: CameraState
   devices: CameraDevice[]
+  /** A phone camera is connected over Wi-Fi (it may not be the camera in use). */
+  phoneConnected: boolean
   mirror: boolean
   model: PoseStatus
   perf: { fps: number | null; inferenceMs: number | null; latencyMs: number | null; dropped: number }
@@ -54,6 +56,7 @@ export const useApp = create<EngineState>(() => ({
   exerciseId: 'push_up',
   camera: { status: 'idle', deviceId: null, label: null, width: null, height: null, frameRate: null, startMs: null, message: null },
   devices: [],
+  phoneConnected: false,
   mirror: true,
   model: { status: 'idle', variant: 'full', delegate: null, loadMs: null, fallbackReason: null, error: null },
   perf: { fps: null, inferenceMs: null, latencyMs: null, dropped: 0 },

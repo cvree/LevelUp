@@ -201,14 +201,18 @@ The phases below are ordered for that.
 
 - [ ] **Frame-source layer.** One interface for webcam, phone stream, MJPEG URL and test video. (M)
 - [ ] **Device placement guides.** Desktop webcam vs laptop on the floor vs phone, per exercise. (M)
-- [ ] **Phone pairing spike.** Local HTTPS + WebRTC with a self-made certificate pinned through the QR code,
-  vs alternatives. (S)
+- [x] **Phone pairing spike.** Local HTTPS + WebRTC with a self-made certificate: done as part of the phone camera.
+  A certificate can't be pinned from a web page, so the phone shows a one-time "not private" warning; the secret
+  pairing path is what keeps other devices out.
 - [~] **Phone view, slice 1: watch on your home Wi-Fi.** ([PR 17](https://github.com/cvree/LevelUp/pull/17)) Settings → Phone shows a QR code;
   the phone opens a live page (phase, reps, quota, streak, level, fighter) and can be added to the iPhone Home Screen.
   Plain HTTP on the LAN, private addresses only, secret 192-bit pairing path, new code unpairs, text only. Chosen over
   paid app builders (Kloh, $99/month) and an Apple developer account (cv, 2026-12-19: "free iPhone companion is ideal").
 - [ ] **Phone view, slice 2:** start/pause from the phone, and push reminders (needs HTTPS: see the spike above).
-- [ ] **Phone as a camera.** (L, after the spike)
+- [~] **Phone as a camera.** ([PR 20](https://github.com/cvree/LevelUp/pull/20)) Camera setup, "Use your phone as a camera", shows a QR code. The phone opens a page
+  in Safari/Chrome (no app), taps Start camera, and streams to the PC over WebRTC on the home network; LevelUp switches to it
+  and back to the webcam when it stops. HTTPS on port 47822 with a self-made certificate (node:crypto, no new dependency),
+  same pairing code as the phone view. cv, 2026-12-20: "a way to use phone no app? scan qr code? phone and pc on same wifi?"
 - [ ] `needs-cv` Test on cv's phone.
 
 ## Phase 6: Arduino

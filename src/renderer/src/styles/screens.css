@@ -592,3 +592,10 @@ svg.fighter.shrinking .fighter-muscles ellipse { animation: deflate 1000ms ease-
 .lvl-burst.rank .lvl-gear { background: var(--rank-gold); box-shadow: 0 0 24px var(--rank-gold); }
 @media (max-width: 860px) { .rung { grid-template-columns: 110px minmax(0, 1fr); grid-template-areas: "tier gear" "tier words" "lanes lanes"; row-gap: 6px; } }
 @media (prefers-reduced-motion: reduce) { .rung, .rank-chip { transition: none; } }
+/* Phone camera sheet: QR beside the steps, other ways folded away. */
+.phone-cam { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: start; margin-bottom: 12px; }
+.phone-cam .phone-qr { width: 200px; height: 200px; }
+.phone-cam-steps { display: flex; flex-direction: column; gap: 10px; }
+.phone-cam .phone-steps { gap: 8px; }
+.phone-other { margin-top: 10px; }
+.phone-other summary { cursor: pointer; color: var(--mist); }

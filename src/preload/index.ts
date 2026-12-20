@@ -2,7 +2,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { IPC } from '../shared/channels'
 import type { GameKey } from '@readyup/session'
 import type { ReadyUpApi } from './api'
-import type { ChallengeView, CoachView, FpsLockEventView, PowerEvent, RankView, UpdateView } from '../shared/ipc'
+import type { ChallengeView, CoachView, FpsLockEventView, PhoneCameraOffer, PowerEvent, RankView, UpdateView } from '../shared/ipc'
 
 // The only bridge between the sandboxed UI and the main process. No Node APIs are exposed.
 const api: ReadyUpApi = {
@@ -37,6 +37,13 @@ const api: ReadyUpApi = {
   widgetStatus: () => ipcRenderer.invoke(IPC.widgetStatus),
   phoneStatus: () => ipcRenderer.invoke(IPC.phoneStatus),
   phoneNewCode: () => ipcRenderer.invoke(IPC.phoneNewCode),
+  phoneCameraStatus: () => ipcRenderer.invoke(IPC.phoneCameraStatus),
+  onPhoneCameraOffer: (cb) => {
+    const listener = (_e: IpcRendererEvent, v: PhoneCameraOffer): void => cb(v)
+    ipcRenderer.on(IPC.phoneCameraOffer, listener)
+    return () => ipcRenderer.removeListener(IPC.phoneCameraOffer, listener)
+  },
+  phoneCameraAnswer: (id, sdp) => ipcRenderer.invoke(IPC.phoneCameraAnswer, { id, sdp }),
   copyText: (text) => ipcRenderer.invoke(IPC.copyText, text),
   discordStatus: () => ipcRenderer.invoke(IPC.discordStatus),
   saveShareCard: (png, kind) => ipcRenderer.invoke(IPC.shareCardSave, png, kind),
