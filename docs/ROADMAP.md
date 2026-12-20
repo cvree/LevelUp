@@ -34,7 +34,7 @@ The phases below are ordered for that.
 - [ ] `needs-cv` **Enable GitHub Pages** (repo Settings → Pages → Source: GitHub Actions) and re-run the
   "Landing page" workflow.
 - [~] **Rename the GitHub repository** to `LevelUp` (done by cv 2026-12-20; GitHub redirects old URLs). Links, update feed and
-  site point at `cvree/LevelUp` in the follow-up PR (PR_LINK). Internal names (`@readyup/*`, `READYUP_*`) stay.
+  site point at `cvree/LevelUp` in the follow-up PR ([PR 19](https://github.com/cvree/LevelUp/pull/19)). Internal names (`@readyup/*`, `READYUP_*`) stay.
 - [ ] `needs-cv` **Publish the first public release:** Actions → Release → Run workflow (one click, once the auto-update PR has merged).
 - [ ] `needs-cv` **Real-camera session** (~20 min, script in `docs/milestones/M2-M7.md`). Send counts and
   Diagnostics numbers; the agent tunes thresholds from them.
