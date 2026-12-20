@@ -33,7 +33,7 @@ What's built in the repo:
 
 ## Part 2: connect GitHub and make the first package (5 minutes)
 
-1. On GitHub: **cvree/ReadyUp → Settings → Secrets and variables → Actions → Variables tab → New repository variable**.
+1. On GitHub: **cvree/LevelUp → Settings → Secrets and variables → Actions → Variables tab → New repository variable**.
    Add three, pasting exactly from Product identity:
    - `STORE_IDENTITY_NAME` = Package/Identity/Name
    - `STORE_PUBLISHER` = Package/Identity/Publisher (the whole thing, including `CN=`)
@@ -47,7 +47,7 @@ In Partner Center, open LevelUp → **Start your submission**:
 
 1. **Pricing and availability:** Free. All markets is fine.
 2. **Properties:** Category **Health & fitness** (subcategory: fitness). Privacy policy URL:
-   `https://github.com/cvree/ReadyUp/blob/main/docs/PRIVACY.md`. Tick that it uses the webcam.
+   `https://github.com/cvree/LevelUp/blob/main/docs/PRIVACY.md`. Tick that it uses the webcam.
 3. **Age ratings:** answer the questionnaire (no user chat, no purchases, no sharing of location). It'll come out as
    suitable for everyone or 3+.
 4. **Packages:** drag in `LevelUp-Store.msixupload`. It should show x64 and arm64.

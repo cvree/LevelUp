@@ -10,8 +10,8 @@
 #
 # The installers keep the same file names in every release, so these links always point at the newest version
 # (the landing page and README use them):
-#   https://github.com/cvree/ReadyUp/releases/latest/download/LevelUp-Setup-x64.exe
-#   https://github.com/cvree/ReadyUp/releases/latest/download/LevelUp-Setup-arm64.exe
+#   https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe
+#   https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-arm64.exe
 name: Release
 
 on:
