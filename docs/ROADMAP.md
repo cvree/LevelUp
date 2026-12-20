@@ -209,10 +209,14 @@ The phases below are ordered for that.
   Plain HTTP on the LAN, private addresses only, secret 192-bit pairing path, new code unpairs, text only. Chosen over
   paid app builders (Kloh, $99/month) and an Apple developer account (cv, 2026-12-19: "free iPhone companion is ideal").
 - [ ] **Phone view, slice 2:** start/pause from the phone, and push reminders (needs HTTPS: see the spike above).
-- [~] **Phone as a camera.** ([PR 20](https://github.com/cvree/LevelUp/pull/20)) Camera setup, "Use your phone as a camera", shows a QR code. The phone opens a page
+- [x] **Phone as a camera.** ([PR 20](https://github.com/cvree/LevelUp/pull/20), merged) Camera setup, "Use your phone as a camera", shows a QR code. The phone opens a page
   in Safari/Chrome (no app), taps Start camera, and streams to the PC over WebRTC on the home network; LevelUp switches to it
   and back to the webcam when it stops. HTTPS on port 47822 with a self-made certificate (node:crypto, no new dependency),
   same pairing code as the phone view. cv, 2026-12-20: "a way to use phone no app? scan qr code? phone and pc on same wifi?"
+- [~] **Phone camera: portrait/landscape and clear instructions.** ([PR 21](https://github.com/cvree/LevelUp/pull/21)) The picture follows the phone when it turns
+  and LevelUp follows the new shape; with rotation lock on, "Turn picture" turns it in 90° steps on the phone; a tall picture
+  gets a hint. Step-by-step help on the phone page, the QR sheet ("Not connecting?") and docs/PHONE-CAMERA.md.
+  cv, 2026-12-20: "have clear instructions for phone usage. auto rotate for horizontal vertical?"
 - [ ] `needs-cv` Test on cv's phone.
 
 ## Phase 6: Arduino
