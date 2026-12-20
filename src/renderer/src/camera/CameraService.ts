@@ -81,7 +81,15 @@ export class CameraService {
     private readonly phone: () => MediaStream | null = () => null
   ) {
     this.video = video
+    video.addEventListener('resize', this.onResize)
     navigator.mediaDevices.addEventListener('devicechange', () => void this.handleDeviceChange())
+  }
+
+  /** The picture changed shape (a phone turned between portrait and landscape): keep the shown size true. */
+  private readonly onResize = (): void => {
+    const v = this.video
+    if (this.state.status !== 'live' || !v.videoWidth || (v.videoWidth === this.state.width && v.videoHeight === this.state.height)) return
+    this.set({ width: v.videoWidth, height: v.videoHeight })
   }
 
   /** Moves the live stream to another video element (each camera screen has its own). */
@@ -89,7 +97,9 @@ export class CameraService {
     if (video === this.video) return
     const stream = this.video.srcObject
     this.video.srcObject = null
+    this.video.removeEventListener('resize', this.onResize)
     this.video = video
+    video.addEventListener('resize', this.onResize)
     if (stream) {
       video.srcObject = stream
       video.muted = true

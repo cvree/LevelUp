@@ -1,7 +1,8 @@
 /**
  * The phone camera page, opened from the QR code on the camera screen. It asks for the phone's camera and sends it
  * to LevelUp on the same Wi-Fi with WebRTC (no STUN/TURN, so it can only reach the home network). One big button,
- * keeps the screen awake while it streams, and reconnects by itself. Self-contained, Neon look, relative paths only.
+ * keeps the screen awake while it streams, and reconnects by itself. The picture follows the phone when it turns
+ * (portrait or landscape); with rotation lock on, "Turn picture" rotates what the PC gets in 90° steps. Self-contained, Neon look, relative paths only.
  */
 export const PHONE_CAMERA_PAGE = `<!doctype html>
 <html lang="en">
@@ -33,7 +34,7 @@ body { font-family: var(--display); color: var(--paper); -webkit-font-smoothing:
   border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--line)); display: grid; place-items: center; }
 .view.live { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 24px color-mix(in srgb, var(--accent) 35%, transparent); }
 video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-video.mirror { transform: scaleX(-1); }
+video { transform: rotate(var(--rot, 0deg)) scaleX(var(--flip, 1)); }
 .say { position: relative; padding: 18px; text-align: center; font: 500 16px/1.45 system-ui, sans-serif; color: var(--mist); }
 .say b { display: block; font-family: var(--display); font-size: 28px; line-height: 1.1; color: var(--paper); text-transform: uppercase; margin-bottom: 6px; }
 .view.live .say { display: none; }
@@ -42,11 +43,15 @@ video.mirror { transform: scaleX(-1); }
 .notice.show { display: block; } .notice b { color: var(--ember); }
 button { font: 700 22px/1 var(--display); text-transform: uppercase; letter-spacing: .04em; border: 0; border-radius: 6px; padding: 20px; cursor: pointer; }
 .go { width: 100%; color: var(--ink); background: var(--accent); box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 45%, transparent); }
-.row { display: none; grid-template-columns: 1fr 1fr; gap: 10px; }
-.row button { font-size: 16px; padding: 16px; color: var(--paper); background: var(--ink-2); border: 1px solid var(--line); }
+.row { display: none; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.row button { font-size: 15px; padding: 16px 6px; color: var(--paper); background: var(--ink-2); border: 1px solid var(--line); }
 body.on .go { display: none; } body.on .row { display: grid; }
 .side { display: flex; flex-direction: column; gap: 12px; }
 .tip { font: 500 14px/1.45 system-ui, sans-serif; color: var(--mist); text-align: center; }
+.tip.warn { color: var(--ember); }
+details { font: 500 14px/1.5 system-ui, sans-serif; color: var(--mist); border-top: 1px solid var(--line); padding-top: 10px; }
+summary { cursor: pointer; color: var(--paper); font-weight: 600; padding: 4px 0; }
+details ol, details ul { margin: 6px 0 4px; padding-left: 20px; } details li { margin: 4px 0; } details b { color: var(--paper); }
 @media (orientation: landscape) and (max-height: 500px) { body { flex-direction: row; flex-wrap: wrap; } .view { flex: 1 1 60%; min-height: 70dvh; } .side { flex: 1 1 30%; } }
 @media (prefers-reduced-motion: reduce) { .link.on i { animation: none; } }
 </style>
@@ -60,13 +65,67 @@ body.on .go { display: none; } body.on .row { display: grid; }
 <div class="side">
 <div class="notice" id="notice" role="status"></div>
 <button class="go" id="go">Start camera</button>
-<div class="row"><button id="flip">Flip camera</button><button id="stop">Stop</button></div>
+<div class="row"><button id="flip">Flip camera</button><button id="turn" aria-label="Turn picture 90 degrees">Turn picture</button><button id="stop">Stop</button></div>
 <div class="tip" id="tip">Prop it up sideways, 2–3 m away, side-on to you, around hip height.</div>
+<details>
+  <summary>How to set it up</summary>
+  <ol>
+    <li><b>Same Wi-Fi.</b> Phone and PC on the same home network (not a guest network, and VPN off).</li>
+    <li><b>Sideways.</b> Lean the phone on something, long side flat, about 2–3 m away, side-on to you, around hip height. Your whole body should fit.</li>
+    <li><b>Turning.</b> The picture turns with the phone. If rotation lock is on, tap <b>Turn picture</b> until your PC shows you upright.</li>
+    <li><b>Keep this page open.</b> The screen stays on while it streams. Plug in for long sessions.</li>
+  </ol>
+  <b>Not connecting?</b>
+  <ul>
+    <li>Check LevelUp is open on the PC and Phone camera is on (camera setup → Use your phone as a camera).</li>
+    <li>When Windows asked about LevelUp, it needs <b>Private networks</b> allowed. If you missed it: Windows Security → Firewall → Allow an app.</li>
+    <li>Scan the code again if you made a new one on the PC.</li>
+  </ul>
+</details>
 </div>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var video = $('video'), stream = null, pc = null, facing = 'environment', wake = null, retry = null, wanted = false, tries = 0;
+  // Rotation lock fallback: 0/90/180/270° clockwise. At 0 the camera track goes out as is; otherwise frames are
+  // redrawn turned on a canvas (on the phone only) and that canvas is what the PC receives.
+  var rot = 0, canvas = null, canvasTrack = null, sender = null, drawing = false;
+  function drawLoop() {
+    if (!drawing) return;
+    var w = video.videoWidth, h = video.videoHeight;
+    if (w && h) {
+      var side = rot === 90 || rot === 270;
+      var cw = side ? h : w, ch = side ? w : h;
+      if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+      var ctx = canvas.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.translate(cw / 2, ch / 2); ctx.rotate(rot * Math.PI / 180);
+      ctx.drawImage(video, -w / 2, -h / 2, w, h);
+    }
+    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(drawLoop); else setTimeout(drawLoop, 33);
+  }
+  function outTrack() {
+    var cam = stream && stream.getVideoTracks()[0];
+    if (rot === 0 || !cam) { drawing = false; return cam; }
+    if (!canvas) { canvas = document.createElement('canvas'); canvasTrack = canvas.captureStream(30).getVideoTracks()[0]; }
+    if (!drawing) { drawing = true; drawLoop(); }
+    return canvasTrack;
+  }
+  function showRot() {
+    video.style.setProperty('--rot', rot + 'deg');
+    video.style.setProperty('--flip', facing === 'user' ? '-1' : '1');
+    checkShape();
+  }
+  // Push-ups and friends need a wide picture: say so when what the PC gets is tall.
+  function checkShape() {
+    var w = video.videoWidth, h = video.videoHeight;
+    if (!w || !h || !document.body.className) return;
+    var tall = (rot === 90 || rot === 270) ? w > h : h > w;
+    var t = $('tip');
+    if (tall) { t.className = 'tip warn'; t.textContent = 'The picture is tall. Turn your phone sideways, or tap Turn picture if rotation lock is on.'; }
+    else if (t.className !== 'tip') { t.className = 'tip'; t.textContent = pc && pc.connectionState === 'connected' ? 'Live. Keep this page open; your PC counts the reps.' : 'Prop it up sideways, 2–3 m away, side-on to you, around hip height.'; }
+  }
+  video.addEventListener('resize', checkShape);
   function link(on, text) { $('link').className = 'link' + (on ? ' on' : ''); $('linkText').textContent = text; }
   function notice(html) { var n = $('notice'); n.innerHTML = html || ''; n.className = 'notice' + (html ? ' show' : ''); }
   function live(on) { $('view').className = 'view' + (on ? ' live' : ''); }
@@ -88,16 +147,15 @@ body.on .go { display: none; } body.on .row { display: grid; }
     closePc();
     link(false, 'CONNECTING');
     var p = pc = new RTCPeerConnection({ iceServers: [] });
-    stream.getVideoTracks().forEach(function (t) {
-      // Home Wi-Fi has room: keep the picture sharp (the pose tracker needs detail) rather than dropping resolution.
-      t.contentHint = 'motion';
-      var sender = p.addTrack(t, stream);
-      try { var ps = sender.getParameters(); ps.degradationPreference = 'maintain-resolution'; if (ps.encodings && ps.encodings[0]) ps.encodings[0].maxBitrate = 4000000; sender.setParameters(ps).catch(function () {}); } catch (e) {}
-    });
+    var t = outTrack();
+    // Home Wi-Fi has room: keep the picture sharp (the pose tracker needs detail) rather than dropping resolution.
+    t.contentHint = 'motion';
+    sender = p.addTrack(t, stream);
+    try { var ps = sender.getParameters(); ps.degradationPreference = 'maintain-resolution'; if (ps.encodings && ps.encodings[0]) ps.encodings[0].maxBitrate = 4000000; sender.setParameters(ps).catch(function () {}); } catch (e) {}
     p.onconnectionstatechange = function () {
       if (p !== pc) return;
       var s = p.connectionState;
-      if (s === 'connected') { tries = 0; link(true, 'LIVE ON PC'); notice(''); $('tip').textContent = 'Live. Keep this page open; your PC counts the reps.'; }
+      if (s === 'connected') { tries = 0; link(true, 'LIVE ON PC'); notice(''); $('tip').className = 'tip'; $('tip').textContent = 'Live. Keep this page open; your PC counts the reps.'; checkShape(); }
       if (s === 'failed' || s === 'disconnected' || s === 'closed') { link(false, 'RECONNECTING'); later(2000); }
     };
     p.createOffer().then(function (o) { return p.setLocalDescription(o); }).then(function () { return gathered(p); }).then(function () {
@@ -123,7 +181,7 @@ body.on .go { display: none; } body.on .row { display: grid; }
     }
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } }).then(function (s) {
-      stream = s; video.srcObject = s; video.className = facing === 'user' ? 'mirror' : ''; live(true); return video.play().catch(function () {});
+      stream = s; video.srcObject = s; showRot(); live(true); return video.play().catch(function () {});
     });
   }
   function start() {
@@ -138,14 +196,21 @@ body.on .go { display: none; } body.on .row { display: grid; }
     wanted = false; if (retry !== null) { clearTimeout(retry); retry = null; }
     closePc(); awake(false);
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+    drawing = false; sender = null;
     stream = null; video.srcObject = null; live(false); document.body.className = ''; link(false, 'STOPPED');
-    $('tip').textContent = 'Stopped. Your PC goes back to its own camera.';
+    $('tip').className = 'tip'; $('tip').textContent = 'Stopped. Your PC goes back to its own camera.';
   }
   $('go').addEventListener('click', start);
   $('stop').addEventListener('click', stop);
   $('flip').addEventListener('click', function () {
     facing = facing === 'user' ? 'environment' : 'user';
     openCamera().then(connect).catch(function () { notice("<b>That camera didn't start.</b> Try flipping back."); });
+  });
+  $('turn').addEventListener('click', function () {
+    rot = (rot + 90) % 360;
+    showRot();
+    var t = outTrack();
+    if (sender && t) sender.replaceTrack(t).catch(function () { connect(); });
   });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && wanted) { awake(true); if (!pc || pc.connectionState !== 'connected') connect(); } });
 })();

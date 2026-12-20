@@ -1,0 +1,48 @@
+# Use your phone as a camera
+
+No app, no account, nothing online. Your phone opens a page in its browser and sends its camera to LevelUp over your home Wi-Fi.
+
+## Set it up (once)
+
+1. **Same Wi-Fi.** Put the phone on the same home network as the PC. Not a guest network, and VPN off on both.
+2. **Open the code on the PC.** LevelUp → camera setup (or Settings → Open camera setup) → **Use your phone as a camera** → **Show the QR code**.
+3. **Scan it.** Point the phone's camera app at the code and tap the link. It opens in Safari (iPhone) or Chrome (Android).
+4. **Get past the warning, first time only.** The phone says the connection isn't private. That's expected: the certificate is one LevelUp made on your PC, because there's no website involved.
+   - iPhone (Safari): **Show Details** → **visit this website** → **Visit Website**.
+   - Android (Chrome): **Advanced** → **Proceed to …**.
+5. **Tap Start camera** and allow the camera. LevelUp switches to "Phone camera (Wi-Fi)" by itself.
+6. **Windows firewall.** If Windows asks about LevelUp, allow **Private networks**.
+
+## Every time after that
+
+Scan the code again (or reopen the page from the browser's history) and tap **Start camera**. When you tap **Stop**, or the phone drops off the Wi-Fi, LevelUp goes back to the webcam.
+
+## Where to put the phone
+
+- **Sideways** (long side flat), leaning on something steady.
+- **2–3 m away, side-on to you, around hip height.** Your whole body should fit in the picture. The dashed outline on the PC shows where to be.
+- The back camera is sharper. **Flip camera** switches to the front one if you want to see the screen.
+- The screen stays on while it streams. Plug in for long sessions.
+
+## Portrait or landscape
+
+The picture turns with the phone, and LevelUp follows: turn the phone and the PC shows the new shape within a second or two.
+
+If **rotation lock** is on, the phone won't turn the picture. Either switch rotation lock off (iPhone: Control Center; Android: quick settings), or tap **Turn picture** on the phone until the PC shows you upright. Each tap turns it 90°.
+
+If the picture is tall, the phone page tells you: push-ups and other floor exercises need a wide picture.
+
+## Not connecting?
+
+- LevelUp is open on the PC, and the phone camera is on (the QR sheet says "Waiting for your phone").
+- Phone and PC are on the same network. Guest networks and some mesh "isolation" settings keep devices apart.
+- Windows Security → Firewall & network protection → **Allow an app through firewall** → LevelUp → **Private** ticked.
+- Made a new pairing code (Settings → Phone → New code)? Scan the new QR code; old links stop working.
+- "Camera is blocked for this page": in the browser's site settings for that address, allow the camera, then tap Start camera again.
+
+## Privacy
+
+- Video goes straight from phone to PC (WebRTC) on your home network. No relay servers are set up, so it can't leave the network.
+- It's used live for counting and never saved, on the phone or the PC.
+- The page only answers phones on your home network that have the secret code from the QR. **New code** unpairs every phone.
+- Switch it off any time: the QR sheet → **Turn off phone camera**.

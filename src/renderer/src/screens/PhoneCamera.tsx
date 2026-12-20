@@ -64,6 +64,7 @@ export function PhoneHelp({ open, onClose }: { open: boolean; onClose: () => voi
               <li>Point its camera at the code and tap the link.</li>
               <li>It says the connection isn't private: that's LevelUp's own certificate, made on this PC. Tap <strong>Show Details</strong> → <strong>visit this website</strong> (iPhone) or <strong>Advanced</strong> → <strong>Proceed</strong> (Android). Only the first time.</li>
               <li>Tap <strong>Start camera</strong> and allow it. LevelUp switches to it by itself.</li>
+              <li>Lean it sideways, 2–3 m away, side-on, around hip height. The picture turns with the phone; with rotation lock on, tap <strong>Turn picture</strong>.</li>
             </ol>
             {status?.error && <p className="fine warn" role="alert">{status.error}</p>}
             {connected
@@ -73,6 +74,16 @@ export function PhoneHelp({ open, onClose }: { open: boolean; onClose: () => voi
         </div>
       )}
       <p className="fine">The picture goes straight from your phone to this PC on your home network. It's never saved and never goes online. A new pairing code (Settings → Phone) unpairs every phone.</p>
+      {p.enabled && (
+        <details className="phone-other">
+          <summary>Not connecting?</summary>
+          <ul className="plain">
+            <li>Phone and PC on the same Wi-Fi. Guest networks and VPNs keep them apart.</li>
+            <li>Windows firewall: allow LevelUp on <strong>Private networks</strong> (Windows Security → Firewall → Allow an app through firewall).</li>
+            <li>Made a new code in Settings → Phone? Scan this QR code again.</li>
+          </ul>
+        </details>
+      )}
       <details className="phone-other">
         <summary>Other ways: webcam apps and USB</summary>
         <ul className="plain">

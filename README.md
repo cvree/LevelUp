@@ -46,6 +46,7 @@ The window reopens where you left it, and **F11** switches full screen.
 - **Readable from the floor.** A status line says whether it is tracking you; the count sits on the picture with a progress ring; the frame pulses green for a counted rep and amber for one that didn't count. With sounds on (Settings), each counted rep ticks.
 - **Hands-free start.** During a ready check, once every setup check is green, hold the position for 3 seconds and the set starts by itself.
 - **Keys on the picture:** `F` fills the window (count and coaching line enlarge), `M` mirrors, `C` switches camera, `Esc` goes back.
+- **Your phone as the camera, no app.** Scan a QR code, tap Start camera, and the phone streams to LevelUp over your home Wi-Fi. Portrait or landscape, and it falls back to the webcam when you stop. Step by step: [docs/PHONE-CAMERA.md](docs/PHONE-CAMERA.md).
 
 ## Stream widget (Streamlabs / OBS)
 

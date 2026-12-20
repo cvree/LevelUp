@@ -81,6 +81,16 @@ test('a phone scans the QR code, streams its camera over Wi-Fi, and LevelUp swit
     await win.waitForTimeout(3000)
     expect((await cam()).status).toBe('live')
 
+    // Rotation lock on: "Turn picture" turns what the PC gets, and LevelUp follows the new shape (portrait).
+    const shape = async (): Promise<string> => { const c = await win.evaluate(() => (window as unknown as { __readyup: { engineStore: { getState(): { camera: { width: number | null; height: number | null } } } } }).__readyup.engineStore.getState().camera); return (c.height ?? 0) > (c.width ?? 0) ? 'tall' : 'wide' }
+    expect(await shape()).toBe('wide')
+    await p.getByRole('button', { name: 'Turn picture 90 degrees' }).click()
+    await expect.poll(shape, { timeout: 15_000 }).toBe('tall')
+    await expect(p.locator('#tip')).toContainText('The picture is tall')
+    await p.getByRole('button', { name: 'Turn picture 90 degrees' }).click()
+    await expect.poll(shape, { timeout: 15_000 }).toBe('wide')
+    expect((await cam()).status).toBe('live')
+
     // The phone stops: LevelUp goes back to the webcam by itself.
     await p.getByRole('button', { name: 'Stop' }).click()
     await expect(select).not.toHaveValue('levelup-phone-camera', { timeout: 15_000 })
