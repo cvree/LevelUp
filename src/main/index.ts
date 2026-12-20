@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { KNOWN_GAMES, MatchSchema, parseBattleTag, SessionRecordSchema, flexPlan, progressState, quotaNudge, type Frame, type GameKey } from '@readyup/session'
 import {
   ExportPayloadSchema, GameSchema, type CoachView, type DetectGamesResult, LogEventSchema, SettingsPatchSchema, WidgetStateSchema, FLEX_DELETE_ALL_PHRASE,
-  ManualRankSchema, type RankView, type ChallengeView, type ExportResult, type FlexEntryView, type FlexSaveResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
+  ManualRankSchema, PhoneCameraAnswerSchema, type RankView, type ChallengeView, type ExportResult, type FlexEntryView, type FlexSaveResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
 } from '../shared/ipc'
 import { launchGame, pickShortcut, testLaunches, validateGame } from './launcher'
 import { EventLog, buildExport } from './log'
@@ -17,6 +17,7 @@ import { ActiveSessionStore, HistoryStore, SettingsStore, writeFileAtomic } from
 import { resolveUserData, type MigrationResult } from './migrate'
 import { WidgetServer } from './widget'
 import { PhoneServer } from './phone'
+import { PhoneCameraServer } from './phone-camera'
 import { DISCORD_CLIENT_ID, DiscordPresence, activityFor } from './discord'
 import { getSystemInfo } from './system'
 import { cardFileName, decodeCardPng } from './share'
@@ -68,6 +69,11 @@ const denyCameraForTest = E2E && process.env.READYUP_E2E_DENY_CAMERA === '1'
 // surface for untrusted web content; LevelUp loads only its own bundled code under a strict CSP
 // with no remote content, so the trade-off favours a working tracker.
 app.commandLine.appendSwitch('enable-unsafe-swiftshader')
+
+// The phone camera connects phone to PC directly on the home network. Chromium normally hides this PC's
+// network address from web pages behind a random .local name; LevelUp loads no web pages, and phones
+// don't always resolve those names, so it offers the plain home-network address instead.
+app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns')
 
 registerAppScheme()
 
@@ -331,6 +337,28 @@ async function syncPhone(): Promise<void> {
   const port = E2E && process.env.READYUP_E2E_PHONE_PORT ? Number(process.env.READYUP_E2E_PHONE_PORT) : p.port
   await phone.start(port)
 }
+let phoneCamera: PhoneCameraServer | null = null
+/** Starts or stops the phone camera page to match settings. Tests can force a free port with READYUP_E2E_PHONE_CAMERA_PORT. */
+async function syncPhoneCamera(): Promise<void> {
+  if (!phoneCamera) return
+  const p = store.get().phoneCamera
+  if (!p.enabled) return phoneCamera.stop()
+  const port = E2E && process.env.READYUP_E2E_PHONE_CAMERA_PORT ? Number(process.env.READYUP_E2E_PHONE_CAMERA_PORT) : p.port
+  await phoneCamera.start(port)
+}
+/** Offers from phones waiting for the app window's answer. */
+const phoneOffers = new Map<number, (sdp: string | null) => void>()
+let phoneOfferId = 0
+function askWindowToAnswer(sdp: string): Promise<string | null> {
+  const wc = mainWindow?.webContents
+  if (!wc || wc.isDestroyed()) return Promise.resolve(null)
+  const id = ++phoneOfferId
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => { phoneOffers.delete(id); resolve(null) }, 14_000)
+    phoneOffers.set(id, (answer) => { clearTimeout(timer); phoneOffers.delete(id); resolve(answer) })
+    wc.send(IPC.phoneCameraOffer, { id, sdp })
+  })
+}
 const startup: StartupMetrics = { windowReadyMs: null }
 let systemInfo: Promise<SystemInfo> | null = null
 
@@ -422,6 +450,7 @@ function registerIpc(): void {
     if (next.owRank.profile && (!before.profile || before.battleTag !== next.owRank.battleTag || before.platform !== next.owRank.platform)) void checkRank('manual')
     await syncWidget()
     await syncPhone()
+    await syncPhoneCamera()
     syncMinuteTimer()
     syncChallenges()
     await syncFpsLock()
@@ -433,6 +462,13 @@ function registerIpc(): void {
   handle(IPC.widgetStatus, () => widget.status())
   handle(IPC.phoneStatus, () => phone?.status() ?? { running: false, url: null, qr: null, error: null })
   handle(IPC.phoneNewCode, () => phone?.newCode() ?? { running: false, url: null, qr: null, error: null })
+  handle(IPC.phoneCameraStatus, () => phoneCamera?.status() ?? { running: false, url: null, qr: null, error: null })
+  handle(IPC.phoneCameraAnswer, (_e, raw) => {
+    const a = PhoneCameraAnswerSchema.parse(raw)
+    const done = phoneOffers.get(a.id)
+    done?.(a.sdp)
+    return done !== undefined
+  })
   handle(IPC.copyText, (_e, text) => {
     clipboard.writeText(z.string().max(500).parse(text))
     return true
@@ -911,9 +947,20 @@ app.whenReady().then(() => {
     // Tests run where there may be no home network, so they can name the address the link uses.
     E2E && process.env.READYUP_E2E_PHONE_HOST ? () => [process.env.READYUP_E2E_PHONE_HOST!] : undefined
   )
+  const phoneServer = phone
+  phoneCamera = new PhoneCameraServer(app.getPath('userData'), {
+    keyMatches: (k) => phoneServer.keyMatches(k),
+    tooMany: (from) => phoneServer.tooMany(from),
+    pairingKey: () => phoneServer.pairingKey,
+    answer: askWindowToAnswer,
+    font: () => phoneServer.displayFont(),
+    onEvent: (type, data) => log.add({ type, data }),
+    addresses: E2E && process.env.READYUP_E2E_PHONE_HOST ? () => [process.env.READYUP_E2E_PHONE_HOST!] : undefined
+  })
   registerIpc()
   void syncWidget()
   void syncPhone()
+  void syncPhoneCamera()
   syncMinuteTimer()
   syncChallenges()
   void syncFpsLock()
@@ -933,6 +980,7 @@ app.on('before-quit', () => {
   quitting = true
   void widget.stop()
   void phone?.stop()
+  void phoneCamera?.stop()
   discord.disconnect()
   challenges?.stop()
   owLock?.stop()

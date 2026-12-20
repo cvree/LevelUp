@@ -58,6 +58,8 @@ export async function boot(): Promise<void> {
   useStore.subscribe((s, prev) => { if (s.history !== prev.history) checkNewGear() })
   if (settings.flexCheck.enabled) void refreshFlex()
   engine.onTally(onTally)
+  // Phones that scan the camera QR code are answered from here on (only while Phone camera is switched on in main).
+  engine.listenForPhone()
   if (active && active.phase === 'move') engine.setExercise(active.move.exerciseId, { cameraCounted: active.move.cameraCounted, corrections: active.move.corrections })
   set({ screen: settings.onboarded ? 'lobby' : 'onboarding' })
   // First run: add the games already installed on this PC (local, read-only), once.

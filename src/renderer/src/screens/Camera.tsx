@@ -10,6 +10,7 @@ import { useStore } from '../state/store'
 import { containRect, drawPose, smoothLandmarks } from '../ui/draw'
 import { Beta, Kbd, ReadyCheck, Sheet, Shell, useKeys } from '../ui/kit'
 import { slotsFor } from './common'
+import { PhoneHelp } from './PhoneCamera'
 
 // ---------------------------------------------------------------- shared camera view
 
@@ -359,20 +360,6 @@ export function CameraSetup(): React.JSX.Element {
       </section>
       <PhoneHelp open={phoneHelp} onClose={() => setPhoneHelp(false)} />
     </Shell>
-  )
-}
-
-export function PhoneHelp({ open, onClose }: { open: boolean; onClose: () => void }): React.JSX.Element {
-  return (
-    <Sheet open={open} title="Use your phone as a camera" onClose={onClose} actions={<button className="btn primary" onClick={onClose}>Got it</button>}>
-      <p>LevelUp can use any camera Windows lists as a webcam. When your phone shows up in the camera list, choose it.</p>
-      <ul className="plain">
-        <li><strong>iPhone:</strong> install a webcam app on both the phone and the PC (for example Camo, iVCam or DroidCam). Windows has no built-in iPhone webcam option.</li>
-        <li><strong>Android 14 or newer:</strong> plug it in with USB and choose "Webcam" in the USB notification. No app needed.</li>
-        <li><strong>Android on Windows 11:</strong> Phone Link can use the phone as a connected camera.</li>
-      </ul>
-      <p className="fine">Prop the phone in landscape, 2–3 m away, side-on, around hip height. Those apps have their own terms and privacy policies.</p>
-    </Sheet>
   )
 }
 
