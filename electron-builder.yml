@@ -24,7 +24,7 @@ extraResources:
 publish:
   provider: github
   owner: cvree
-  repo: ReadyUp
+  repo: LevelUp
   releaseType: release
 win:
   target: nsis

@@ -1,5 +1,5 @@
 # Checks every push. Windows installers are uploaded as run artifacts (not releases):
-# open the run on GitHub → Artifacts → ready-up-windows-installers.
+# open the run on GitHub → Artifacts → levelup-windows-installers.
 name: CI
 
 on:
@@ -83,7 +83,7 @@ jobs:
         run: ./scripts/store-smoke.ps1 -Package release/store-bundle/LevelUp-Store-x64.msix
       - uses: actions/upload-artifact@v4
         with:
-          name: ready-up-windows-installers
+          name: levelup-windows-installers
           path: release/*.exe
           retention-days: 30
           if-no-files-found: error

@@ -1,4 +1,4 @@
-# Publishes the landing page in site/ to GitHub Pages (https://cvree.github.io/ReadyUp/).
+# Publishes the landing page in site/ to GitHub Pages (https://cvree.github.io/LevelUp/).
 # Needs Settings → Pages → Source: "GitHub Actions" (the configure step tries to enable it).
 name: Landing page
 

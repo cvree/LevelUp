@@ -10,11 +10,11 @@ Study, move, then play. A Windows desktop app that turns a study session and a s
 
 During Move you see yourself: your live camera with your bones drawn over it in neon, smoothed so they glide, and bold enough to read across the room (press F to fill the window). Your fighter grows from real, camera-counted reps and earns gear as you level up: a headband at LV 3, hand wraps at 6, an aura at 10, sparks at 15 and a halo at 25. Skip your sets and levels can drop.
 
-### [⬇ Download LevelUp for Windows](https://github.com/cvree/ReadyUp/releases/latest/download/LevelUp-Setup-x64.exe)
+### [⬇ Download LevelUp for Windows](https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe)
 
-> **Updates install by themselves.** Every new release arrives on its own while LevelUp waits in the tray (switch it off in Settings → Updates). If the link above doesn't work yet, the first release hasn't been published: get the installer from the latest CI run (GitHub → Actions → CI → Artifacts → `ready-up-windows-installers`).
+> **Updates install by themselves.** Every new release arrives on its own while LevelUp waits in the tray (switch it off in Settings → Updates). If the link above doesn't work yet, the first release hasn't been published: get the installer from the latest CI run (GitHub → Actions → CI → Artifacts → `levelup-windows-installers`).
 
-Free early preview for Windows 10 and 11 · [arm64 version](https://github.com/cvree/ReadyUp/releases/latest/download/LevelUp-Setup-arm64.exe) for Snapdragon / Copilot+ PCs · [all releases](https://github.com/cvree/ReadyUp/releases)
+Free early preview for Windows 10 and 11 · [arm64 version](https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-arm64.exe) for Snapdragon / Copilot+ PCs · [all releases](https://github.com/cvree/LevelUp/releases)
 
 1. Open `LevelUp-Setup-x64.exe`. It isn't code-signed yet, so SmartScreen asks first: **More info → Run anyway**.
 2. It installs in seconds (no admin rights), opens by itself and adds Start menu and desktop shortcuts.
@@ -24,11 +24,11 @@ Uninstall from **Settings → Apps → Installed apps → LevelUp**. Installing 
 
 **Status: full app built, in real-camera testing.** First-run setup, the ready check (focus → move → play), camera setup, push-ups, knee push-ups, squats and sit-ups (Beta), overrides, game launching, history and Diagnostics are built and covered by 132 unit tests and 21 end-to-end tests. Rep counting is tested on synthetic movement only; accuracy on real people is being measured now. See [docs/PLAN.md](docs/PLAN.md), [docs/milestones/M1.md](docs/milestones/M1.md) and [docs/milestones/M2-M7.md](docs/milestones/M2-M7.md).
 
-**Releases are one click:** GitHub → Actions → **Release** → **Run workflow**. It picks the next version, tests, builds and publishes the unsigned installers plus the update files (`latest.yml`, `arm64.yml`) as a GitHub Release with fixed file names, so the download links above always get the newest version and installed copies update themselves. Pushing a version tag (`v0.4.0`) does the same. Every push also attaches installers to its CI run as the `ready-up-windows-installers` artifact (kept 30 days).
+**Releases are one click:** GitHub → Actions → **Release** → **Run workflow**. It picks the next version, tests, builds and publishes the unsigned installers plus the update files (`latest.yml`, `arm64.yml`) as a GitHub Release with fixed file names, so the download links above always get the newest version and installed copies update themselves. Pushing a version tag (`v0.4.0`) does the same. Every push also attaches installers to its CI run as the `levelup-windows-installers` artifact (kept 30 days).
 
 ## Run it on your PC
 
-**Easiest: the installer.** [Download it](https://github.com/cvree/ReadyUp/releases/latest/download/LevelUp-Setup-x64.exe) and follow the three steps at the top of this page.
+**Easiest: the installer.** [Download it](https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe) and follow the three steps at the top of this page.
 
 **From this folder:**
 
@@ -56,7 +56,7 @@ level-ups, smashed quotas and READY. It's served only on this PC and never carri
 
 ## Landing page
 
-The public site lives in `site/` (plain HTML, self-hosted fonts, no trackers) and deploys to GitHub Pages at https://cvree.github.io/ReadyUp/ through `.github/workflows/pages.yml` whenever `site/` changes on `main`.
+The public site lives in `site/` (plain HTML, self-hosted fonts, no trackers) and deploys to GitHub Pages at https://cvree.github.io/LevelUp/ through `.github/workflows/pages.yml` whenever `site/` changes on `main`.
 
 ## Requirements
 

@@ -41,4 +41,4 @@ LevelUp doesn't collect personal information from anyone, including children und
 ## Changes and contact
 
 If this policy changes, the new version is published here with a new date. Questions: open an issue at
-https://github.com/cvree/ReadyUp/issues.
+https://github.com/cvree/LevelUp/issues.

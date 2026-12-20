@@ -19,36 +19,36 @@ The phases below are ordered for that.
 
 ## Phase 0: Real and renamed
 
-- [~] **Fix stale docs.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) `docs/PLAN.md` says v0.3.0 is published as a GitHub Release; no release or tag exists
+- [~] **Fix stale docs.** ([PR 1](https://github.com/cvree/LevelUp/pull/1)) `docs/PLAN.md` says v0.3.0 is published as a GitHub Release; no release or tag exists
   yet. Correct the wording and the README status line. (S)
   _Done when:_ no doc claims a release that doesn't exist.
-- [~] **Rename to LevelUp: user-facing.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); data still read from `%APPDATA%\Ready Up` until the migration item) Product name, window title, wordmark, onboarding and screen copy,
+- [~] **Rename to LevelUp: user-facing.** ([PR 1](https://github.com/cvree/LevelUp/pull/1); data still read from `%APPDATA%\Ready Up` until the migration item) Product name, window title, wordmark, onboarding and screen copy,
   README, landing page (`site/`), installer artifact names (`LevelUp-Setup-x64.exe`, `-arm64.exe`), download
   links. Keep "ready check" as the name of the core mechanic. (M)
   _Done when:_ `grep -ri "ready up"` only finds historical docs and the migration code.
-- [~] **Rename to LevelUp: data migration.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) First launch
+- [~] **Rename to LevelUp: data migration.** ([PR 1](https://github.com/cvree/LevelUp/pull/1)) First launch
   copies settings, history, the active session and window state from `%APPDATA%\Ready Up` into
   `%APPDATA%\LevelUp`, verifies every byte, then writes a marker; the old folder is never touched, and on any
   failure the app keeps using it. `appId` stays the same on purpose so the new installer upgrades the old one in
   place. Unit tests plus an end-to-end upgrade test.
 - [ ] `needs-cv` **Enable GitHub Pages** (repo Settings → Pages → Source: GitHub Actions) and re-run the
   "Landing page" workflow.
-- [ ] `needs-cv` **Rename the GitHub repository** to `LevelUp` (GitHub redirects old URLs), then the agent
-  updates links in a follow-up PR.
+- [~] **Rename the GitHub repository** to `LevelUp` (done by cv 2026-12-20; GitHub redirects old URLs). Links, update feed and
+  site point at `cvree/LevelUp` in the follow-up PR ([PR 19](https://github.com/cvree/LevelUp/pull/19)). Internal names (`@readyup/*`, `READYUP_*`) stay.
 - [ ] `needs-cv` **Publish the first public release:** Actions → Release → Run workflow (one click, once the auto-update PR has merged).
 - [ ] `needs-cv` **Real-camera session** (~20 min, script in `docs/milestones/M2-M7.md`). Send counts and
   Diagnostics numbers; the agent tunes thresholds from them.
 
 ## Phase 1: Make it feel like a game
 
-- [~] **Growing avatar, model ("your fighter").** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); fade: ramps from 2% to 6% per missed day in a row, floor 25% of best, see "Decay you can see") cv asked for it directly. Pure model in `packages/session`
+- [~] **Growing avatar, model ("your fighter").** ([PR 1](https://github.com/cvree/LevelUp/pull/1); fade: ramps from 2% to 6% per missed day in a row, floor 25% of best, see "Decay you can see") cv asked for it directly. Pure model in `packages/session`
   with unit tests. Each muscle group grows from its own camera-counted reps:
   `growth = min(1, ln(1 + reps/1200) / ln(1 + 8000/1200))`, group level `1 + floor(growth × 20)`.
   Squats → legs (quads, glutes, calves); push-ups and knee push-ups → arms and chest; sit-ups, and plank later
   (counted at 3× its reps) → core. Overrides and corrections add nothing. **Muscles fade slowly** when you stop
   (cv: "LOSE levels"): decay per missed day, tuned so a week off costs a little and a month off costs a lot,
   never to zero. (S)
-- [~] **Growing avatar, UI.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Double-bicep-flex stick figure: acid-green bones, cyan (hype) muscle glow whose size
+- [~] **Growing avatar, UI.** ([PR 1](https://github.com/cvree/LevelUp/pull/1)) Double-bicep-flex stick figure: acid-green bones, cyan (hype) muscle glow whose size
   and opacity scale with growth, bone stroke thickening slightly. On the Lobby, plus a growth (or fade) moment
   on Ready in the same brief style as level-up, full and reduced motion. Reference: "05 · Your fighter grows"
   at the bottom of the look playground, https://claude.ai/artifact/CFp761nssJUS3EN4iqQ77r (M)
@@ -59,13 +59,13 @@ The phases below are ordered for that.
 - [~] **See yourself with bones.** (PR 6) cv: "ensure the user can see themselves... key and core". Move shows your live
   camera with a bold neon skeleton: under-stroke for contrast, widths scale with the picture, head ring and neck, joints
   ringed, display-only smoothing (counting reads raw frames). Camera column widened to ~70% of the screen. (S)
-- [~] **XP, levels and losing them.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) XP from measured focus and camera-counted reps; a missed daily quota
+- [~] **XP, levels and losing them.** ([PR 1](https://github.com/cvree/LevelUp/pull/1)) XP from measured focus and camera-counted reps; a missed daily quota
   costs XP and can drop a level. Copy is fun, not cruel ("Your fighter got a little soft. Win it back."). (M)
-- [~] **Daily quota, auto-counted (Duolingo-style).** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); evening nudge done: opt-in, one a day after a chosen hour, copy in `packages/session/src/nudge.ts`) Confirmed by cv. Set reps per day once; the camera counts
+- [~] **Daily quota, auto-counted (Duolingo-style).** ([PR 1](https://github.com/cvree/LevelUp/pull/1); evening nudge done: opt-in, one a day after a chosen hour, copy in `packages/session/src/nudge.ts`) Confirmed by cv. Set reps per day once; the camera counts
   toward it across every session. Lobby shows the quota ring and streak flame; a missed quota breaks the streak
   and fades the fighter (pure logic in `packages/session` first, then UI). Cheeky Windows nudges in the evening
   if the quota isn't done, opt-in, never more than one a day. Streak freeze earned by overshooting. (M)
-- [~] **Flex check: body progress photos, asked for inside a ready check.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1), reworked in [PR 9](https://github.com/cvree/ReadyUp/pull/9)) Opt-in only (Settings v4, off by default).
+- [~] **Flex check: body progress photos, asked for inside a ready check.** ([PR 1](https://github.com/cvree/LevelUp/pull/1), reworked in [PR 9](https://github.com/cvree/LevelUp/pull/9)) Opt-in only (Settings v4, off by default).
   No surprise time. Once a day it asks for one specific shot (face, bicep, front, side, back or legs check) and comes
   up at random either just before the set or right after the last rep, with two minutes to take it. "Not now"
   carries on and it asks again on the next set that day; taking it later from the timeline marks it late. One a day.
@@ -74,17 +74,17 @@ The phases below are ordered for that.
   fighter level. Delete one from the timeline; deleting all lives in Settings behind a typed phrase. e2e proves
   nothing is written while off, files hold no image bytes, and the camera stops when the view closes.
   `needs-cv`: try it on Windows (DPAPI) with the real camera. (M)
-- [~] **Apply the chosen look (Neon).** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) New tokens from the final look in `docs/TASTE.md`: acid-green accent,
+- [~] **Apply the chosen look (Neon).** ([PR 1](https://github.com/cvree/LevelUp/pull/1)) New tokens from the final look in `docs/TASTE.md`: acid-green accent,
   cyan hype accent, green-tinted ink, Chakra Petch display (bundle the font, OFL, add to notices), 6px corners,
   3° slot slant, glow and grain. Move screen: glowing skeleton over the live camera with a giant pulsing count.
   Check contrast with axe. (M)
-- [~] **Street layer for marketing.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1); share cards, stream alerts and the new landing page in `site/` done) Landing page, share cards and stream alerts in the Street style
+- [~] **Street layer for marketing.** ([PR 1](https://github.com/cvree/LevelUp/pull/1); share cards, stream alerts and the new landing page in `site/` done) Landing page, share cards and stream alerts in the Street style
   (Sedgwick Ave Display bundled, spray texture). Never on core app screens. Sedgwick's numerals read badly, so
   numbers stay in Chakra Petch and the Street font is for words only. (M)
-- [~] **Idle budget.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Measure idle CPU and RAM of the app in the tray; add a check that fails if idle CPU or
+- [~] **Idle budget.** ([PR 1](https://github.com/cvree/LevelUp/pull/1)) Measure idle CPU and RAM of the app in the tray; add a check that fails if idle CPU or
   memory grows past the budget in `docs/TASTE.md`. (S)
 
-- [~] **Decay you can see, and the comeback.** ([PR 15](https://github.com/cvree/ReadyUp/pull/15)) cv (2026-12-18): "DEFINITELY ADD DECAY. THAT IS SO FUN AND
+- [~] **Decay you can see, and the comeback.** ([PR 15](https://github.com/cvree/LevelUp/pull/15)) cv (2026-12-18): "DEFINITELY ADD DECAY. THAT IS SO FUN AND
   COOL." Decay ramps: the first missed day in a row costs 2%, each next one a point more, up to 6% (a week ≈ a quarter, a
   month hits the 25% floor). Parts can disappear ("Lost: six-pack"). Muscle memory: below your best, camera-counted reps
   rebuild double until you're back (lifetime, quota and XP still count each rep once). Home shows the shrink once a day
@@ -98,17 +98,17 @@ The phases below are ordered for that.
 
 ## Phase 2: Integrations first (Streamlabs/OBS, Discord)
 
-- [~] **Stream widget.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Local browser source on `127.0.0.1` for Streamlabs Desktop and OBS: ready-check bar,
+- [~] **Stream widget.** ([PR 1](https://github.com/cvree/LevelUp/pull/1)) Local browser source on `127.0.0.1` for Streamlabs Desktop and OBS: ready-check bar,
   live count, XP, fighter, hype alerts in magenta. Opt-in, off by default. (M)
-- [~] **Discord Rich Presence.** Opt-in; phase, count, level and streak via the local Discord pipe (no network from LevelUp itself). Built, off by default. Application ID built in (`DISCORD_CLIENT_ID` in `src/main/discord.ts`). (M) [PR 1](https://github.com/cvree/ReadyUp/pull/1)
-- [~] **Discord bot spike.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1), [docs/spikes/discord-bot.md](spikes/discord-bot.md); waiting on cv's decisions) A bot needs to be online, so it needs a small hosted service. Design doc: hosting,
+- [~] **Discord Rich Presence.** Opt-in; phase, count, level and streak via the local Discord pipe (no network from LevelUp itself). Built, off by default. Application ID built in (`DISCORD_CLIENT_ID` in `src/main/discord.ts`). (M) [PR 1](https://github.com/cvree/LevelUp/pull/1)
+- [~] **Discord bot spike.** ([PR 1](https://github.com/cvree/LevelUp/pull/1), [docs/spikes/discord-bot.md](spikes/discord-bot.md); waiting on cv's decisions) A bot needs to be online, so it needs a small hosted service. Design doc: hosting,
   what data leaves the PC (counts, levels, streaks only), slash commands (`/levelup stats`, `/levelup
   leaderboard`, `/levelup challenge @friend`), daily quota pings, opt-in account linking. Decide with cv. (S)
 - [ ] **Discord bot.** Built from the spike, in slices. (L, split after the spike)
-- [~] **Share cards.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) 1200×630 Street-style cards for level-ups, streak milestones, smashed quotas and ready checks,
+- [~] **Share cards.** ([PR 1](https://github.com/cvree/LevelUp/pull/1)) 1200×630 Street-style cards for level-ups, streak milestones, smashed quotas and ready checks,
   drawn locally on a canvas (text and fighter only, never camera). Copy image to paste into Discord, or save PNG.
   From Ready (S) and the Lobby fighter card. (M)
-- [~] **Weekly recap clip.** ([PR 14](https://github.com/cvree/ReadyUp/pull/14)) cv (2026-12-18): "an auto-made video of your fighter's growth plus your stats ...
+- [~] **Weekly recap clip.** ([PR 14](https://github.com/cvree/LevelUp/pull/14)) cv (2026-12-18): "an auto-made video of your fighter's growth plus your stats ...
   free marketing every week. make the video shorter 10 seconds." A 10 s, 1080×1920 clip made on the PC from history
   (`packages/session/src/recap.ts`): hook line + rep count, before/after fighter glow-up, day bars and three stat slams, a
   Street verdict tag (COMEBACK, PERFECT WEEK, LEVEL UP …), then a seamless loop. Synthesized 120 BPM soundtrack, every hit on
@@ -120,7 +120,7 @@ The phases below are ordered for that.
 
 ## Phase 3: FPS lock (skip your set, lose your frames)
 
-- [~] **FPS lock spike.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1), [docs/spikes/fps-lock.md](spikes/fps-lock.md); waiting on cv's decisions) Design doc. If you skip your set, cap the chosen game to 15–30 FPS; finish it and the
+- [~] **FPS lock spike.** ([PR 1](https://github.com/cvree/LevelUp/pull/1), [docs/spikes/fps-lock.md](spikes/fps-lock.md); waiting on cv's decisions) Design doc. If you skip your set, cap the chosen game to 15–30 FPS; finish it and the
   original cap comes back. Routes in order: NVIDIA driver profile frame limiter (NVAPI DRS), AMD Radeon Chill /
   frame target, then RTSS profiles if installed. Driver and limiter settings only, never game memory, so
   anti-cheat isn't touched. Read and save the original value first; restore on completion, on app exit and at
@@ -129,7 +129,7 @@ The phases below are ordered for that.
   game." When the launched game closes, the ready check resets: the next launch needs a new Focus + Move.
   LevelUp notices the game exiting (process watch, no admin) and shows "Game over. Earn the next one." Skipping
   the set still lets you play, with the FPS cap once it exists. (M)
-- [~] **FPS lock, no-admin route, slice 1: settings-file editors.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1))
+- [~] **FPS lock, no-admin route, slice 1: settings-file editors.** ([PR 1](https://github.com/cvree/LevelUp/pull/1))
   cv chose no admin and no RivaTuner (2026-12-16; RivaTuner's license forbids bundling and it needs admin).
   `packages/session/src/fps-config.ts` reads and rewrites each game's own frame-rate limit, keeping every other
   line: Overwatch 2, VALORANT, Marvel Rivals (cv's games), plus Fortnite, Minecraft, CS2. (S)
@@ -146,30 +146,30 @@ The phases below are ordered for that.
   phase comes from the Riot Client's own loopback API (127.0.0.1 only); Overwatch 2 and Marvel Rivals share nothing, so a game
   counts when it closes or when you press Ctrl+Alt+M. With no game open, a work loop (45 min default). Strict square-wave alarm
   until you start the set (two 5-minute snoozes), arcade fanfare on completion. Pure rules in `packages/session/src/coach.ts`.
-- [~] **Match end for Overwatch 2 and Marvel Rivals, slice 1: the screen.** ([PR 10](https://github.com/cvree/ReadyUp/pull/10)) cv (2026-12-18): "I like 1 & 4
+- [~] **Match end for Overwatch 2 and Marvel Rivals, slice 1: the screen.** ([PR 10](https://github.com/cvree/LevelUp/pull/10)) cv (2026-12-18): "I like 1 & 4
   [screen and sound]. Then you have a timer that alt tabs you ... make it utterly seamless." While either game runs,
   LevelUp reads a 256 px thumbnail of each display every 1.5 s (memory only, ~20 ms each) for a wide gold or red result
   word across the middle (`packages/session/src/match-screen.ts`); two hits in a row count, once per two minutes. Then a
   "GG" countdown (10 s default) and LevelUp takes the front like Alt+Tab. "Still in a match" (M) takes it back.
   Ctrl+Alt+M and closing the game still count. Tuned on synthetic frames only so far.
-- [~] **Match end, slice 2: the sound.** ([PR 11](https://github.com/cvree/ReadyUp/pull/11)) While either game runs, the page hears the PC's own output
+- [~] **Match end, slice 2: the sound.** ([PR 11](https://github.com/cvree/LevelUp/pull/11)) While either game runs, the page hears the PC's own output
   (loopback, granted only while the coach listens; the screen track is dropped) as 24 band-loudness numbers ten times a
   second, last 12 s in memory. Each screen-confirmed end keeps the loudest new 2 s as a "sound print" for that game
   (`packages/session/src/match-sound.ts`, `sound-prints.json`, no audio). After two matches agree, the sound alone ends
   a match, which covers exclusive full screen. Delete all data removes the prints.
-- [~] **Loss = more reps.** ([PR 15](https://github.com/cvree/ReadyUp/pull/15)) cv (2026-12-18): "A loss costs 15 pushups and a win costs 8. Tilt turns into
+- [~] **Loss = more reps.** ([PR 15](https://github.com/cvree/LevelUp/pull/15)) cv (2026-12-18): "A loss costs 15 pushups and a win costs 8. Tilt turns into
   gains." The end screen's gold VICTORY or red DEFEAT picks the set after the match (`coachSet` in
   `packages/session/src/coach.ts`); any loss since your last set makes it a defeat set. Unknown results (hotkey, game closed,
   sound alone, VALORANT) keep your usual set, and the alarm offers "I lost" (L) / "I won" (W). The result is kept on the
   record, marked "end screen" or "you said". Numbers in Settings, on by default.
-- [~] **Rank-linked goals: "Gym rat to Grandmaster" (Overwatch).** ([PR 16](https://github.com/cvree/ReadyUp/pull/16)) cv (2026-12-18): "is it okay to just
+- [~] **Rank-linked goals: "Gym rat to Grandmaster" (Overwatch).** ([PR 16](https://github.com/cvree/LevelUp/pull/16)) cv (2026-12-18): "is it okay to just
   do overwatch ranks for the rank linked goals". A season track with one rung per Overwatch tier (Bronze to Champion). Your
   real rank climbs one lane, camera-counted season reps climb the other, and the rung's gear (sweatbands, chain, kicks, pads,
   visor, gauntlets, cape, crown, belt) goes on the fighter only when both reach it. Rank is typed in, or read from your own
   public career profile on overwatch.blizzard.com (opt-in, that host only, BattleTag in the address is all it sends; never
   touches the game). Every reading says where it came from. The profile's season number starts a new track by itself.
   `needs-cv`: check the profile read against cv's real (public) BattleTag.
-- [~] **Gym rank: the full rank system.** ([PR 18](https://github.com/cvree/ReadyUp/pull/18)) cv (2026-12-19): "WORK on implementing the utter rank system. Make the site and
+- [~] **Gym rank: the full rank system.** ([PR 18](https://github.com/cvree/LevelUp/pull/18)) cv (2026-12-19): "WORK on implementing the utter rank system. Make the site and
   app utterly fun." LevelUp's own ranked ladder on the Overwatch tiers, Bronze 5 to Champion 1, 100 SR a division
   (`packages/session/src/gym-rank.ts`, replayed from history, nothing stored). Every ready check is a ranked match: a full set
   wins SR (+ full focus, win streak, extra reps, the daily quota, and "tilt into gains" after a lost match), under half the set
@@ -186,14 +186,14 @@ The phases below are ordered for that.
 
 ## Phase 4: Twitch
 
-- [~] **Twitch sign-in.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Device-code OAuth against id.twitch.tv only, read-only scopes (redemptions, chat), token encrypted via `safeStorage`, never sent to the renderer; sign out revokes and deletes. Client ID built in (`TWITCH_CLIENT_ID` in `src/main/twitch.ts`). (M)
-- [~] **Viewer challenges, slice 1: rules.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) Pure queue logic in `packages/session/src/challenges.ts`:
+- [~] **Twitch sign-in.** ([PR 1](https://github.com/cvree/LevelUp/pull/1)) Device-code OAuth against id.twitch.tv only, read-only scopes (redemptions, chat), token encrypted via `safeStorage`, never sent to the renderer; sign out revokes and deletes. Client ID built in (`TWITCH_CLIENT_ID` in `src/main/twitch.ts`). (M)
+- [~] **Viewer challenges, slice 1: rules.** ([PR 1](https://github.com/cvree/LevelUp/pull/1)) Pure queue logic in `packages/session/src/challenges.ts`:
   `!pushups N` parsing, per-viewer and global cooldowns, per-challenge and per-stream rep caps (trimmed, not
   refused), queue size, allowed exercises, pause-all, friendly chat replies. Off by default. (S)
-- [~] **Viewer challenges, slice 2: EventSub.** ([PR 1](https://github.com/cvree/ReadyUp/pull/1)) WebSocket to Twitch EventSub
+- [~] **Viewer challenges, slice 2: EventSub.** ([PR 1](https://github.com/cvree/LevelUp/pull/1)) WebSocket to Twitch EventSub
   (chat messages, channel-point redemptions) using the sign-in token, feeding slice 1. Connects only while signed in
   AND switched on; read-only, never posts. Settings for pause, allowed exercises, caps, skip and "new stream". (M)
-- [~] **Viewer challenges, slice 3: on screen.** ([PR 2](https://github.com/cvree/ReadyUp/pull/2)) Queue in the Lobby ("cvfan challenged you: 20 push-ups"),
+- [~] **Viewer challenges, slice 3: on screen.** ([PR 2](https://github.com/cvree/LevelUp/pull/2)) Queue in the Lobby ("cvfan challenged you: 20 push-ups"),
   the head becomes the next Move set, and the stream widget shows the queue and who's up. (M)
 - [~] `needs-cv` Register the Twitch application (done: "LevelUp Unlock", public client, built in) and test on a real stream.
 
@@ -203,7 +203,7 @@ The phases below are ordered for that.
 - [ ] **Device placement guides.** Desktop webcam vs laptop on the floor vs phone, per exercise. (M)
 - [ ] **Phone pairing spike.** Local HTTPS + WebRTC with a self-made certificate pinned through the QR code,
   vs alternatives. (S)
-- [~] **Phone view, slice 1: watch on your home Wi-Fi.** ([PR 17](https://github.com/cvree/ReadyUp/pull/17)) Settings → Phone shows a QR code;
+- [~] **Phone view, slice 1: watch on your home Wi-Fi.** ([PR 17](https://github.com/cvree/LevelUp/pull/17)) Settings → Phone shows a QR code;
   the phone opens a live page (phase, reps, quota, streak, level, fighter) and can be added to the iPhone Home Screen.
   Plain HTTP on the LAN, private addresses only, secret 192-bit pairing path, new code unpairs, text only. Chosen over
   paid app builders (Kloh, $99/month) and an Apple developer account (cv, 2026-12-19: "free iPhone companion is ideal").
@@ -220,7 +220,7 @@ The phases below are ordered for that.
 
 ## Phase 7: Ship it properly
 
-- [~] **Microsoft Store package (free signing, no SmartScreen).** ([PR 13](https://github.com/cvree/ReadyUp/pull/13)) cv (2026-12-18): "i don't want to pay $10 a month ...
+- [~] **Microsoft Store package (free signing, no SmartScreen).** ([PR 13](https://github.com/cvree/LevelUp/pull/13)) cv (2026-12-18): "i don't want to pay $10 a month ...
   yes go through microsoft store then". The Store signs and updates it. `scripts/store-package.mjs` builds an x64 + arm64
   bundle (`LevelUp-Store.msixupload`) in every release once the Partner Center identity is in repository variables, and
   skips cleanly until then; CI installs a test-identity build on Windows and starts it. Inside the Store copy LevelUp's
@@ -228,7 +228,7 @@ The phases below are ordered for that.
   steps and listing copy in `docs/STORE.md`. The GitHub installer stays unsigned.
 - [ ] `needs-cv` **Store account and first submission** (`docs/STORE.md` parts 1–3): register, reserve the name, add
   three repository variables, run Release, upload, submit. Then check on a real PC: starts in the tray at sign-in, camera prompt.
-- [~] **One-click release and auto-update.** ([PR 12](https://github.com/cvree/ReadyUp/pull/12)) cv (2026-12-18): "one click release with auto update ... utterly make
+- [~] **One-click release and auto-update.** ([PR 12](https://github.com/cvree/LevelUp/pull/12)) cv (2026-12-18): "one click release with auto update ... utterly make
   the program so simple and easy to use." Actions → Release → Run workflow picks the next version, tests, builds both installers
   and publishes them with `latest.yml` / `arm64.yml`. Auto-update is on by default (cv chose it 2026-12-18; switch in Settings → Updates):
   it checks GitHub Releases every few hours, downloads in the background and installs at a quiet moment (in the tray, no ready check, game or alarm)

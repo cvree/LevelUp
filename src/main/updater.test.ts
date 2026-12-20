@@ -134,7 +134,7 @@ describe('auto-update', () => {
   })
 
   it('talks only to GitHub over https', () => {
-    expect(isUpdateHost('https://github.com/cvree/ReadyUp/releases.atom')).toBe(true)
+    expect(isUpdateHost('https://github.com/cvree/LevelUp/releases.atom')).toBe(true)
     expect(isUpdateHost('https://release-assets.githubusercontent.com/x')).toBe(true)
     expect(isUpdateHost('https://objects.githubusercontent.com/x')).toBe(true)
     expect(isUpdateHost('http://github.com/x')).toBe(false)
