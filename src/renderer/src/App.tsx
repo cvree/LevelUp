@@ -14,6 +14,7 @@ import { Ready } from './screens/Ready'
 import { Season } from './screens/Season'
 import { Settings } from './screens/Settings'
 import { LevelUpBurst } from './ui/LevelUpBurst'
+import { QuitGuard } from './ui/QuitGuard'
 
 export function App(): React.JSX.Element {
   const screen = useStore((s) => s.screen)
@@ -60,6 +61,7 @@ export function App(): React.JSX.Element {
       {screen === 'alarm' && <Alarm />}
       {screen === 'season' && <Season />}
       <RankMoment />
+      <QuitGuard />
       <Announcer />
     </>
   )

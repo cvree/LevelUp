@@ -83,6 +83,12 @@ const api: ReadyUpApi = {
   },
   coachSnooze: () => ipcRenderer.invoke(IPC.coachSnooze),
   coachNotOver: () => ipcRenderer.invoke(IPC.coachNotOver),
+  onQuitGuard: (cb) => {
+    const listener = (_e: IpcRendererEvent, game: unknown): void => { if (typeof game === 'string') cb(game.slice(0, 80)) }
+    ipcRenderer.on(IPC.quitGuard, listener)
+    return () => ipcRenderer.removeListener(IPC.quitGuard, listener)
+  },
+  quitConfirm: () => ipcRenderer.invoke(IPC.quitConfirm),
   onCoachLearn: (cb) => {
     const listener = (_e: IpcRendererEvent, game: GameKey): void => cb(game)
     ipcRenderer.on(IPC.coachLearnEvent, listener)

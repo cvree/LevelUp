@@ -29,8 +29,12 @@ export const CoachSchema = z.object({
   enabled: z.boolean(),
   /** 1 = a set after every game, 2 = after every other game, 3 = every third. */
   everyGames: z.number().int().min(1).max(3),
+  /** 'loss' = a set after every lost match (and every third game anyway). Added inside v4, so it has a default. */
+  ringOn: z.enum(['games', 'loss']).default('games'),
   workLoop: z.boolean(),
   workMinutes: z.number().int().min(15).max(180),
+  /** The first work-loop set comes this long after the PC starts. Added inside v4, so it has a default. */
+  firstWorkMinutes: z.number().int().min(15).max(180).default(60),
   /** Strict alarm and the completion fanfare. */
   sounds: z.boolean(),
   /** Seconds to see the scoreboard after a match ends before LevelUp comes to the front. Added inside v4, so it has a default. */
@@ -238,6 +242,9 @@ export interface CoachView {
   /** What each of those games' end screens said (win, loss, or null when unknown), oldest first. */
   results: Array<MatchResult | null>
   everyGames: number
+  ringOn: 'games' | 'loss'
+  /** How long the work loop running now lasts (the first after start-up is longer). */
+  loopMinutes: number
   nextWorkAt: number | null
   ringing: boolean
   reason: DueReason | null

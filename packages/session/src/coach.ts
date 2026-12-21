@@ -13,9 +13,19 @@ export interface CoachRules {
   enabled: boolean
   /** Ring after this many finished games (matches): 1 = every game, 2 = every other game. */
   everyGames: number
+  /**
+   * 'loss' (cv, 2026-12-21: "after every game. after every other game. after every loss"): ring after any lost match,
+   * and after every `LOSS_MODE_BACKSTOP` games anyway, so a win streak (or results LevelUp couldn't read) still pays.
+   */
+  ringOn?: 'games' | 'loss'
   /** With no game open, ring every `workMinutes`. */
   workLoop: boolean
   workMinutes: number
+  /**
+   * The first work-loop set after the PC starts comes this many minutes after start-up, then every `workMinutes`
+   * (cv, 2026-12-21: "defaulting 1 hour after pc startup then 45 minutes").
+   */
+  firstWorkMinutes?: number
   /**
    * After a match ends, this many seconds to see the scoreboard before LevelUp pulls you in (cv, 2026-12-18: "a timer
    * that alt tabs you"). Not after the game closes or on the work loop: you're already out.
@@ -38,7 +48,10 @@ export type MatchResult = 'win' | 'loss'
 export interface ResultReps { enabled: boolean; win: number; loss: number }
 export const DEFAULT_RESULT_REPS: ResultReps = { enabled: true, win: 8, loss: 15 }
 
-export const DEFAULT_COACH: Required<CoachRules> & { sounds: boolean } = { enabled: true, everyGames: 1, workLoop: true, workMinutes: 45, countdownSeconds: 10, matchScreen: true, matchSound: true, resultReps: { ...DEFAULT_RESULT_REPS }, sounds: true }
+/** In "after every loss" mode, this many games in a row without a loss ring anyway. */
+export const LOSS_MODE_BACKSTOP = 3
+
+export const DEFAULT_COACH: Required<CoachRules> & { sounds: boolean } = { enabled: true, everyGames: 1, ringOn: 'games', workLoop: true, workMinutes: 45, firstWorkMinutes: 60, countdownSeconds: 10, matchScreen: true, matchSound: true, resultReps: { ...DEFAULT_RESULT_REPS }, sounds: true }
 
 /** The end screen's banner colour as a result: gold is VICTORY, red is DEFEAT. */
 export const resultOfBanner = (banner: 'gold' | 'red' | null): MatchResult | null => (banner === 'gold' ? 'win' : banner === 'red' ? 'loss' : null)
@@ -71,8 +84,10 @@ export interface CoachState {
   gamesSinceSet: number
   /** What each of those games' end screens said, oldest first (null = unknown). */
   results: Array<MatchResult | null>
-  /** Start of the current work loop: the last set, or when the last game closed, or app start. */
+  /** Start of the current work loop: the last set, or when the last game closed, or PC start-up / app start. */
   loopFrom: number
+  /** The loop running now is the first since the PC started, so it lasts `firstWorkMinutes`. */
+  firstLoop: boolean
   /** `ringsAt`: when the alarm starts (after the match-end countdown). */
   due: { reason: DueReason; since: number; ringsAt: number } | null
   snoozes: number
@@ -90,15 +105,30 @@ export type CoachInput =
   /** "Still in a match": the match end was a false alarm, so take it back. */
   | { type: 'not_over'; now: number }
 
-export function newCoach(now: number): CoachState {
-  return { game: null, phase: null, uncounted: false, gamesSinceSet: 0, results: [], loopFrom: now, due: null, snoozes: 0, snoozedUntil: null, busy: false }
+/**
+ * `bootAt`: when the PC started (epoch ms). When LevelUp starts with Windows, the first set comes an hour after
+ * start-up. When it starts later than that, the usual loop runs from now.
+ */
+export function newCoach(now: number, bootAt?: number, firstWorkMinutes = DEFAULT_COACH.firstWorkMinutes): CoachState {
+  const first = bootAt !== undefined && bootAt <= now && now - bootAt < firstWorkMinutes * 60_000
+  return { game: null, phase: null, uncounted: false, gamesSinceSet: 0, results: [], loopFrom: first ? bootAt : now, firstLoop: first, due: null, snoozes: 0, snoozedUntil: null, busy: false }
+}
+
+/** How long the work loop running now lasts, in minutes. */
+export const loopMinutes = (s: CoachState, rules: CoachRules): number =>
+  s.firstLoop ? (rules.firstWorkMinutes ?? DEFAULT_COACH.firstWorkMinutes) : rules.workMinutes
+
+/** Whether this finished game makes a set due. */
+function enoughGames(gamesSinceSet: number, results: ReadonlyArray<MatchResult | null>, rules: CoachRules): boolean {
+  if (rules.ringOn === 'loss') return results.includes('loss') || gamesSinceSet >= LOSS_MODE_BACKSTOP
+  return gamesSinceSet >= Math.max(1, rules.everyGames)
 }
 
 function finishGame(s: CoachState, now: number, rules: CoachRules, reason: DueReason, result: MatchResult | null = null): CoachState {
   const gamesSinceSet = s.gamesSinceSet + 1
   const results = [...s.results, result].slice(-6)
   const wait = reason === 'match' ? Math.max(0, rules.countdownSeconds ?? 0) * 1000 : 0
-  const due = s.due ?? (gamesSinceSet >= Math.max(1, rules.everyGames) ? { reason, since: now, ringsAt: now + wait } : null)
+  const due = s.due ?? (enoughGames(gamesSinceSet, results, rules) ? { reason, since: now, ringsAt: now + wait } : null)
   return { ...s, gamesSinceSet, results, due, uncounted: false }
 }
 
@@ -108,7 +138,7 @@ export function coachStep(s: CoachState, input: CoachInput, rules: CoachRules): 
     case 'busy':
       return { ...s, busy: input.busy }
     case 'set_done':
-      return { ...s, gamesSinceSet: 0, results: [], loopFrom: input.now, due: null, snoozes: 0, snoozedUntil: null }
+      return { ...s, gamesSinceSet: 0, results: [], loopFrom: input.now, firstLoop: false, due: null, snoozes: 0, snoozedUntil: null }
     case 'not_over':
       if (!s.game) return s
       return { ...s, gamesSinceSet: Math.max(0, s.gamesSinceSet - 1), results: s.results.slice(0, -1), due: s.due?.reason === 'match' ? null : s.due, uncounted: true, snoozes: 0, snoozedUntil: null }
@@ -122,7 +152,7 @@ export function coachStep(s: CoachState, input: CoachInput, rules: CoachRules): 
       if (s.game && input.game !== s.game) {
         // The game closed. It counts as a finished game unless that play was already counted (match end or hotkey).
         n = s.uncounted ? finishGame(n, input.now, rules, 'game_closed') : n
-        if (!n.due) n = { ...n, loopFrom: input.now }
+        if (!n.due) n = { ...n, loopFrom: input.now, firstLoop: false }
       }
       // Games without match data count from the moment they open; VALORANT counts once a match is actually under way.
       if (input.game && input.game !== s.game && knownGame(input.game).matchSource !== 'riot_local') n = { ...n, uncounted: true }
@@ -130,7 +160,7 @@ export function coachStep(s: CoachState, input: CoachInput, rules: CoachRules): 
       if (s.game && input.game === s.game && s.phase === 'ingame' && input.phase !== 'ingame' && input.phase !== null) {
         n = finishGame(n, input.now, rules, 'match')
       }
-      if (!n.game && !n.due && rules.workLoop && !n.busy && input.now - n.loopFrom >= rules.workMinutes * 60_000) {
+      if (!n.game && !n.due && rules.workLoop && !n.busy && input.now - n.loopFrom >= loopMinutes(n, rules) * 60_000) {
         n = { ...n, due: { reason: 'work', since: input.now, ringsAt: input.now } }
       }
       // A work-loop alarm that was still waiting when a game started waits for that game's break.
@@ -148,7 +178,7 @@ export function isRinging(s: CoachState, now: number): boolean {
 /** When the next work-loop alarm is due (epoch ms), or null when no loop is running. */
 export function nextWorkAlarm(s: CoachState, rules: CoachRules): number | null {
   if (!rules.enabled || !rules.workLoop || s.game || s.due) return null
-  return s.loopFrom + rules.workMinutes * 60_000
+  return s.loopFrom + loopMinutes(s, rules) * 60_000
 }
 
 /** VALORANT's match phase from the decoded "private" presence JSON its local client keeps. */

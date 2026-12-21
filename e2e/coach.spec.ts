@@ -192,7 +192,11 @@ test('when the result is unknown (the game closed), L says you lost: a 15-rep se
     writeFileSync(procs, 'explorer.exe\n')
     await expect(win.getByRole('heading', { name: /SET TIME/ })).toBeVisible({ timeout: 10_000 })
     await expect(win.getByTestId('alarm-set')).toContainText('10 push-ups')
-    await expect(win.getByTestId('alarm-said-win')).toContainText('I won: 8')
+    // You can own a loss (a bigger set), never claim a win (a smaller one) on your word alone.
+    await expect(win.getByTestId('alarm-said-loss')).toContainText('I lost: 15')
+    await expect(win.getByTestId('alarm-said-win')).toHaveCount(0)
+    await win.keyboard.press('w')
+    await expect(win.getByRole('heading', { name: /SET TIME/ })).toBeVisible()
     await win.keyboard.press('l')
     await finishWithOverride(win)
     await expect(win.locator('.lobby')).toBeVisible()
@@ -202,4 +206,71 @@ test('when the result is unknown (the game closed), L says you lost: a 15-rep se
   const history = JSON.parse(readFileSync(join(userData, 'history.json'), 'utf8'))
   expect(history.sessions[0].move.target).toBe(15)
   expect(history.sessions[0].matches).toEqual([expect.objectContaining({ result: 'loss', note: 'you said' })])
+})
+
+test('after every loss: a Victory screen lets you play on, the Defeat screen rings', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'readyup-lossmode-'))
+  const procs = join(d, 'processes.txt')
+  const screen = join(d, 'screen.rgba')
+  writeFileSync(procs, 'explorer.exe\nOverwatch.exe\n')
+  const play = Buffer.from(syntheticScreen('play').data)
+  writeFileSync(screen, play)
+  const { app, win } = await launch({ env: { READYUP_E2E_PROCESSES: procs, READYUP_E2E_SCREEN: screen } })
+  try {
+    await toLobby(win)
+    await win.evaluate((p) => (window as unknown as Ctl).__readyup.controller.updateSettings({ ...p, lastSetupOkAt: Date.now() }), coachRules({ ringOn: 'loss' }))
+    await expect(win.getByTestId('coach-line')).toContainText('Playing Overwatch 2 · set after a loss')
+    writeFileSync(screen, Buffer.from(syntheticScreen('victory').data))
+    await expect(win.getByTestId('coach-line')).toContainText('or in 2 games', { timeout: 5000 })
+    await expect(win.locator('.alarm')).toHaveCount(0)
+    writeFileSync(screen, play)
+    await win.waitForTimeout(1300)
+    writeFileSync(screen, Buffer.from(syntheticScreen('defeat').data))
+    await expect(win.getByRole('heading', { name: /TILT TAX/ })).toBeVisible({ timeout: 5000 })
+    await expect(win.getByTestId('alarm-set')).toContainText('15 push-ups')
+  } finally {
+    await app.close()
+  }
+})
+
+test('quitting while a game is open asks first: Enter keeps LevelUp, holding Q for 3 seconds quits', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'readyup-quit-'))
+  const procs = join(d, 'processes.txt')
+  writeFileSync(procs, 'explorer.exe\nOverwatch.exe\n')
+  const { app, win } = await launch({ env: { READYUP_E2E_PROCESSES: procs } })
+  const closed = new Promise<void>((resolve) => app.on('close', () => resolve()))
+  let quit = false
+  try {
+    await toLobby(win)
+    await win.evaluate((p) => (window as unknown as Ctl).__readyup.controller.updateSettings(p), coachRules({}))
+    await expect(win.getByTestId('coach-line')).toContainText('Playing Overwatch 2')
+    // Closing the window (no tray in tests, so it would quit) is held up while the game runs.
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close())
+    await expect(win.getByRole('heading', { name: 'Overwatch 2 is still open' })).toBeVisible()
+    await expect(win.getByTestId('quit-keep')).toBeFocused()
+    await win.keyboard.press('Enter')
+    await expect(win.getByRole('heading', { name: 'Overwatch 2 is still open' })).toHaveCount(0)
+    await expect(win.locator('.lobby')).toBeVisible()
+    // A tap of Q does nothing; a 3-second hold quits.
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close())
+    await expect(win.getByTestId('quit-hold')).toBeVisible()
+    await win.keyboard.down('q')
+    await win.waitForTimeout(400)
+    await win.keyboard.up('q')
+    await expect(win.getByTestId('quit-hold')).toContainText('Hold to quit anyway')
+    await win.keyboard.down('q')
+    await expect(win.getByTestId('quit-hold')).toContainText('Quitting in')
+    await closed
+    quit = true
+  } finally {
+    if (!quit) await app.close()
+  }
+})
+
+test('with no game open, closing just quits', async () => {
+  const { app, win } = await launch()
+  const closed = new Promise<void>((resolve) => app.on('close', () => resolve()))
+  await toLobby(win)
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close())
+  await closed
 })

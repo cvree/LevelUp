@@ -17,15 +17,15 @@ export function Alarm(): React.JSX.Element {
   const canTakeBack = coach?.reason === 'match' && coach.mode === 'game'
   const plan = C.coachSetFor(settings, coach)
   const results = settings.coach.resultReps
-  // The end screen wasn't read (hotkey, the game closing, the sound alone): you can say how it went yourself.
+  // The end screen wasn't read (hotkey, the game closing, the sound alone): you can own a loss and take the bigger set.
+  // Never a self-claimed win: that would shrink the set on your word alone (cv: "self input not allowed").
   const canSay = results.enabled && plan.verdict === null && (coach?.reason === 'match' || coach?.reason === 'game_closed')
   const unit = exerciseById(settings.routine.exerciseId).copy.unit
   useKeys({
     Enter: () => void C.startCoachSet(),
     z: () => { if (coach && coach.snoozesLeft > 0) void C.snoozeAlarm() },
     m: () => { if (canTakeBack) void C.stillInMatch() },
-    l: () => { if (canSay) void C.startCoachSet('loss') },
-    w: () => { if (canSay) void C.startCoachSet('win') }
+    l: () => { if (canSay) void C.startCoachSet('loss') }
   })
   useEffect(() => {
     startRef.current?.focus()
@@ -33,10 +33,10 @@ export function Alarm(): React.JSX.Element {
     return () => stop?.()
   }, [settings.coach.sounds])
   const why = coach?.reason === 'work'
-    ? `${settings.coach.workMinutes} minutes of work. Get up.`
+    ? coach.loopMinutes === 60 ? 'An hour at the PC. Get up.' : `${coach.loopMinutes} minutes of work. Get up.`
     : coach?.reason === 'game_closed'
       ? `${coach.game ?? 'Your game'} closed. Earn the next one.`
-      : `Game over${coach?.everyGames && coach.everyGames > 1 ? ` (${coach.everyGames} games played)` : ''}. Get up.`
+      : `Game over${coach && coach.gamesSinceSet > 1 ? ` (${coach.gamesSinceSet} games played)` : ''}. Get up.`
   const verdict = plan.verdict ? VERDICT[plan.verdict] : null
   return (
     <Shell title="Set time">
@@ -52,7 +52,6 @@ export function Alarm(): React.JSX.Element {
           {canSay && (
             <>
               <button className="btn ghost small" onClick={() => void C.startCoachSet('loss')} data-testid="alarm-said-loss">I lost: {results.loss} <Kbd>L</Kbd></button>
-              <button className="btn ghost small" onClick={() => void C.startCoachSet('win')} data-testid="alarm-said-win">I won: {results.win} <Kbd>W</Kbd></button>
             </>
           )}
           {canTakeBack && (
