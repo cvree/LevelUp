@@ -6,6 +6,7 @@ import { engine } from '../engine/engine'
 import { useApp } from '../engine/store'
 import { drawTrace, type TracePoint } from './draw'
 import { KV, Panel, Segmented, Slider } from './primitives'
+import { CameraPicker } from '../screens/PhoneCamera'
 
 const fmtMs = (n: number | null | undefined): string | null => (n === null || n === undefined ? null : `${Math.round(n)} ms`)
 
@@ -32,17 +33,13 @@ export function SystemPanel(): React.JSX.Element {
 
 export function CameraPanel(): React.JSX.Element {
   const camera = useApp((s) => s.camera)
-  const devices = useApp((s) => s.devices)
   const mirror = useApp((s) => s.mirror)
   const source = useApp((s) => s.source)
   return (
     <Panel title="Camera" id="camera" badge={<em className={camera.status === 'live' ? 'ok' : 'warn'}>{camera.status.replace(/_/g, ' ')}</em>}>
       <label className="field">
         <span>Camera</span>
-        <select value={camera.deviceId ?? ''} disabled={source !== 'live' || devices.length === 0} onChange={(e) => void engine.selectCamera(e.target.value)}>
-          {devices.length === 0 && <option value="">No cameras found</option>}
-          {devices.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}
-        </select>
+        <CameraPicker disabled={source !== 'live'} />
       </label>
       <KV items={[
         ['Resolution', camera.width && camera.height ? `${camera.width}×${camera.height}` : null],
@@ -53,7 +50,7 @@ export function CameraPanel(): React.JSX.Element {
         <label className="check"><input type="checkbox" checked={mirror} onChange={(e) => void engine.setMirror(e.target.checked)} /> Mirror preview</label>
         <button className="btn small" onClick={() => engine.simulateDisconnect()} disabled={camera.status !== 'live'}>Simulate unplug</button>
       </div>
-      <p className="fine">Phone cameras work when Windows lists them as a webcam (for example via a webcam app on the phone).</p>
+      <p className="fine">Phone camera (Wi-Fi): scan a code with your phone, no app. Webcam apps that Windows lists as a camera work too.</p>
     </Panel>
   )
 }

@@ -9,7 +9,7 @@ app.commandLine.appendSwitch('ignore-certificate-errors')
 app.setPath('userData', process.env.FAKE_PHONE_DATA)
 
 app.whenReady().then(() => {
-  const win = new BrowserWindow({ width: 390, height: 844, show: false, webPreferences: { contextIsolation: true, sandbox: true } })
+  const win = new BrowserWindow({ width: 390, height: 844, show: false, webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false } })
   win.loadURL(process.env.FAKE_PHONE_URL)
 })
 app.on('window-all-closed', () => app.quit())

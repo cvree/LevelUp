@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { PhoneStatus } from '@shared/ipc'
+import { CameraService } from '../camera/CameraService'
+import { engine } from '../engine/engine'
 import { useApp } from '../engine/store'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
@@ -64,11 +66,11 @@ export function PhoneHelp({ open, onClose }: { open: boolean; onClose: () => voi
               <li>Point its camera at the code and tap the link.</li>
               <li>It says the connection isn't private: that's LevelUp's own certificate, made on this PC. Tap <strong>Show Details</strong> → <strong>visit this website</strong> (iPhone) or <strong>Advanced</strong> → <strong>Proceed</strong> (Android). Only the first time.</li>
               <li>Tap <strong>Start camera</strong> and allow it. LevelUp switches to it by itself.</li>
-              <li>Lean it sideways, 2–3 m away, side-on, around hip height. The picture turns with the phone; with rotation lock on, tap <strong>Turn picture</strong>.</li>
+              <li>Stand it on its side, 2–3 m away, side-on, around hip height. Any way up: it turns the picture itself so you're always upright here, even with rotation lock on.</li>
             </ol>
             {status?.error && <p className="fine warn" role="alert">{status.error}</p>}
             {connected
-              ? <p className="fine ok" role="status" data-testid="phone-camera-live">Your phone is the camera now. Prop it sideways, 2–3 m away, side-on, around hip height.</p>
+              ? <p className="fine ok" role="status" data-testid="phone-camera-live">Your phone is the camera now. Stand it on its side, 2–3 m away, side-on, around hip height.</p>
               : status?.running && <p className="fine" role="status">Waiting for your phone. If Windows asks, allow LevelUp on <strong>private networks</strong>.</p>}
           </div>
         </div>
@@ -94,5 +96,33 @@ export function PhoneHelp({ open, onClose }: { open: boolean; onClose: () => voi
         <p className="fine">When one of those shows up in the camera list, choose it. Those apps have their own terms and privacy policies.</p>
       </details>
     </Sheet>
+  )
+}
+
+/**
+ * The camera list, with the phone always in it: most webcams can't see a whole body on the floor, so the phone is a
+ * first-class choice, not a setting to hunt for. Picking it before a phone is connected opens the QR code; once the
+ * phone streams, LevelUp switches to it by itself.
+ */
+export function CameraPicker({ disabled = false }: { disabled?: boolean }): React.JSX.Element {
+  const devices = useApp((s) => s.devices)
+  const camera = useApp((s) => s.camera)
+  const phoneConnected = useApp((s) => s.phoneConnected)
+  const [help, setHelp] = useState(false)
+  const others = devices.filter((d) => d.deviceId !== CameraService.PHONE_ID)
+  const pick = (id: string): void => {
+    if (id !== CameraService.PHONE_ID) return void engine.selectCamera(id)
+    if (phoneConnected) return void engine.selectCamera(id)
+    setHelp(true)
+  }
+  return (
+    <>
+      <select value={camera.deviceId ?? ''} onChange={(e) => pick(e.target.value)} disabled={disabled} data-testid="camera-picker">
+        {others.length === 0 && camera.deviceId !== CameraService.PHONE_ID && <option value="">No webcam found</option>}
+        {others.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}
+        <option value={CameraService.PHONE_ID}>{phoneConnected ? CameraService.PHONE_LABEL : `${CameraService.PHONE_LABEL}: scan to connect`}</option>
+      </select>
+      <PhoneHelp open={help} onClose={() => setHelp(false)} />
+    </>
   )
 }
