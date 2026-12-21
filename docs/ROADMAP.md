@@ -251,6 +251,12 @@ cv recorded a full set with the phone camera on the floor and asked for these as
   and LevelUp follows the new shape; with rotation lock on, "Turn picture" turns it in 90° steps on the phone; a tall picture
   gets a hint. Step-by-step help on the phone page, the QR sheet ("Not connecting?") and docs/PHONE-CAMERA.md.
   cv, 2026-12-20: "have clear instructions for phone usage. auto rotate for horizontal vertical?"
+- [~] **Phone camera: auto-upright and first-class.** ([PR 22](https://github.com/cvree/LevelUp/pull/22)) The phone's motion sensor keeps the picture upright
+  all the time, rotation lock on or off ("Turn picture" adds quarter turns on top); the phone preview shows what
+  the PC gets; a phone lying flat says so; the screen rests dark while streaming. "Phone camera (Wi-Fi)" is always
+  in the camera list, P opens it from any camera screen, and the no-camera card offers it. cv, 2026-12-21: "THE WIFI
+  SYNC WORKS WELL ... it should be listed as a camera option ... auto rotate the camera to fix the user orientation.
+  ensure it constantly does this."
 - [ ] `needs-cv` Test on cv's phone.
 
 ## Phase 6: Arduino

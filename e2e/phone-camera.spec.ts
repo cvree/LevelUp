@@ -45,7 +45,10 @@ test('a phone scans the QR code, streams its camera over Wi-Fi, and LevelUp swit
     await win.getByRole('button', { name: 'Settings' }).click()
     await win.getByRole('button', { name: 'Open camera setup' }).click()
     await expect(win.locator('.setup')).toBeVisible()
-    await win.getByRole('button', { name: 'Use your phone as a camera' }).click()
+    // The phone is always in the camera list, even before it's connected; picking it shows the code.
+    const picker = win.getByTestId('camera-picker')
+    await expect(picker.locator('option[value="levelup-phone-camera"]')).toHaveText('Phone camera (Wi-Fi): scan to connect')
+    await picker.selectOption('levelup-phone-camera')
     await win.getByRole('button', { name: 'Show the QR code' }).click()
     await expect(win.getByTestId('phone-camera-qr')).toBeVisible()
     await expect(win.getByText(/Waiting for your phone/)).toBeVisible()
@@ -71,7 +74,7 @@ test('a phone scans the QR code, streams its camera over Wi-Fi, and LevelUp swit
 
     await expect(win.getByTestId('phone-camera-live')).toBeVisible({ timeout: 20_000 })
     await win.getByRole('button', { name: 'Done' }).click()
-    const select = win.locator('.setup select')
+    const select = picker
     await expect(select).toHaveValue('levelup-phone-camera', { timeout: 15_000 })
     await expect(select.locator('option:checked')).toHaveText('Phone camera (Wi-Fi)')
     const cam = (): Promise<{ status: string; width: number | null }> => win.evaluate(() => (window as unknown as { __readyup: { engineStore: { getState(): { camera: { status: string; width: number | null } } } } }).__readyup.engineStore.getState().camera)
@@ -81,9 +84,32 @@ test('a phone scans the QR code, streams its camera over Wi-Fi, and LevelUp swit
     await win.waitForTimeout(3000)
     expect((await cam()).status).toBe('live')
 
-    // Rotation lock on: "Turn picture" turns what the PC gets, and LevelUp follows the new shape (portrait).
     const shape = async (): Promise<string> => { const c = await win.evaluate(() => (window as unknown as { __readyup: { engineStore: { getState(): { camera: { width: number | null; height: number | null } } } } }).__readyup.engineStore.getState().camera); return (c.height ?? 0) > (c.width ?? 0) ? 'tall' : 'wide' }
+    // Auto-upright: the phone's motion sensor says it's standing on its side with the screen still in portrait
+    // (rotation lock on), so the phone turns the picture itself and LevelUp follows, and keeps following.
     expect(await shape()).toBe('wide')
+    const tilt = (x: number, y: number): Promise<void> => p.evaluate(([gx, gy]) => {
+      const w = window as unknown as { __motion?: number }
+      if (w.__motion) clearInterval(w.__motion)
+      w.__motion = window.setInterval(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', { accelerationIncludingGravity: { x: gx, y: gy, z: 0 } })), 50)
+    }, [x, y] as const)
+    await tilt(9.81, 0)
+    await expect(p.locator('#chipText')).toHaveText('Auto-upright')
+    await expect.poll(shape, { timeout: 15_000 }).toBe('tall')
+    // The turned picture keeps flowing (it's redrawn on the phone): no stall.
+    await win.waitForTimeout(3000)
+    expect((await cam()).status).toBe('live')
+    await tilt(0, 9.81)
+    await expect.poll(shape, { timeout: 15_000 }).toBe('wide')
+    await p.evaluate(() => {
+      const w = window as unknown as { __motion?: number }
+      if (w.__motion) clearInterval(w.__motion)
+    })
+    expect((await cam()).status).toBe('live')
+
+    // A phone left alone dims to save battery; a tap brings the picture back.
+    if (await p.locator('#rest').isVisible()) await p.locator('#rest').click()
+    // Rotation lock on: "Turn picture" turns what the PC gets, and LevelUp follows the new shape (portrait).
     await p.getByRole('button', { name: 'Turn picture 90 degrees' }).click()
     await expect.poll(shape, { timeout: 15_000 }).toBe('tall')
     await expect(p.locator('#tip')).toContainText('The picture is tall')
@@ -97,7 +123,7 @@ test('a phone scans the QR code, streams its camera over Wi-Fi, and LevelUp swit
     await expect.poll(async () => (await cam()).status).toBe('live')
 
     // Switching it off closes the page.
-    await win.getByRole('button', { name: 'Use your phone as a camera' }).click()
+    await win.getByTestId('phone-pitch').click()
     await win.getByRole('button', { name: 'Turn off phone camera' }).click()
     await expect.poll(() => get(`https://127.0.0.1:${port}/`).then(() => 'up', () => 'down')).toBe('down')
   } finally {
