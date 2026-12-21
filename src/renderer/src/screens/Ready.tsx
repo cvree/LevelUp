@@ -25,7 +25,7 @@ export function Ready(): React.JSX.Element {
   }, [])
   if (!active) return <Shell title="Ready"><p className="lead">Loading…</p></Shell>
   const unit = exerciseById(active.move.exerciseId).copy.unit
-  const repsLine = active.move.override ? 'override' : `${active.move.cameraCounted} camera-counted`
+  const repsLine = active.move.override ? (active.move.override.choice === 'skip' ? 'set skipped' : 'override') : 'camera-counted'
   return (
     <Shell title="Ready">
       <section className={`ready ${reduced ? 'calm' : 'animate'}`}>
@@ -36,7 +36,7 @@ export function Ready(): React.JSX.Element {
         <dl className="summary">
           <div><dt>{formatClock(active.focus.accumulatedMs)}</dt><dd>focused{active.focus.endedEarly ? ' (ended early)' : ''}</dd></div>
           <div><dt>{active.task || 'Focus'}</dt><dd>{taskWord(active.taskResult)}</dd></div>
-          <div><dt>{active.move.override ? active.move.override.selfReported ?? '—' : active.move.cameraCounted + active.move.corrections.reduce((s, c) => s + c.delta, 0)}</dt><dd>{unit}, {repsLine}</dd></div>
+          <div><dt>{active.move.override ? 0 : active.move.cameraCounted}</dt><dd>{unit}, {repsLine}</dd></div>
         </dl>
         <p className="fine">{moveSummary(active.move)}</p>
         <RankGain history={history} sessionId={active.id} quota={settings.dailyQuota} reduced={reduced} />

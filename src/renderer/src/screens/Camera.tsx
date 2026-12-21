@@ -7,7 +7,7 @@ import { useApp } from '../engine/store'
 import * as C from '../state/controller'
 import { playRepTick } from '../state/sound'
 import { useStore } from '../state/store'
-import { containRect, drawPose, smoothLandmarks } from '../ui/draw'
+import { BonesSmoother, containRect, drawPose } from '../ui/draw'
 import { Beta, Kbd, ReadyCheck, Sheet, Shell, useKeys } from '../ui/kit'
 import { slotsFor } from './common'
 import { CameraPicker, PhoneHelp } from './PhoneCamera'
@@ -30,11 +30,11 @@ const HANDS_FREE_MS = 2000
  * Live camera with the skeleton overlay, a status line and quick controls (switch camera, mirror,
  * fill the window). The camera runs only while this is on screen.
  */
-export function CameraView({ ghost, onOverride, hud, frameOk, overlay, debug = false }: {
+export function CameraView({ ghost, onSkip, hud, frameOk, overlay, debug = false }: {
   ghost?: string
   /** Developer view: also draws joints predicted outside the picture. */
   debug?: boolean
-  onOverride?: () => void
+  onSkip?: () => void
   hud?: CameraHud
   /** Camera setup: corner marks that turn green when every check passes. */
   frameOk?: boolean
@@ -70,7 +70,9 @@ export function CameraView({ ghost, onOverride, hud, frameOk, overlay, debug = f
     const ctx = canvas?.getContext('2d')
     if (!canvas || !box || !ctx) return
     let last: FrameView | null = null
+    let alpha = 1
     let queued = false
+    const bones = new BonesSmoother()
     const paint = (): void => {
       queued = false
       const dpr = window.devicePixelRatio || 1
@@ -80,12 +82,18 @@ export function CameraView({ ghost, onOverride, hud, frameOk, overlay, debug = f
         canvas.height = Math.round(height * dpr)
       }
       ctx.clearRect(0, 0, canvas.width, canvas.height)
-      if (last) drawPose(ctx, last, containRect(width, height, last.frame.width, last.frame.height), mirrorRef.current && last.source === 'live', dpr, debugRef.current)
+      if (last) {
+        ctx.globalAlpha = alpha
+        drawPose(ctx, last, containRect(width, height, last.frame.width, last.frame.height), mirrorRef.current && last.source === 'live', dpr, debugRef.current)
+        ctx.globalAlpha = 1
+      }
     }
     const unsub = engine.subscribe((v) => {
-      // Smooth for display only; the counter has already seen the raw frame.
-      const smooth = last && last.source === v.source ? smoothLandmarks(last.frame.landmarks, v.frame.landmarks) : v.frame.landmarks
-      last = { ...v, frame: { ...v.frame, landmarks: smooth } }
+      // The counter's steadied pose, smoothed for the eye (see BonesSmoother).
+      if (last && last.source !== v.source) bones.reset()
+      const shown = bones.next(v)
+      alpha = shown.alpha
+      last = { ...v, frame: { ...v.frame, landmarks: shown.landmarks } }
       if (!queued) {
         queued = true
         requestAnimationFrame(paint)
@@ -172,7 +180,7 @@ export function CameraView({ ghost, onOverride, hud, frameOk, overlay, debug = f
       </div>
       {hud && <Hud hud={hud} showHint={expanded} />}
       {overlay}
-      {live && <CameraStateCard onOverride={onOverride} onPhone={() => setPhoneHelp(true)} />}
+      {live && <CameraStateCard onSkip={onSkip} onPhone={() => setPhoneHelp(true)} />}
       <PhoneHelp open={phoneHelp} onClose={() => setPhoneHelp(false)} />
     </div>
   )
@@ -240,10 +248,10 @@ function PhoneIcon(): React.JSX.Element {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2" /><circle cx="17.5" cy="12" r="1.6" /><path d="M6 10v4" /></svg>
 }
 
-function CameraStateCard({ onOverride, onPhone }: { onOverride?: (() => void) | undefined; onPhone: () => void }): React.JSX.Element | null {
+function CameraStateCard({ onSkip, onPhone }: { onSkip?: (() => void) | undefined; onPhone: () => void }): React.JSX.Element | null {
   const camera = useApp((s) => s.camera)
   const model = useApp((s) => s.model)
-  const overrideBtn = onOverride ? <button className="btn" onClick={onOverride}>Count reps myself</button> : null
+  const skipBtn = onSkip ? <button className="btn" onClick={onSkip}>Skip this set</button> : null
   const phoneBtn = camera.deviceId !== PHONE_ID ? <button className="btn" onClick={onPhone}>Use your phone instead</button> : null
   if (camera.status === 'live' && model.status === 'loading') {
     return (
@@ -253,7 +261,7 @@ function CameraStateCard({ onOverride, onPhone }: { onOverride?: (() => void) | 
   if (camera.status === 'live' && model.status === 'error') {
     return (
       <div className="camcard" role="alert"><h3>The tracker couldn't start</h3><p>{model.error}</p>
-        <div className="row"><button className="btn primary" onClick={() => void engine.setModel(model.variant)}>Try again</button>{overrideBtn}</div></div>
+        <div className="row"><button className="btn primary" onClick={() => void engine.setModel(model.variant)}>Try again</button>{skipBtn}</div></div>
     )
   }
   switch (camera.status) {
@@ -271,7 +279,7 @@ function CameraStateCard({ onOverride, onPhone }: { onOverride?: (() => void) | 
             <button className="btn primary" onClick={() => void window.readyup.openCameraSettings()}>Open camera settings</button>
             <button className="btn" onClick={() => void engine.retryCamera()}>Try again</button>
             {phoneBtn}
-            {overrideBtn}
+            {skipBtn}
           </div>
         </div>
       )
@@ -280,7 +288,7 @@ function CameraStateCard({ onOverride, onPhone }: { onOverride?: (() => void) | 
         <div className="camcard" role="alert" data-state="disconnected">
           <h3>Paused at {useApp.getState().total}</h3>
           <p>{camera.message}</p>
-          <div className="row"><button className="btn primary" onClick={() => void engine.retryCamera()}>Reconnect</button>{phoneBtn}{overrideBtn}</div>
+          <div className="row"><button className="btn primary" onClick={() => void engine.retryCamera()}>Reconnect</button>{phoneBtn}{skipBtn}</div>
         </div>
       )
     default:
@@ -292,7 +300,7 @@ function CameraStateCard({ onOverride, onPhone }: { onOverride?: (() => void) | 
             <button className="btn primary" onClick={() => void engine.retryCamera()}>Try again</button>
             {camera.status === 'blocked_or_busy' && <button className="btn" onClick={() => void window.readyup.openCameraSettings()}>Open camera settings</button>}
             {phoneBtn}
-            {overrideBtn}
+            {skipBtn}
           </div>
         </div>
       )
@@ -394,23 +402,24 @@ export function Move(): React.JSX.Element {
   const th = useApp((s) => s.thresholds)
   const camera = useApp((s) => s.camera)
   const lastEvent = useApp((s) => s.repLog[0])
-  const [overrideOpen, setOverrideOpen] = useState(false)
+  const [skipOpen, setSkipOpen] = useState(false)
 
-  useKeys({ '+': () => engine.correct(1), '=': () => engine.correct(1), '-': () => engine.correct(-1), o: () => setOverrideOpen(true) })
+  useKeys({ s: () => setSkipOpen(true) })
 
   if (!active || active.phase !== 'move') return <Shell title="Move"><p className="lead">Loading…</p></Shell>
   const def = exerciseById(active.move.exerciseId)
   const total = moveTotal(active.move)
-  const net = total - active.move.cameraCounted
   const primary = snap?.signals.primary ?? null
-  const depth = primary === null ? 0 : Math.max(0, Math.min(1, (th.top - primary) / (th.top - th.bottom)))
+  // The top line can follow your own straight arms on a low camera (see RepCounter.effectiveTop).
+  const top = snap?.top ?? th.top
+  const depth = primary === null ? 0 : Math.max(0, Math.min(1, (top - primary) / (top - th.bottom)))
   const recent = lastEvent && Date.now() - lastEvent.t < 4000 && lastEvent.outcome !== 'counted' ? lastEvent.message : null
   const say = camera.status === 'live' || useApp.getState().source === 'sim' ? (recent ?? hint) : 'Waiting for the camera.'
 
   return (
     <Shell title={`${total} of ${active.move.target} ${def.copy.unit}`} bar={<ReadyCheck {...slotsFor(settings, active, C.now())} size="slim" />}>
       <section className="move">
-        <div className="move-cam"><CameraView onOverride={() => setOverrideOpen(true)} hud={{ count: total, target: active.move.target, unit: def.copy.unit, hint: say }} /></div>
+        <div className="move-cam"><CameraView onSkip={() => setSkipOpen(true)} hud={{ count: total, target: active.move.target, unit: def.copy.unit, hint: say }} /></div>
         <aside className="move-side" aria-label="Count">
           <div className="move-ex">
             <label className="field inline">
@@ -427,65 +436,46 @@ export function Move(): React.JSX.Element {
             <span className="count-of">/ {active.move.target}</span>
             <span className="count-k">{def.copy.unit}</span>
           </div>
-          <p className="fine" data-testid="move-breakdown">{active.move.cameraCounted} camera-counted{active.move.corrections.length ? ` · ${net >= 0 ? '+' : ''}${net} by hand` : ''}</p>
+          <p className="fine" data-testid="move-breakdown">{active.move.cameraCounted} camera-counted. Only the camera counts.</p>
           <div className="gauge" aria-label={primary === null ? 'Depth: waiting' : `${def.copy.primaryLabel} ${Math.round(primary)} degrees`} role="img">
             <div className="gauge-bar"><i style={{ width: `${depth * 100}%` }} /><b /></div>
-            <div className="gauge-lbl"><span>up · {th.top}°</span><span>{primary === null ? '—' : `${Math.round(primary)}°`}</span><span>{th.bottom}° · depth</span></div>
+            <div className="gauge-lbl"><span>up · {Math.round(top)}°</span><span>{primary === null ? '—' : `${Math.round(primary)}°`}</span><span>{th.bottom}° · depth</span></div>
           </div>
           <p className="say" data-testid="move-hint">{say}</p>
           <div className="row">
-            <button className="btn" onClick={() => engine.correct(-1)} aria-label="Correct the count: minus one">−1 <Kbd>-</Kbd></button>
-            <button className="btn" onClick={() => engine.correct(1)} aria-label="Correct the count: plus one">+1 <Kbd>+</Kbd></button>
-          </div>
-          <div className="row">
-            <button className="btn ghost" onClick={() => setOverrideOpen(true)}>Can't use the camera? <Kbd>O</Kbd></button>
-            <button className="btn link" onClick={() => C.go('setup', 'move')}>Camera setup</button>
+            <button className="btn ghost" onClick={() => C.go('setup', 'move')}>Camera setup</button>
+            <button className="btn link" onClick={() => setSkipOpen(true)}>Skip this set <Kbd>S</Kbd></button>
           </div>
           <p className="fine">On the picture: <Kbd>F</Kbd> fills the window, <Kbd>M</Kbd> mirrors, <Kbd>C</Kbd> switches camera.</p>
         </aside>
       </section>
-      <OverrideSheet open={overrideOpen} onClose={() => setOverrideOpen(false)} target={active.move.target} unit={def.copy.unit} />
+      <SkipSheet open={skipOpen} onClose={() => setSkipOpen(false)} />
     </Shell>
   )
 }
 
-function OverrideSheet({ open, onClose, target, unit }: { open: boolean; onClose: () => void; target: number; unit: string }): React.JSX.Element {
-  const [reason, setReason] = useState<'injury' | 'accessibility' | 'camera' | 'other' | null>(null)
-  const [choice, setChoice] = useState<'self_report' | 'skip'>('self_report')
-  const [count, setCount] = useState(target)
-  const reasons: Array<[typeof reason & string, string]> = [['injury', 'Injury'], ['accessibility', 'Accessibility needs'], ['camera', 'Camera isn\'t working'], ['other', 'Other']]
+/**
+ * The only way past Move without the camera. Nothing to type and no reason to pick: no reps are claimed,
+ * the set is unranked, and with the FPS lock on the game opens capped. cv (2026-12-21): "remove any ability
+ * to override ... self input not allowed."
+ */
+function SkipSheet({ open, onClose }: { open: boolean; onClose: () => void }): React.JSX.Element {
+  const fps = useStore((s) => s.settings.fpsLock?.overwatch ?? false)
   return (
     <Sheet
       open={open}
-      title="Use an override"
+      title="Skip this set?"
       onClose={onClose}
       actions={<>
-        <button className="btn" onClick={onClose}>Back to counting</button>
-        <button className="btn primary" disabled={!reason} onClick={() => {
-          if (!reason) return
+        <button className="btn primary" onClick={onClose}>Keep going</button>
+        <button className="btn" onClick={() => {
           onClose()
-          void C.override({ reason, choice, selfReported: choice === 'self_report' ? count : null })
-        }}>Use override</button>
+          void C.skip()
+        }}>Skip set</button>
       </>}
     >
-      <p>This unlocks Launch and is recorded as an override in your history. Reps you enter here are kept separate and never added to your camera-counted total.</p>
-      <fieldset className="radios">
-        <legend className="field-label">Why?</legend>
-        {reasons.map(([id, label]) => (
-          <label key={id} className="radio"><input type="radio" name="override-reason" checked={reason === id} onChange={() => setReason(id)} /> {label}</label>
-        ))}
-      </fieldset>
-      <fieldset className="radios">
-        <legend className="field-label">What happens today?</legend>
-        <label className="radio"><input type="radio" name="override-choice" checked={choice === 'self_report'} onChange={() => setChoice('self_report')} /> I'll enter my own count</label>
-        {choice === 'self_report' && (
-          <label className="field inline indent">
-            <span className="field-label">{unit}</span>
-            <input type="number" min={0} max={1000} value={count} onChange={(e) => setCount(Math.max(0, Math.min(1000, Number(e.target.value) || 0)))} />
-          </label>
-        )}
-        <label className="radio"><input type="radio" name="override-choice" checked={choice === 'skip'} onChange={() => setChoice('skip')} /> Skip moving today</label>
-      </fieldset>
+      <p>Only the camera counts reps, so a skipped set counts zero. It goes in your history as skipped and plays unranked.{fps ? ' Your game opens capped until you finish a set.' : ''}</p>
+      <p className="fine">Camera trouble? Camera setup can switch to your phone over Wi-Fi.</p>
     </Sheet>
   )
 }

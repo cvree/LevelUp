@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_ROUTINE, ActiveSessionSchema, answerTask, applyOverride, elapsedMs, endFocus, finishTimer, formatClock, isDone, markReady,
-  moveComplete, moveTotal, newSession, pauseTimer, recoverSession, remainingMs, resumeTimer, startTimer, toRecord, weekStrip, weekTotals,
+  moveComplete, moveTotal, newSession, skipSet, pauseTimer, recoverSession, remainingMs, resumeTimer, startTimer, toRecord, weekStrip, weekTotals,
   type SessionRecord
 } from '@readyup/session'
 
@@ -51,25 +51,35 @@ describe('focus timer (measured time)', () => {
 
 describe('session flow', () => {
   const routine = { ...DEFAULT_ROUTINE, gameId: 'g1' }
-  it('runs focus → review → move → ready and keeps corrections separate', () => {
+  it('runs focus → review → move → ready; only camera-counted reps finish a set', () => {
     let s = newSession(routine, '  Chapter 4  ', T0, 'id1')
     expect(s.task).toBe('Chapter 4')
     s = endFocus(s, T0 + 25 * MIN, false)
     expect(s.phase).toBe('review')
     s = answerTask(s, 'partly')
     expect(s.phase).toBe('move')
+    // A hand correction kept from an older version adds nothing.
     s = { ...s, move: { ...s.move, cameraCounted: 9, corrections: [{ t: 1, delta: 1, cameraCountAtTime: 9 }] } }
-    expect(moveTotal(s.move)).toBe(10)
+    expect(moveTotal(s.move)).toBe(9)
+    expect(moveComplete(s.move)).toBe(false)
+    s = { ...s, move: { ...s.move, cameraCounted: 10 } }
     expect(moveComplete(s.move)).toBe(true)
     s = markReady(s, T0 + 30 * MIN)
     const rec = toRecord(s, 'ready', T0 + 30 * MIN)
-    expect(rec.move.cameraCounted).toBe(9)
+    expect(rec.move.cameraCounted).toBe(10)
     expect(rec.move.corrections).toHaveLength(1)
     expect(rec.focus.measuredMs).toBe(25 * MIN)
     expect(rec.taskResult).toBe('partly')
     expect(ActiveSessionSchema.safeParse(s).success).toBe(true)
   })
-  it('an override completes Move without adding to the camera count', () => {
+  it('skipping a set finishes Move with no reps claimed and nothing typed', () => {
+    let s = answerTask(endFocus(newSession(routine, 'x', T0, 'id2'), T0 + MIN, false), 'done')
+    s = skipSet(s, T0 + 2 * MIN)
+    expect(moveComplete(s.move)).toBe(true)
+    expect(s.move.cameraCounted).toBe(0)
+    expect(s.move.override).toMatchObject({ choice: 'skip', selfReported: null })
+  })
+  it('an override saved by an older version still reads, without adding to the camera count', () => {
     let s = answerTask(endFocus(newSession(routine, 'x', T0, 'id2'), T0 + MIN, false), 'done')
     s = applyOverride(s, { at: T0 + 2 * MIN, reason: 'injury', choice: 'self_report', selfReported: 10 })
     expect(moveComplete(s.move)).toBe(true)

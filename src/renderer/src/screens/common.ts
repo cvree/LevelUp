@@ -22,7 +22,7 @@ export function slotsFor(settings: Settings, a: ActiveSession | null, t: number)
     : { state: 'active', value: formatClock(remainingMs(a.focus, t)), progress: elapsedMs(a.focus, t) / a.focus.targetMs }
   let move: Slot = { state: 'idle', value: `${a.move.target} ${unit}` }
   if (a.phase === 'move') move = { state: 'active', value: `${Math.min(moveTotal(a.move), a.move.target)} / ${a.move.target}`, progress: Math.min(1, moveTotal(a.move) / a.move.target) }
-  if (a.phase === 'ready') move = { state: 'done', value: a.move.override ? 'Override' : `${a.move.target} ${unit}` }
+  if (a.phase === 'ready') move = { state: 'done', value: a.move.override ? (a.move.override.note === 'skipped' ? 'Skipped' : 'Override') : `${a.move.target} ${unit}` }
   return { focus, move, play: a.phase === 'ready' ? { state: 'ready', value: game ? game.name : 'Unlocked' } : play }
 }
 
@@ -35,13 +35,16 @@ const OVERRIDE_REASON: Record<string, string> = { injury: 'injury', accessibilit
 /** Honest one-line summary of the Move part of a session. */
 export function moveSummary(m: SessionRecord['move']): string {
   const unit = exerciseById(m.exerciseId).copy.unit
+  if (m.override?.note === 'skipped') return `Set skipped: 0 ${unit}, unranked${m.cameraCounted ? ` · ${m.cameraCounted} camera-counted before skipping` : ''}`
   if (m.override) {
+    // Saved by an older version, which still had overrides. Shown as it was, never as camera reps.
     const why = OVERRIDE_REASON[m.override.reason] ?? m.override.reason
     const self = m.override.choice === 'self_report' && m.override.selfReported !== null ? `, ${m.override.selfReported} ${unit} self-reported` : ', skipped today'
     return `Override (${why})${self}${m.cameraCounted ? ` · ${m.cameraCounted} camera-counted` : ''}`
   }
+  // Hand corrections only exist in history from older versions; they never counted toward camera reps.
   const net = m.corrections.reduce((s, c) => s + c.delta, 0)
-  return `${m.cameraCounted} ${unit}, camera-counted${m.corrections.length ? ` · ${net >= 0 ? '+' : ''}${net} by hand (${m.corrections.length} correction${m.corrections.length === 1 ? '' : 's'})` : ''}`
+  return `${m.cameraCounted} ${unit}, camera-counted${m.corrections.length ? ` · ${net >= 0 ? '+' : ''}${net} by hand in an older version (not counted)` : ''}`
 }
 
 export function partOfDay(t: number): string {

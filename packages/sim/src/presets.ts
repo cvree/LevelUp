@@ -58,6 +58,15 @@ export const PRESETS: readonly Preset[] = [
     exercise: 'push_up', id: 'threshold_jitter', label: 'Jitter at thresholds', description: 'Holds right at the top and bottom thresholds with ±6° jitter.',
     segments: [lead, normalReps({ topDeg: 156, bottomDeg: 94, holdTopMs: 600, holdBottomMs: 600, jitterDeg: 6 }), tail]
   },
+  {
+    // cv's 2026-12-21 recording: phone on the floor at the head end. Straight arms read 136–146°, the bottom ~58°.
+    exercise: 'push_up', id: 'floor_camera', label: 'Low camera', description: 'Camera on the floor: straight arms read about 142°.',
+    segments: [hold('plank', 142, LEAD_MS), normalReps({ topDeg: 142, bottomDeg: 58 }), hold('plank', 142, 600)]
+  },
+  {
+    exercise: 'push_up', id: 'glitchy', label: 'Glitchy tracking', description: 'Full reps while joints jump across the picture for a frame, 8% of frames.',
+    segments: [lead, normal, tail], options: { glitchRate: 0.08 }
+  },
   { exercise: 'push_up', id: 'arm_curls', label: 'Standing arm curls', description: 'Standing side-on, curling the arm. Should never count.', segments: [{ kind: 'curls', reps: 5, repMs: 1500 }] },
   { exercise: 'push_up', id: 'hips_sagging', label: 'Hips sagging', description: 'Full-depth reps with the hips dropped well below the body line.', segments: [hold('plank', 170, LEAD_MS, 0.25), normalReps({ sag: 0.25 }), tail] },
   {
