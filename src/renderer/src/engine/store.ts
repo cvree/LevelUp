@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Correction, CounterSnapshot, RepEvent, Thresholds } from '@readyup/exercise'
+import type { CounterSnapshot, RepEvent, Thresholds } from '@readyup/exercise'
 import { pushUp } from '@readyup/exercise'
 import type { ExportResult, StartupMetrics, SystemInfo } from '@shared/ipc'
 import type { SetupCheck } from '@readyup/exercise'
@@ -40,7 +40,6 @@ export interface EngineState {
   thresholds: Thresholds
   repLog: RepEvent[]
   cameraCounted: number
-  corrections: Correction[]
   total: number
   hint: string
   sim: SimSettings
@@ -67,7 +66,6 @@ export const useApp = create<EngineState>(() => ({
   thresholds: { ...pushUp.defaultThresholds },
   repLog: [],
   cameraCounted: 0,
-  corrections: [],
   total: 0,
   hint: 'Getting ready…',
   sim: { presetId: 'full_normal', tempo: 1, depth: 85, noise: 1, dropout: 0 },

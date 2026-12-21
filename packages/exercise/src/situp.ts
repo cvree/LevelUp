@@ -6,6 +6,7 @@ import type { ExerciseDefinition, GateResult, Thresholds } from './types'
 export const SIT_UP_THRESHOLDS: Thresholds = {
   /** Hip angle (shoulder–hip–knee) when lying back with knees bent. */
   top: 120,
+  topFloor: 120,
   /** Hip angle when sitting all the way up. */
   bottom: 75,
   minVisibility: 0.6,
@@ -13,7 +14,8 @@ export const SIT_UP_THRESHOLDS: Thresholds = {
   inclineMaxDeg: 0,
   /** Here: maximum knee angle, so the knees stay bent. */
   kneeStraightMin: 135,
-  minRepMs: 500,
+  /** A full sit-up takes at least this long, lying back to lying back. */
+  minRepMs: 600,
   maxRepMs: 10_000,
   toleranceMs: 300,
   noiseDipDeg: 12,
@@ -49,6 +51,11 @@ export const sitUp: ExerciseDefinition = {
   requiredJoints(side) {
     const j = SIDE_JOINTS[side]
     return [j.shoulder, j.hip, j.knee, j.ankle]
+  },
+
+  primaryJoints(side) {
+    const j = SIDE_JOINTS[side]
+    return [j.shoulder, j.hip, j.knee]
   },
 
   primary(frame, side) {

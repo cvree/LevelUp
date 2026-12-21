@@ -1,4 +1,5 @@
-import { POSE_CONNECTIONS, SIDE_JOINTS, type Landmark } from '@readyup/pose-types'
+import { DISPLAY_STABILIZER, PoseStabilizer, exerciseById } from '@readyup/exercise'
+import { POSE_CONNECTIONS, type Landmark } from '@readyup/pose-types'
 import type { FrameView } from '../engine/engine'
 
 export interface Rect {
@@ -31,21 +32,41 @@ function readTokens(): void {
   COLORS.paper = v('--paper', COLORS.paper)
 }
 
+/** How long the bones stay up (fading) after the tracker loses you for a moment (ms). */
+export const BONES_HOLD_MS = 300
+
 /**
- * Display-only smoothing for the overlay: an exponential moving average per landmark, so the bones glide
- * instead of jittering. Counting never sees this; it reads the raw frames. A big jump (a new person, a cut)
- * snaps straight to the new pose.
+ * What the bones on screen show. It starts from the counter's own steadied pose (glitches already
+ * thrown out, so the bones and the count always agree), then smooths it for the eye: still when you
+ * hold still, quick when you move. When the tracker drops you for a moment, the last pose fades out
+ * over BONES_HOLD_MS instead of blinking off and on.
  */
-export function smoothLandmarks(prev: readonly Landmark[] | null, next: readonly Landmark[] | null, alpha = 0.55): Landmark[] | null {
-  if (!next) return null
-  if (!prev || prev.length !== next.length) return next.map((l) => ({ ...l }))
-  let jump = 0
-  for (let i = 11; i < next.length; i++) jump = Math.max(jump, Math.hypot(next[i]!.x - prev[i]!.x, next[i]!.y - prev[i]!.y))
-  if (jump > 0.25) return next.map((l) => ({ ...l }))
-  return next.map((n, i) => {
-    const p = prev[i]!
-    return { x: p.x + (n.x - p.x) * alpha, y: p.y + (n.y - p.y) * alpha, z: p.z + (n.z - p.z) * alpha, visibility: n.visibility }
-  })
+export class BonesSmoother {
+  private stab = new PoseStabilizer(DISPLAY_STABILIZER)
+  private last: { landmarks: Landmark[]; t: number } | null = null
+
+  reset(): void {
+    this.stab.reset()
+    this.last = null
+  }
+
+  /** @returns the landmarks to draw (or null) and their opacity, 0–1. */
+  next(v: FrameView): { landmarks: Landmark[] | null; alpha: number } {
+    const pose = v.snap.pose
+    const t = v.frame.t
+    if (pose) {
+      const out = this.stab.update({ t, width: v.frame.width, height: v.frame.height, landmarks: pose }).frame.landmarks
+      if (out) this.last = { landmarks: out, t }
+      return { landmarks: out, alpha: 1 }
+    }
+    this.stab.update({ ...v.frame, landmarks: null })
+    const held = this.last
+    if (!held || t - held.t >= BONES_HOLD_MS || t < held.t) {
+      this.last = null
+      return { landmarks: null, alpha: 0 }
+    }
+    return { landmarks: held.landmarks, alpha: 1 - (t - held.t) / BONES_HOLD_MS }
+  }
 }
 
 /** Extra bones drawn for the look only: neck and spine, from the midpoints. */
@@ -163,13 +184,13 @@ export function drawPose(ctx: CanvasRenderingContext2D, v: FrameView, rect: Rect
     ctx.shadowBlur = 0
   }
 
-  // The arm that is being measured: ember, with the elbow angle.
+  // The limb being measured (arm for push-ups, leg for squats, hip for sit-ups): ember, with its angle.
   const side = v.snap.side
   if (side) {
-    const j = SIDE_JOINTS[side]
-    const s = P(j.shoulder)
-    const e = P(j.elbow)
-    const w = P(j.wrist)
+    const [ja, jb, jc] = exerciseById(v.exerciseId).primaryJoints(side)
+    const s = P(ja)
+    const e = P(jb)
+    const w = P(jc)
     ctx.beginPath()
     ctx.moveTo(s.x, s.y)
     ctx.lineTo(e.x, e.y)

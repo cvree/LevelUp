@@ -83,7 +83,7 @@ export function Season(): React.JSX.Element {
 
           <p className="fine">
             The rank lane uses your best rank this season{o.focus === 'best' ? ' across roles' : ` as ${ROLE_NAME[o.focus].toLowerCase()}`}, so a bad night never takes gear back.
-            The gym lane counts camera-counted reps since the season started ({t.reps} so far); corrections and skipped sets add nothing.
+            The gym lane counts camera-counted reps since the season started ({t.reps} so far); skipped sets add nothing.
             LevelUp never touches the game, so there's nothing for anti-cheat to see.
           </p>
           {rank.file.pastSeasons.length === 0 && season.number === null && <p className="fine">Your first season also counts the last two weeks of reps.</p>}
@@ -124,7 +124,7 @@ function GymPanel({ unit, ow }: { unit: string; ow: RankReading | null }): React
           {recent.map((e) => <GymMatch key={`${e.at}-${e.kind}`} e={e} />)}
         </ol>
       )}
-      <p className="fine">Every ready check is a ranked match. Only camera-counted reps move your SR; an override plays unranked. A missed day costs {-SR.missedDay} SR, and a streak freeze covers it.</p>
+      <p className="fine">Every ready check is a ranked match. Only camera-counted reps move your SR; a skipped set plays unranked. A missed day costs {-SR.missedDay} SR, and a streak freeze covers it.</p>
     </section>
   )
 }
