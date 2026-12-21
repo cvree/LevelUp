@@ -1,6 +1,6 @@
 import {
-  formatRank, newRankGear, seasonTrack, answerTask, applyOverride, coachSet, isQuickSet, quickSet, routineForChallenge, setAnswersChallenge, elapsedMs, endFocus, flexDueAt, flexPlan, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
-  type ActiveSession, type CoachSet, type OwRole, type OwTier, type RankChange, type SeasonTrack, type FlexPlan, type MatchResult, type FlexSlot, type MoveOverride, type TaskResult,
+  formatRank, newRankGear, seasonTrack, answerTask, skipSet, coachSet, isQuickSet, quickSet, routineForChallenge, setAnswersChallenge, elapsedMs, endFocus, flexDueAt, flexPlan, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
+  type ActiveSession, type CoachSet, type OwRole, type OwTier, type RankChange, type SeasonTrack, type FlexPlan, type MatchResult, type FlexSlot, type TaskResult,
   PLACEMENT_MATCHES, gymRank, gymMoment, type GymRank
 } from '@readyup/session'
 import { EXERCISE_NAMES, exerciseById } from '@readyup/exercise'
@@ -61,7 +61,7 @@ export async function boot(): Promise<void> {
   engine.onTally(onTally)
   // Phones that scan the camera QR code are answered from here on (only while Phone camera is switched on in main).
   engine.listenForPhone()
-  if (active && active.phase === 'move') engine.setExercise(active.move.exerciseId, { cameraCounted: active.move.cameraCounted, corrections: active.move.corrections })
+  if (active && active.phase === 'move') engine.setExercise(active.move.exerciseId, { cameraCounted: active.move.cameraCounted })
   set({ screen: settings.onboarded ? 'lobby' : 'onboarding' })
   // First run: add the games already installed on this PC (local, read-only), once.
   if (!settings.gamesScanned) void findGames().then((added) => { if (added.length && get().screen === 'lobby') toast(`Found ${added.join(', ')}. Pick which one your ready check launches in Settings.`) })
@@ -392,7 +392,7 @@ let readyTimer: number | null = null
 function onTally(t: TallyView): void {
   const a = get().active
   if (!a || a.phase !== 'move' || get().screen !== 'move') return
-  const move = { ...a.move, cameraCounted: t.cameraCounted, corrections: [...t.corrections] }
+  const move = { ...a.move, cameraCounted: t.cameraCounted }
   const next = { ...a, move }
   void persist(next)
   if (moveComplete(move) && readyTimer === null) {
@@ -412,11 +412,15 @@ export async function switchExercise(id: string): Promise<void> {
   await persist(next)
 }
 
-export async function override(o: Omit<MoveOverride, 'at'>): Promise<void> {
+/**
+ * Skips the set. No reps are claimed and none can be typed: it is logged as skipped (unranked), and with
+ * the FPS lock on, the game opens capped. The camera is the only way to count reps.
+ */
+export async function skip(): Promise<void> {
   const a = get().active
   if (!a || a.phase !== 'move') return
-  await persist(applyOverride(a, { ...o, at: now() }))
-  api().log('session.override', { reason: o.reason, choice: o.choice })
+  await persist(skipSet(a, now()))
+  api().log('session.skip', {})
   await goReady()
 }
 
@@ -443,7 +447,7 @@ async function goReady(): Promise<void> {
     // Today's flex check may come right after the last rep.
     if (flexInterrupt('after', 'lobby', null)) return
     go('lobby')
-    toast(ready.move.override ? 'Set logged as an override, unranked. Back to it.' : `Set done: ${ready.move.cameraCounted} ${exerciseById(ready.move.exerciseId).copy.unit}, camera-counted.${srNote} Back to it.`)
+    toast(ready.move.override ? 'Set skipped, unranked. Back to it.' : `Set done: ${ready.move.cameraCounted} ${exerciseById(ready.move.exerciseId).copy.unit}, camera-counted.${srNote} Back to it.`)
     return
   }
   // Today's flex check may come right after the last rep, before the Ready moment.
@@ -496,7 +500,7 @@ export function continueActive(): void {
   if (!a) return
   set({ recovered: false })
   warmSoon()
-  if (a.phase === 'move') engine.setExercise(a.move.exerciseId, { cameraCounted: a.move.cameraCounted, corrections: a.move.corrections })
+  if (a.phase === 'move') engine.setExercise(a.move.exerciseId, { cameraCounted: a.move.cameraCounted })
   go(a.phase === 'focus' ? 'focus' : a.phase)
 }
 
@@ -529,6 +533,6 @@ export function exerciseLabel(id: string): string {
 }
 
 const exported = {
-  startFocus, togglePause, completeFocus, answer, setupPassed, switchExercise, override, launch, notNow, continueActive, discardActive,
+  startFocus, togglePause, completeFocus, answer, setupPassed, switchExercise, skip, launch, notNow, continueActive, discardActive,
   logMatch, updateSettings, finishOnboarding, go, now, startCoachSet, snoozeAlarm, stillInMatch
 }

@@ -1,6 +1,7 @@
 export * from './types'
 export * from './geometry'
 export * from './one-euro'
+export * from './stabilize'
 export * from './side'
 export * from './messages'
 export * from './counter'

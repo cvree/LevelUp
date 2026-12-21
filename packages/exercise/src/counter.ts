@@ -1,8 +1,9 @@
-import { LANDMARK_NAMES, type PoseFrame } from '@readyup/pose-types'
+import { LANDMARK_NAMES, type Landmark, type PoseFrame } from '@readyup/pose-types'
 import { messageFor } from './messages'
 import { EXERCISE_NAMES } from './names'
 import { OneEuroFilter } from './one-euro'
 import { SideSelector, meanVisibility } from './side'
+import { PoseStabilizer } from './stabilize'
 import type {
   CounterSnapshot, ExerciseDefinition, GateResult, Phase, ReasonCode, RepEvent, RepMetrics, Signals, Thresholds
 } from './types'
@@ -27,6 +28,19 @@ interface Shadow {
 }
 
 const MID_REP: ReadonlySet<Phase> = new Set(['descending', 'bottom', 'ascending'])
+
+/**
+ * Frames in a row a threshold must hold before the phase changes. One frame past the line is never a
+ * top or a bottom: that is how a glitch fakes a rep, and how one rep gets counted twice.
+ */
+export const DWELL_FRAMES = 2
+
+/** A hold counts as "still" while the angle stays within this band (degrees)... */
+const STILL_BAND_DEG = 6
+/** ...for at least this long (ms). Used to learn what straight arms look like from this camera. */
+const STILL_MS = 400
+/** How far under your own straight-arm angle the top line sits (degrees). */
+const LOCKOUT_MARGIN_DEG = 5
 
 const FRIENDLY_JOINT: Record<string, string> = {
   SHOULDER: 'shoulder', ELBOW: 'elbow', WRIST: 'wrist', HIP: 'hips', KNEE: 'knee', ANKLE: 'feet'
@@ -59,6 +73,13 @@ export class RepCounter {
   private attempt: Attempt | null = null
   private ascendMax = -Infinity
   private shadow: Shadow = freshShadow(0)
+  private readonly stabilizer = new PoseStabilizer()
+  /** Frames in a row at or past the line the current phase is waiting for. */
+  private dwell = 0
+  /** The current still stretch, for learning the person's own lockout. */
+  private still: { since: number; anchor: number; max: number } | null = null
+  /** The last few still holds at the top (degrees), newest last. */
+  private plateaus: number[] = []
 
   constructor(private readonly def: ExerciseDefinition, thresholds?: Partial<Thresholds>) {
     this.th = { ...def.defaultThresholds, ...thresholds }
@@ -81,6 +102,23 @@ export class RepCounter {
     this.th = { ...this.def.defaultThresholds }
   }
 
+  /**
+   * The angle that counts as the top right now. Usually `th.top`. When the exercise allows it
+   * (`topFloor` below `top`), it follows the straightest still hold the person has shown this set,
+   * because a camera low on the floor or off to one side makes straight arms read 135–145°. It never
+   * drops below `topFloor`, and it is learned only from still holds in position, so pumping half reps
+   * can't teach it anything.
+   */
+  get effectiveTop(): number {
+    const th = this.th
+    if (th.topFloor >= th.top) return th.top
+    const seen = [...this.plateaus, ...(this.still && this.still.anchor >= th.topFloor && this.lastT - this.still.since >= STILL_MS ? [this.still.max] : [])]
+    if (seen.length === 0) return th.top
+    return Math.max(th.topFloor, Math.min(th.top, Math.max(...seen) - LOCKOUT_MARGIN_DEG))
+  }
+
+  private lastT = 0
+
   /** Clears count, phase and history. Keeps thresholds. */
   reset(): void {
     this.phase = 'waiting'
@@ -92,6 +130,10 @@ export class RepCounter {
     this.attempt = null
     this.ascendMax = -Infinity
     this.shadow = freshShadow(0)
+    this.stabilizer.reset()
+    this.dwell = 0
+    this.still = null
+    this.plateaus = []
   }
 
   /**
@@ -103,23 +145,36 @@ export class RepCounter {
     if (MID_REP.has(this.phase)) this.emit(events, 'voided', 'camera_interrupted', t, this.attemptMetrics(t, this.sides.side))
     if (this.phase !== 'waiting') this.toWaiting(t)
     this.filter.reset()
+    this.stabilizer.reset()
+    this.still = null
     this.lostSince = null
     this.gateFailSince = null
     return events[0] ?? null
   }
 
-  update(frame: PoseFrame): CounterSnapshot {
+  update(input: PoseFrame): CounterSnapshot {
     const events: RepEvent[] = []
-    const t = frame.t
+    const t = input.t
+    this.lastT = t
 
-    if (!frame.landmarks) return this.loss(t, events, [], 'no_person')
+    // Everything below reads the steadied pose, never the raw one (see PoseStabilizer).
+    const st = this.stabilizer.update(input)
+    const frame = st.frame
+    if (st.reacquired && MID_REP.has(this.phase)) {
+      // The model lost you and found you again (or locked on to something else). Don't finish a rep across it.
+      this.emit(events, 'voided', 'tracking_lost', t, this.attemptMetrics(t, this.sides.side))
+      this.toWaiting(t)
+      this.filter.reset()
+    }
+
+    if (!frame.landmarks) return this.loss(t, events, [], 'no_person', null)
 
     const side = this.sides.update(frame, this.phase === 'waiting' || this.phase === 'top')
-    if (!side) return this.loss(t, events, [], 'no_person')
+    if (!side) return this.loss(t, events, [], 'no_person', frame.landmarks)
 
     const required = this.def.requiredJoints(side)
     const missing = required.filter((j) => (frame.landmarks?.[j]?.visibility ?? 0) < this.th.minVisibility)
-    if (missing.length > 0) return this.loss(t, events, missing.map(friendlyJoint), 'lost')
+    if (missing.length > 0) return this.loss(t, events, missing.map(friendlyJoint), 'lost', frame.landmarks)
 
     if (this.lostSince !== null) {
       this.lostSince = null
@@ -139,6 +194,7 @@ export class RepCounter {
     } else {
       this.gateFailSince = null
     }
+    this.learnLockout(s, t, failing === undefined)
 
     if (this.attempt) {
       this.attempt.min = Math.min(this.attempt.min, s)
@@ -159,7 +215,38 @@ export class RepCounter {
     }
 
     const signals: Signals = { primary: s, primaryRaw: raw, extra: this.def.extraSignals(frame, side) }
-    return this.snapshot(t, 'ok', [], signals, gates, events)
+    return this.snapshot(t, 'ok', [], signals, gates, events, frame.landmarks)
+  }
+
+  /** Remembers still holds near the top, in position, so the top line can match this camera's view of straight arms. */
+  private learnLockout(s: number, t: number, inPosition: boolean): void {
+    const th = this.th
+    if (th.topFloor >= th.top) return
+    const settled = (): void => {
+      const c = this.still
+      if (c && c.anchor >= th.topFloor && t - c.since >= STILL_MS) {
+        this.plateaus.push(c.max)
+        if (this.plateaus.length > 3) this.plateaus.shift()
+      }
+    }
+    if (!inPosition) {
+      settled()
+      this.still = null
+      return
+    }
+    const c = this.still
+    if (c && Math.abs(s - c.anchor) <= STILL_BAND_DEG) {
+      c.max = Math.max(c.max, s)
+      return
+    }
+    settled()
+    this.still = { since: t, anchor: s, max: s }
+  }
+
+  /** True once the condition has held for DWELL_FRAMES frames in a row. */
+  private held(cond: boolean): boolean {
+    this.dwell = cond ? this.dwell + 1 : 0
+    return this.dwell >= DWELL_FRAMES
   }
 
   /**
@@ -168,30 +255,34 @@ export class RepCounter {
    */
   private step(s: number, t: number, side: CounterSnapshot['side'], vis: number, events: RepEvent[], failingNow: boolean): void {
     const th = this.th
+    const top = this.effectiveTop
     switch (this.phase) {
       case 'waiting':
-        if (s >= th.top && !failingNow) {
+        if (this.held(s >= top && !failingNow)) {
           this.phase = 'top'
+          this.dwell = 0
           this.lastTopT = t
           this.shadow = freshShadow(t)
-        } else {
+        } else if (s < top) {
           this.trackPartialLockout(s, t, side, vis, events)
         }
         break
       case 'top':
-        if (s < th.top - th.hysteresisDeg) {
+        if (s < top - th.hysteresisDeg) {
           this.phase = 'descending'
-          this.attempt = { start: this.lastTopT, min: s, max: th.top, visSum: vis, visN: 1 }
+          this.dwell = 0
+          this.attempt = { start: this.lastTopT, min: s, max: top, visSum: vis, visN: 1 }
         } else {
           this.lastTopT = t
         }
         break
       case 'descending':
-        if (s <= th.bottom) {
+        if (this.held(s <= th.bottom)) {
           this.phase = 'bottom'
-        } else if (s >= th.top) {
+          this.dwell = 0
+        } else if (s >= top) {
           const a = this.attempt
-          if (a && a.min < th.top - th.noiseDipDeg) {
+          if (a && a.min < top - th.noiseDipDeg) {
             this.emit(events, 'rejected', 'not_deep_enough', t, this.attemptMetrics(t, side))
           }
           this.backToTop(t)
@@ -200,14 +291,16 @@ export class RepCounter {
       case 'bottom':
         if (s > th.bottom + th.hysteresisDeg) {
           this.phase = 'ascending'
+          this.dwell = 0
           this.ascendMax = s
         }
         break
       case 'ascending':
         this.ascendMax = Math.max(this.ascendMax, s)
-        if (s >= th.top && failingNow) {
+        if (s >= top && failingNow) {
           // Hold here: either the gate recovers (and the rep completes) or it fails for good.
-        } else if (s >= th.top) {
+          this.dwell = 0
+        } else if (this.held(s >= top)) {
           const m = this.attemptMetrics(t, side)
           if (m.durationMs < th.minRepMs) {
             this.emit(events, 'rejected', 'too_fast', t, m)
@@ -216,8 +309,11 @@ export class RepCounter {
             this.emit(events, 'counted', 'counted', t, m)
           }
           this.backToTop(t)
+        } else if (s >= top) {
+          // First frame at the top: wait for the next one to confirm it.
         } else if (s <= th.bottom) {
           this.phase = 'bottom'
+          this.dwell = 0
         } else if (this.ascendMax - s > th.noiseDipDeg) {
           this.emit(events, 'rejected', 'no_lockout', t, this.attemptMetrics(t, side))
           this.toWaiting(t)
@@ -237,7 +333,7 @@ export class RepCounter {
     const sh = this.shadow
     sh.min = Math.min(sh.min, s)
     sh.max = Math.max(sh.max, s)
-    if (s >= this.th.top) {
+    if (s >= this.effectiveTop) {
       if (sh.sawBottom) {
         this.emit(events, 'rejected', failing.reason, t, {
           minAngle: sh.min, maxAngle: sh.max, durationMs: t - sh.start, side, meanVisibility: vis
@@ -270,7 +366,7 @@ export class RepCounter {
     }
   }
 
-  private loss(t: number, events: RepEvent[], missing: string[], kind: 'lost' | 'no_person'): CounterSnapshot {
+  private loss(t: number, events: RepEvent[], missing: string[], kind: 'lost' | 'no_person', pose: Landmark[] | null): CounterSnapshot {
     this.lostSince ??= t
     let tracking: CounterSnapshot['tracking'] = 'holding'
     if (t - this.lostSince >= this.th.toleranceMs) {
@@ -282,11 +378,12 @@ export class RepCounter {
       this.filter.reset()
       this.gateFailSince = null
     }
-    return this.snapshot(t, tracking, missing, { primary: null, primaryRaw: null, extra: {} }, [], events)
+    return this.snapshot(t, tracking, missing, { primary: null, primaryRaw: null, extra: {} }, [], events, pose)
   }
 
   private backToTop(t: number): void {
     this.phase = 'top'
+    this.dwell = 0
     this.lastTopT = t
     this.attempt = null
     this.ascendMax = -Infinity
@@ -294,6 +391,7 @@ export class RepCounter {
 
   private toWaiting(t: number): void {
     this.phase = 'waiting'
+    this.dwell = 0
     this.attempt = null
     this.ascendMax = -Infinity
     this.shadow = freshShadow(t)
@@ -324,8 +422,9 @@ export class RepCounter {
   }
 
   private snapshot(
-    t: number, tracking: CounterSnapshot['tracking'], missingJoints: string[], signals: Signals, gates: GateResult[], events: RepEvent[]
+    t: number, tracking: CounterSnapshot['tracking'], missingJoints: string[], signals: Signals, gates: GateResult[], events: RepEvent[],
+    pose: Landmark[] | null
   ): CounterSnapshot {
-    return { t, phase: this.phase, side: this.sides.side, tracking, missingJoints, signals, gates, count: this.count, events }
+    return { t, phase: this.phase, side: this.sides.side, tracking, missingJoints, signals, gates, count: this.count, events, pose, top: this.effectiveTop }
   }
 }

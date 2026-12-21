@@ -43,6 +43,11 @@ export interface ScenarioOptions {
   dropouts: Array<{ startMs: number; durationMs: number }>
   /** At this time the near and far sides swap (simulates a left/right label flip). */
   sideFlipAtMs: number | null
+  /**
+   * Chance per frame that one body joint teleports to a random spot for that frame only, fully
+   * "visible". Real pose models do this; it is how a glitch fakes a top mid-rep and a rep counts twice.
+   */
+  glitchRate: number
 }
 
 export const DEFAULT_SCENARIO_OPTIONS: ScenarioOptions = {
@@ -56,10 +61,14 @@ export const DEFAULT_SCENARIO_OPTIONS: ScenarioOptions = {
   noisePx: 1.0,
   farGarbage: false,
   dropouts: [],
-  sideFlipAtMs: null
+  sideFlipAtMs: null,
+  glitchRate: 0
 }
 
 type PoseAt = (tLocal: number, rand: () => number) => BodyPose | null
+
+/** Shoulders, elbows, wrists, hips, knees and ankles. */
+const GLITCH_JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28] as const
 
 const ease = (k: number): number => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, k)))
 const clampAngle = (d: number): number => Math.min(179, Math.max(20, d))
@@ -139,6 +148,10 @@ export function generate(segments: Segment[], options: Partial<ScenarioOptions> 
             noisePx: o.noisePx, farGarbage: o.farGarbage, rand, gauss
           })
         : null
+      if (landmarks && o.glitchRate > 0 && rand() < o.glitchRate) {
+        const j = GLITCH_JOINTS[Math.floor(rand() * GLITCH_JOINTS.length)]!
+        landmarks[j] = { x: 0.05 + rand() * 0.9, y: 0.05 + rand() * 0.9, z: 0, visibility: 0.95 }
+      }
       frames.push({ t: Math.round(t * 1000) / 1000, width: o.width, height: o.height, landmarks })
     }
     offset += dur

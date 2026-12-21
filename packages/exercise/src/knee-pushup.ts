@@ -36,6 +36,11 @@ export const kneePushUp: ExerciseDefinition = {
     return [j.shoulder, j.elbow, j.wrist, j.hip, j.knee]
   },
 
+  primaryJoints(side) {
+    const j = SIDE_JOINTS[side]
+    return [j.shoulder, j.elbow, j.wrist]
+  },
+
   primary(frame, side) {
     const p = sidePoints(frame, side)
     return angleDeg(p.shoulder, p.elbow, p.wrist)

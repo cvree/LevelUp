@@ -13,26 +13,30 @@ async function toMove(win: Page): Promise<void> {
   await expect(win.getByTestId('move-total')).toBeVisible()
 }
 
-test('override unlocks Launch and is recorded honestly, never as camera-counted reps', async () => {
+test('only the camera counts: no way to type or nudge a count, and a skipped set claims 0 reps', async () => {
   const { app, win, userData } = await launch({ env: { READYUP_E2E_TIME_SCALE: '3000' } })
   try {
     await toMove(win)
-    await win.getByRole('button', { name: /Correct the count: plus one/ }).click()
-    await expect(win.getByTestId('move-breakdown')).toHaveText('0 camera-counted · +1 by hand')
-    await win.keyboard.press('o')
-    await expect(win.getByRole('heading', { name: 'Use an override' })).toBeVisible()
-    await expect(win.getByRole('button', { name: 'Use override' })).toBeDisabled()
-    await win.getByLabel('Injury').check()
-    await win.getByRole('button', { name: 'Use override' }).click()
+    await expect(win.getByRole('button', { name: /Correct the count/ })).toHaveCount(0)
+    await win.keyboard.press('+')
+    await win.keyboard.press('-')
+    await expect(win.getByTestId('move-total')).toHaveText('0')
+    await expect(win.getByTestId('move-breakdown')).toHaveText('0 camera-counted. Only the camera counts.')
+    await win.keyboard.press('s')
+    await expect(win.getByRole('heading', { name: 'Skip this set?' })).toBeVisible()
+    await expect(win.locator('input[type="number"]')).toHaveCount(0)
+    // The next action is to keep going; skipping is the second button.
+    await expect(win.getByRole('button', { name: 'Keep going' })).toBeVisible()
+    await win.getByRole('button', { name: 'Skip set' }).click()
     await expect(win.locator('.readyword')).toBeVisible()
-    await expect(win.locator('.ready')).toContainText('Override (injury), 10 push-ups self-reported')
+    await expect(win.locator('.ready')).toContainText('Set skipped: 0 push-ups, unranked')
   } finally {
     await app.close()
   }
   const s = JSON.parse(readFileSync(join(userData, 'history.json'), 'utf8')).sessions[0]
   expect(s.move.cameraCounted).toBe(0)
-  expect(s.move.override).toMatchObject({ reason: 'injury', choice: 'self_report', selfReported: 10 })
-  expect(s.move.corrections).toHaveLength(1)
+  expect(s.move.override).toMatchObject({ choice: 'skip', selfReported: null, note: 'skipped' })
+  expect(s.move.corrections).toEqual([])
 })
 
 test('system sleep pauses the focus timer and says so', async () => {
@@ -120,10 +124,8 @@ test('completion moment: full motion animates; reduced motion uses the calm vers
       await win.getByLabel(motion === 'full' ? 'Full motion' : 'Reduce motion').check()
       await win.getByRole('button', { name: 'Home', exact: true }).click()
       await toMove(win)
-      await win.keyboard.press('o')
-      await win.getByLabel('Camera isn\'t working').check()
-      await win.getByLabel('Skip moving today').check()
-      await win.getByRole('button', { name: 'Use override' }).click()
+      await win.keyboard.press('s')
+      await win.getByRole('button', { name: 'Skip set' }).click()
       await expect(win.locator('.ready')).toHaveClass(motion === 'full' ? /animate/ : /calm/)
       // Enter works immediately, while the animation would still be running.
       await expect(win.getByRole('button', { name: /Pick a game to launch/ })).toBeFocused()

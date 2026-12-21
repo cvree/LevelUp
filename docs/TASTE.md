@@ -89,6 +89,11 @@ summaries of their taste from other chats; screenshots described in words._
 Lasting preferences from PR reviews, newest first. Format: `YYYY-MM-DD · rule · (PR link)`.
 
 - 2026-12-21 · Honest and tracked beats convenient: "the site needs people to be honest and tracked. it is 100% required. self input not allowed." Nothing the user types may shrink a set (owning a loss to take more reps is fine). While a game is open LevelUp should be harder to close; with no game open, "ok fair", it just closes. · ([PR 23](https://github.com/cvree/LevelUp/pull/23))
+- 2026-12-21 · Camera-only counting: "remove any ability to override. the site needs people to be honest and tracked. it is
+  100% required. self input not allowed." Reps must be "good high quality reps", and double counts matter more than a missed
+  rep: "care more for counting double reps. have systems to prevent." The bones should be steady, not "disruptive and buggy
+  to follow". · ([PR 24](https://github.com/cvree/LevelUp/pull/24))
+
 - 2026-12-18 · Decay is a feature, not a punishment: "DEFINITELY ADD DECAY. THAT IS SO FUN AND COOL." Make the loss visible
   and dramatic, and always show the way back. Losses cost more reps than wins: "Tilt turns into gains, and that's the hook
   people will share." · ([PR 15](https://github.com/cvree/LevelUp/pull/15))
