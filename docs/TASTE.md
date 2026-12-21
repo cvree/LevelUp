@@ -91,7 +91,7 @@ Lasting preferences from PR reviews, newest first. Format: `YYYY-MM-DD · rule �
 - 2026-12-21 · Camera-only counting: "remove any ability to override. the site needs people to be honest and tracked. it is
   100% required. self input not allowed." Reps must be "good high quality reps", and double counts matter more than a missed
   rep: "care more for counting double reps. have systems to prevent." The bones should be steady, not "disruptive and buggy
-  to follow". · (PR_LINK)
+  to follow". · ([PR 24](https://github.com/cvree/LevelUp/pull/24))
 
 - 2026-12-18 · Decay is a feature, not a punishment: "DEFINITELY ADD DECAY. THAT IS SO FUN AND COOL." Make the loss visible
   and dramatic, and always show the way back. Losses cost more reps than wins: "Tilt turns into gains, and that's the hook

@@ -100,17 +100,17 @@ The phases below are ordered for that.
 
 cv recorded a full set with the phone camera on the floor and asked for these as "the next major steps".
 
-- [~] **Camera only: no overrides, no self input.** (PR_LINK) The +1/−1 buttons, their keys and the override sheet
+- [~] **Camera only: no overrides, no self input.** ([PR 24](https://github.com/cvree/LevelUp/pull/24)) The +1/−1 buttons, their keys and the override sheet
   (reason + "I'll enter my own count") are gone. "Skip this set" (S) is the only way past Move without the camera: 0 reps,
   unranked, game capped if the FPS lock is on. Old corrections/overrides stay in history and count for nothing.
-- [~] **No double counts.** (PR_LINK) The counter reads a steadied pose (`PoseStabilizer`): joints that jump faster than a
+- [~] **No double counts.** ([PR 24](https://github.com/cvree/LevelUp/pull/24)) The counter reads a steadied pose (`PoseStabilizer`): joints that jump faster than a
   body can are held for up to 3 frames, and a whole-body jump voids the rep in progress. Tops and bottoms need 2 frames in
   a row. Minimum rep times: push-ups 0.4 s, squats 0.5 s, sit-ups 0.6 s. Synthetic glitch presets prove it (the old counter
   turned glitchy half reps into 2–3 counts).
-- [~] **Push-ups from a low camera.** (PR_LINK) The recording's straight arms read 136–146°, under the fixed 150° top, so 5
+- [~] **Push-ups from a low camera.** ([PR 24](https://github.com/cvree/LevelUp/pull/24)) The recording's straight arms read 136–146°, under the fixed 150° top, so 5
   clean push-ups counted 0. The top now follows your own still plank (never below 135°), and "looks like a knee push-up"
   only fires when the knee is clearly bent and down.
-- [~] **Steadier bones.** (PR_LINK) The bones draw the counter's steadied pose, One-Euro smoothed for the eye, fade over
+- [~] **Steadier bones.** ([PR 24](https://github.com/cvree/LevelUp/pull/24)) The bones draw the counter's steadied pose, One-Euro smoothed for the eye, fade over
   0.3 s on a dropout instead of blinking, and the highlighted limb is the one being measured (the leg for squats, not the arm).
 - [ ] `needs-cv` Record another set on the new build (push-ups, squats, sit-ups) so thresholds can be checked on a clean recording.
 - [ ] **Replay a recording in Diagnostics.** Load an exported pose log and run it through the counter, so a real set can
