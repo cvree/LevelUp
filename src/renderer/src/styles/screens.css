@@ -599,3 +599,6 @@ svg.fighter.shrinking .fighter-muscles ellipse { animation: deflate 1000ms ease-
 .phone-cam .phone-steps { gap: 8px; }
 .phone-other { margin-top: 10px; }
 .phone-other summary { cursor: pointer; color: var(--mist); }
+
+/* ---------- quit guard: quitting while a game is open takes a 3 s hold; the fill follows the hold, nothing else moves ---------- */
+.btn.hold { background-image: linear-gradient(90deg, color-mix(in srgb, var(--bad) 35%, transparent) calc(var(--held, 0) * 100%), transparent 0); }

@@ -160,8 +160,22 @@ The phases below are ordered for that.
 - [~] **Loss = more reps.** ([PR 15](https://github.com/cvree/LevelUp/pull/15)) cv (2026-12-18): "A loss costs 15 pushups and a win costs 8. Tilt turns into
   gains." The end screen's gold VICTORY or red DEFEAT picks the set after the match (`coachSet` in
   `packages/session/src/coach.ts`); any loss since your last set makes it a defeat set. Unknown results (hotkey, game closed,
-  sound alone, VALORANT) keep your usual set, and the alarm offers "I lost" (L) / "I won" (W). The result is kept on the
+  sound alone, VALORANT) keep your usual set, and the alarm offers "I lost" (L) (no "I won" since match end v2). The result is kept on the
   record, marked "end screen" or "you said". Numbers in Settings, on by default.
+- [~] **Match end v2: read the word, every loss, harder to quit, an hour after start-up.** (PR_LINK) cv (2026-12-21): "THE NEXT
+  UTTER BIGGEST ROI is making the overwatch thing happen on victory or defeat. currently the system is really innacurate".
+  The screen reader now reads the result *word*, not a coloured band: 384 px frames once a second, pale-to-orange gold and red,
+  letter strokes and upright or italic stems, centred, a gold word brighter than its gaps, outside the HUD and objective text.
+  Two reads of the same colour within 5 s count (a miss between them no longer resets it); nothing counts in the first three
+  minutes of a game or after an end. Checked on 208 synthetic end screens (sizes, heights, slants, touching letters, glow,
+  other languages) and 224 look-alikes (health bars, red edges, kill feed, a red wall, wood), plus cv's own 2-minute recording
+  (no false end). "After every loss" joins every / every other / every third game (wins are free; three games without a loss
+  still ring once). Quitting from the tray or closing without one while a game is open asks first and takes a 3-second hold
+  on Q; with no game open it just quits. The first work-loop set comes 60 minutes after the PC starts, then every 45. The
+  alarm no longer offers "I won" (a self-claimed smaller set); "I lost" stays. `scripts/match-screen-check.mjs <clip>` runs
+  the reader over a recording.
+- [ ] `needs-cv` **Tune match end on real games:** record a few Overwatch 2 / Marvel Rivals match endings (victory and defeat,
+  the last ~20 s each, OBS or Win+Alt+R) and drop them in the project files; the agent runs the check script and tunes.
 - [~] **Rank-linked goals: "Gym rat to Grandmaster" (Overwatch).** ([PR 16](https://github.com/cvree/LevelUp/pull/16)) cv (2026-12-18): "is it okay to just
   do overwatch ranks for the rank linked goals". A season track with one rung per Overwatch tier (Bronze to Champion). Your
   real rank climbs one lane, camera-counted season reps climb the other, and the rung's gear (sweatbands, chain, kicks, pads,

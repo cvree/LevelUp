@@ -1,6 +1,7 @@
 import { BrowserWindow, Menu, Notification, Tray, desktopCapturer, globalShortcut, nativeImage, app, clipboard, dialog, ipcMain, ClipboardItem, safeStorage, powerMonitor, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
+import { uptime } from 'node:os'
 import { join } from 'node:path'
 import { IPC } from '../shared/channels'
 import { z } from 'zod'
@@ -229,6 +230,24 @@ let autoStartWarned = false
 
 let tray: Tray | null = null
 let quitting = false
+
+/**
+ * Quitting while a game is open is harder (cv, 2026-12-21: "make closing the application harder if the user is on a
+ * video game ... if the user is closing with no apps open / games. ok fair"). With a game running, LevelUp comes to
+ * the front and asks; quitting then takes a 3-second hold. With no game open it just quits. Windows shutting down,
+ * signing out and updates are never held up: this only guards the tray's Quit and closing the window without a tray.
+ */
+function requestQuit(): void {
+  const game = coach?.view().game ?? null
+  if (game && mainWindow && !mainWindow.isDestroyed()) {
+    log.add({ type: 'app.quit_guarded', data: { game } })
+    focusMain()
+    mainWindow.webContents.send(IPC.quitGuard, game)
+    return
+  }
+  quitting = true
+  app.quit()
+}
 /** A tray icon so LevelUp can keep running quietly while you work or play. Closing the window hides it there. */
 function createTray(): void {
   if (E2E || tray) return
@@ -239,7 +258,7 @@ function createTray(): void {
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Open LevelUp', click: focusMain },
       { type: 'separator' },
-      { label: 'Quit LevelUp', click: () => { quitting = true; app.quit() } }
+      { label: 'Quit LevelUp', click: requestQuit }
     ]))
     tray.on('click', focusMain)
   } catch (e) {
@@ -276,7 +295,7 @@ function bringToFront(): void {
 
 /** One tiny thumbnail per display for the match-end check. Read in memory and dropped: never saved, never sent. */
 async function captureScreens(): Promise<Frame[]> {
-  const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 256, height: 144 }, fetchWindowIcons: false })
+  const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 384, height: 216 }, fetchWindowIcons: false })
   return sources.flatMap((s) => {
     const { width, height } = s.thumbnail.getSize()
     return width > 0 && height > 0 ? [{ width, height, data: s.thumbnail.toBitmap(), order: 'bgra' as const }] : []
@@ -492,6 +511,12 @@ function registerIpc(): void {
     const p = prints.learn(GameKeyArg.parse(game), sting)
     log.add({ type: 'coach.sound_learned', data: { game, prints: p.map((x) => x.count) } })
     return p
+  })
+  // The quit guard's 3-second hold finished: quit for real.
+  handle(IPC.quitConfirm, () => {
+    log.add({ type: 'app.quit_confirmed', data: { game: coach.view().game } })
+    quitting = true
+    setTimeout(() => app.quit(), 0)
   })
   handle(IPC.coachNotOver, () => {
     log.add({ type: 'coach.not_over', data: {} })
@@ -803,6 +828,10 @@ function createWindow(): void {
       win.hide()
       // In the tray with nothing going on: a good moment for a downloaded update.
       updater?.installIfQuiet()
+    } else if (!quitting && coach?.view().game) {
+      // No tray: closing the window would quit, so a running game makes it ask first.
+      e.preventDefault()
+      requestQuit()
     }
   })
   // F11 switches full screen, as in most Windows apps. (The packaged app has no menu to do it.)
@@ -888,6 +917,8 @@ app.whenReady().then(() => {
       return E2E && process.env.READYUP_E2E_WORK_MS ? { ...c, workMinutes: Number(process.env.READYUP_E2E_WORK_MS) / 60_000 } : c
     },
     capture: E2E ? e2eScreens : captureScreens,
+    // The first work-loop set comes an hour after the PC starts (tests can pretend it started a while ago).
+    bootAt: E2E ? (process.env.READYUP_E2E_BOOT_AGO_MS ? Date.now() - Number(process.env.READYUP_E2E_BOOT_AGO_MS) : undefined) : Date.now() - uptime() * 1000,
     onView: onCoachView,
     onEvent: (type, data) => log.add({ type, data }),
     onLearnSound: (game) => mainWindow?.webContents.send(IPC.coachLearnEvent, game),

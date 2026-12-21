@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_RESULT_REPS, coachSet, coachStep, isRinging, newCoach, nextWorkAlarm, resultOfBanner, valorantPhase, type CoachInput, type CoachRules, type CoachState } from '../src/coach'
+import { DEFAULT_RESULT_REPS, LOSS_MODE_BACKSTOP, coachSet, coachStep, isRinging, loopMinutes, newCoach, nextWorkAlarm, resultOfBanner, valorantPhase, type CoachInput, type CoachRules, type CoachState } from '../src/coach'
 
 const R: CoachRules = { enabled: true, everyGames: 1, workLoop: true, workMinutes: 45, }
 const MIN = 60_000
@@ -157,5 +157,60 @@ describe('loss = more reps', () => {
   it('closing the game and the hotkey count as unknown results', () => {
     const s = run([tick(0, 'marvel_rivals'), tick(5 * MIN)])
     expect(s.results).toEqual([null])
+  })
+})
+
+describe('after every loss', () => {
+  const L: CoachRules = { ...R, ringOn: 'loss' }
+  const end = (now: number, result: 'win' | 'loss' | null): CoachInput => ({ type: 'match_over', now, result })
+
+  it('a loss rings; a win doesn\'t', () => {
+    let s = run([tick(0, 'overwatch2'), end(10 * MIN, 'win')], L)
+    expect(s.due).toBeNull()
+    s = run([end(20 * MIN, 'loss')], L, s)
+    expect(s.due?.reason).toBe('match')
+    expect(s.results).toEqual(['win', 'loss'])
+  })
+
+  it(`${LOSS_MODE_BACKSTOP} games without a loss still ring once, so a win streak earns its set`, () => {
+    let s = run([tick(0, 'overwatch2'), end(10 * MIN, 'win'), end(20 * MIN, null)], L)
+    expect(s.due).toBeNull()
+    s = run([end(30 * MIN, 'win')], L, s)
+    expect(s.due?.reason).toBe('match')
+  })
+
+  it('closing the game after a lost match that was already counted doesn\'t ring twice', () => {
+    let s = run([tick(0, 'overwatch2'), end(10 * MIN, 'loss')], L)
+    s = run([{ type: 'set_done', now: 12 * MIN }, tick(13 * MIN)], L, s)
+    expect(s.due).toBeNull()
+  })
+})
+
+describe('work loop after the PC starts', () => {
+  const F: CoachRules = { ...R, firstWorkMinutes: 60 }
+
+  it('the first set comes an hour after start-up, then every 45 minutes', () => {
+    // LevelUp starts with Windows, two minutes after the PC did.
+    let s = newCoach(2 * MIN, 0, 60)
+    expect(nextWorkAlarm(s, F)).toBe(60 * MIN)
+    expect(loopMinutes(s, F)).toBe(60)
+    s = run([tick(59 * MIN)], F, s)
+    expect(s.due).toBeNull()
+    s = run([tick(60 * MIN)], F, s)
+    expect(s.due?.reason).toBe('work')
+    s = run([{ type: 'set_done', now: 62 * MIN }, tick(63 * MIN)], F, s)
+    expect(nextWorkAlarm(s, F)).toBe(107 * MIN)
+  })
+
+  it('opened long after start-up, the usual loop runs from now', () => {
+    const s = newCoach(3 * 60 * MIN, 0, 60)
+    expect(nextWorkAlarm(s, F)).toBe(3 * 60 * MIN + 45 * MIN)
+  })
+
+  it('a game played in the first hour ends the start-up loop: after it, 45 minutes', () => {
+    let s = newCoach(MIN, 0, 60)
+    s = run([tick(10 * MIN, 'overwatch2'), tick(30 * MIN)], F, s)
+    s = run([{ type: 'set_done', now: 31 * MIN }], F, s)
+    expect(nextWorkAlarm(s, F)).toBe(76 * MIN)
   })
 })

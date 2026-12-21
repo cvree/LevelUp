@@ -50,6 +50,7 @@ export async function boot(): Promise<void> {
   reportBusy(active)
   listener = new MatchListener(api(), runtime.e2e)
   api().onCoach(onCoach)
+  api().onQuitGuard((game) => set({ quitGuard: game }))
   void api().coachState().then(onCoach)
   api().onUpdate((update) => set({ update }))
   void api().updateState().then((update) => set({ update }))
@@ -227,6 +228,16 @@ export async function snoozeAlarm(): Promise<void> {
   if (v.snoozedUntil) toast(`Five minutes. ${v.snoozesLeft === 0 ? 'That was your last snooze.' : `${v.snoozesLeft} snooze${v.snoozesLeft === 1 ? '' : 's'} left.`}`)
 }
 
+/** The quit guard: keep LevelUp running (the default), or quit after the hold. */
+export function keepRunning(): void {
+  set({ quitGuard: null })
+  api().log('app.quit_kept', {})
+}
+export async function quitAnyway(): Promise<void> {
+  set({ quitGuard: null })
+  await api().quitConfirm()
+}
+
 /** The match end was a false alarm: take it back and get out of the way. LevelUp keeps watching. */
 export async function stillInMatch(): Promise<void> {
   const v = await api().coachNotOver()
@@ -245,7 +256,7 @@ export function coachSetFor(settings: Settings, coach: CoachView | null, said?: 
 }
 
 /** The alarm's main action: a set on its own, straight to Move (camera setup first if it's due). */
-export async function startCoachSet(said?: MatchResult): Promise<void> {
+export async function startCoachSet(said?: 'loss'): Promise<void> {
   const { settings, coach, active } = get()
   if (active && active.phase === 'ready') await api().clearActiveSession()
   const label = coach?.reason === 'work' ? 'Work-loop set' : coach?.game ? `Set after ${coach.game}` : 'Set between games'

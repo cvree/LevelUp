@@ -529,12 +529,14 @@ function CoachSettings(): React.JSX.Element {
           <fieldset className="radios">
             <legend className="field-label">While you play</legend>
             {([[1, 'After every game'], [2, 'After every other game'], [3, 'After every third game']] as const).map(([n, label]) => (
-              <label key={n} className="radio"><input type="radio" name="every-games" checked={c.everyGames === n} onChange={() => set({ everyGames: n })} /> {label}</label>
+              <label key={n} className="radio"><input type="radio" name="every-games" checked={c.ringOn !== 'loss' && c.everyGames === n} onChange={() => set({ everyGames: n, ringOn: 'games' })} /> {label}</label>
             ))}
+            <label className="radio"><input type="radio" name="every-games" checked={c.ringOn === 'loss'} onChange={() => set({ ringOn: 'loss' })} data-testid="coach-ring-loss" /> After every loss</label>
           </fieldset>
-          <p className="fine">Never mid-match. VALORANT tells LevelUp when a match ends through the Riot Client on this PC. For Overwatch 2 and Marvel Rivals, LevelUp spots the Victory or Defeat screen. <span className="mono">Ctrl+Alt+M</span> always works too, and closing the game counts it.</p>
+          {c.ringOn === 'loss' && <p className="fine">Wins are free. Three games in a row without a loss still ring once, so a hot streak earns its set too.</p>}
+          <p className="fine">Never mid-match. VALORANT tells LevelUp when a match ends through the Riot Client on this PC. For Overwatch 2 and Marvel Rivals, LevelUp spots the Victory or Defeat screen. <span className="mono">Ctrl+Alt+M</span> always works too, and closing the game counts it. While a game is open, quitting LevelUp takes a 3-second hold.</p>
           <label className="check"><input type="checkbox" checked={c.matchScreen} onChange={(e) => set({ matchScreen: e.target.checked })} data-testid="coach-match-screen" /> Spot the end-of-match screen</label>
-          <p className="fine">While Overwatch 2 or Marvel Rivals is open, LevelUp looks at a tiny copy of your screen every second or two. It stays in memory and is never saved or sent.</p>
+          <p className="fine">While Overwatch 2 or Marvel Rivals is open, LevelUp looks at a small copy of your screen once a second for the result word. It stays in memory and is never saved or sent.</p>
           <label className="check"><input type="checkbox" checked={c.matchSound} onChange={(e) => set({ matchSound: e.target.checked })} data-testid="coach-match-sound" /> Learn the end-of-match sound</label>
           <p className="fine">Each time the screen spots a match end, LevelUp keeps the shape of the sound that played (24 loudness numbers, not a recording). After two matches it can hear the end on its own, even in exclusive full screen. Nothing is recorded or sent.</p>
           <label className="check"><input type="checkbox" checked={c.resultReps.enabled} onChange={(e) => set({ resultReps: { ...c.resultReps, enabled: e.target.checked } })} data-testid="coach-result-reps" /> Losses cost more reps</label>
@@ -542,7 +544,7 @@ function CoachSettings(): React.JSX.Element {
             <>
               <Stepper label="After a defeat" value={c.resultReps.loss} min={1} max={100} step={1} unit={unit} onChange={(v) => set({ resultReps: { ...c.resultReps, loss: v } })} />
               <Stepper label="After a victory" value={c.resultReps.win} min={1} max={100} step={1} unit={unit} onChange={(v) => set({ resultReps: { ...c.resultReps, win: v } })} />
-              <p className="fine">The end screen says which. Any loss since your last set makes it a defeat set. When LevelUp can't read the result, you get your usual {settings.routine.reps}, or tell it how the match went.</p>
+              <p className="fine">The end screen says which. Any loss since your last set makes it a defeat set. When LevelUp can't read the result, you get your usual {settings.routine.reps}, or own the loss and take {c.resultReps.loss}.</p>
             </>
           )}
           <fieldset className="radios">
@@ -552,7 +554,12 @@ function CoachSettings(): React.JSX.Element {
             ))}
           </fieldset>
           <label className="check"><input type="checkbox" checked={c.workLoop} onChange={(e) => set({ workLoop: e.target.checked })} /> With no game open, ring on a work loop</label>
-          {c.workLoop && <Stepper label="Work loop" value={c.workMinutes} min={15} max={180} step={5} unit="min" onChange={(v) => set({ workMinutes: v })} />}
+          {c.workLoop && (
+            <>
+              <Stepper label="First set after the PC starts" value={c.firstWorkMinutes} min={15} max={180} step={5} unit="min" onChange={(v) => set({ firstWorkMinutes: v })} />
+              <Stepper label="Then every" value={c.workMinutes} min={15} max={180} step={5} unit="min" onChange={(v) => set({ workMinutes: v })} />
+            </>
+          )}
           <div className="row tight">
             <label className="check"><input type="checkbox" checked={c.sounds} onChange={(e) => set({ sounds: e.target.checked })} /> Alarm and set-complete sounds</label>
             <button className="btn small ghost" onClick={preview}>Hear the alarm</button>

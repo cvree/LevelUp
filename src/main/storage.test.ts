@@ -76,7 +76,13 @@ describe('settings storage', () => {
   it('a coach saved before the end-screen check gets it on, with a 10 second countdown, keeping its other choices', () => {
     const d = dir()
     writeFileSync(join(d, 'settings.json'), JSON.stringify({ ...DEFAULT_SETTINGS, coach: { enabled: true, everyGames: 2, workLoop: false, workMinutes: 60, sounds: false } }))
-    expect(new SettingsStore(d).get().coach).toEqual({ enabled: true, everyGames: 2, workLoop: false, workMinutes: 60, sounds: false, countdownSeconds: 10, matchScreen: true, matchSound: true, resultReps: { enabled: true, win: 8, loss: 15 } })
+    expect(new SettingsStore(d).get().coach).toEqual({ enabled: true, everyGames: 2, workLoop: false, workMinutes: 60, sounds: false, countdownSeconds: 10, matchScreen: true, matchSound: true, resultReps: { enabled: true, win: 8, loss: 15 }, ringOn: 'games', firstWorkMinutes: 60 })
+  })
+  it('a coach saved before "after every loss" keeps its game count, and its first set after start-up comes after an hour', () => {
+    const d = dir()
+    writeFileSync(join(d, 'settings.json'), JSON.stringify({ ...DEFAULT_SETTINGS, coach: { enabled: true, everyGames: 2, workLoop: true, workMinutes: 30, sounds: true, countdownSeconds: 5, matchScreen: true, matchSound: true, resultReps: { enabled: true, win: 8, loss: 15 } } }))
+    const c = new SettingsStore(d).get().coach
+    expect(c).toMatchObject({ everyGames: 2, ringOn: 'games', workMinutes: 30, firstWorkMinutes: 60 })
   })
   it('a coach saved before "loss = more reps" gets it on (8 for a win, 15 for a loss), keeping its other choices', () => {
     const d = dir()

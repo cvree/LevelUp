@@ -1,5 +1,5 @@
 import {
-  MAX_SNOOZES, coachStep, endWatchNoted, endWatchQuiet, endWatchSound, endWatchStep, isRinging, knownGame, newCoach, newEndWatch, nextWorkAlarm,
+  MAX_SNOOZES, coachStep, endWatchNoted, endWatchQuiet, endWatchSound, endWatchStep, isRinging, knownGame, loopMinutes, newCoach, newEndWatch, nextWorkAlarm,
   readEndScreen, resultOfBanner, runningGame,
   type CoachInput, type CoachRules, type CoachState, type EndScreenRead, type EndWatch, type Frame, type GameKey, type MatchPhase
 } from '@readyup/session'
@@ -20,6 +20,8 @@ export interface CoachDeps {
   /** The screen saw a match end: the renderer keeps the sound around it as a print for this game. */
   onLearnSound?: (game: GameKey) => void
   now?: () => number
+  /** When the PC started (epoch ms): the first work-loop set comes an hour after it. */
+  bootAt?: number
   /** Poll interval while a game runs / while none does. */
   pollMs?: { game: number; idle: number; screen?: number }
   /** Tests shorten the two minutes before another match end can count. */
@@ -44,7 +46,7 @@ export class CoachRunner {
   private reads: EndScreenRead[] = []
 
   constructor(private readonly d: CoachDeps) {
-    this.s = newCoach(this.now())
+    this.s = newCoach(this.now(), d.bootAt, d.rules().firstWorkMinutes)
   }
 
   private now(): number { return (this.d.now ?? Date.now)() }
@@ -67,7 +69,7 @@ export class CoachRunner {
   input(i: Omit<Exclude<CoachInput, { type: 'tick' }>, 'now'> & { busy?: boolean }): CoachView {
     const now = this.now()
     if (i.type === 'match_over') {
-      if (this.screenOn()) this.d.onEvent?.('coach.match_screen_missed', { reads: this.reads.map((r) => ({ banner: r.banner, density: +r.density.toFixed(3), rows: r.bandRows, spread: +r.spread.toFixed(2) })) })
+      if (this.screenOn()) this.d.onEvent?.('coach.match_screen_missed', { reads: this.reads.map((r) => ({ banner: r.banner, density: +r.density.toFixed(3), rows: r.bandRows, spread: +r.spread.toFixed(2), strokes: r.strokes, y: +r.y.toFixed(2), contrast: Math.round(r.contrast) })) })
       this.watch = endWatchNoted(this.watch, now)
     }
     if (i.type === 'not_over') this.watch = endWatchQuiet(this.watch, now)
@@ -110,6 +112,8 @@ export class CoachRunner {
       gamesSinceSet: this.s.gamesSinceSet,
       results: [...this.s.results],
       everyGames: r.everyGames,
+      ringOn: r.ringOn ?? 'games',
+      loopMinutes: loopMinutes(this.s, r),
       nextWorkAt: nextWorkAlarm(this.s, r),
       ringing: isRinging(this.s, this.now()),
       reason: this.s.due?.reason ?? null,
@@ -148,8 +152,9 @@ export class CoachRunner {
   private syncScreen(): void {
     const want = this.screenOn()
     if (want && !this.screenTimer) {
-      this.watch = { ...this.watch, streak: 0 }
-      this.screenTimer = setInterval(() => void this.look(), this.d.pollMs?.screen ?? 1500)
+      // The game just opened (or the check was switched on): no match can be over yet.
+      this.watch = endWatchNoted(this.watch, this.now())
+      this.screenTimer = setInterval(() => void this.look(), this.d.pollMs?.screen ?? 1000)
     }
     if (!want && this.screenTimer) {
       clearInterval(this.screenTimer)
@@ -165,14 +170,14 @@ export class CoachRunner {
       const frames = await this.d.capture()
       if (!this.screenOn()) return
       const reads = frames.map(readEndScreen)
-      const read = reads.find((r) => r.banner) ?? reads[0] ?? { banner: null, density: 0, bandRows: 0, spread: 0 }
-      this.reads = [...this.reads.slice(-3), read]
-      const r = endWatchStep(this.watch, read.banner !== null, this.now(), this.d.rearmMs)
+      const read = reads.find((r) => r.banner) ?? reads[0] ?? { banner: null, density: 0, bandRows: 0, spread: 0, strokes: 0, y: 0, contrast: 0 }
+      this.reads = [...this.reads.slice(-5), read]
+      const r = endWatchStep(this.watch, read.banner, this.now(), this.d.rearmMs)
       this.watch = r.s
       if (r.ended) {
-        this.d.onEvent?.('coach.match_screen_end', { banner: read.banner, density: +read.density.toFixed(3) })
+        this.d.onEvent?.('coach.match_screen_end', { banner: r.banner, density: +read.density.toFixed(3), strokes: read.strokes, y: +read.y.toFixed(2) })
         if (this.s.game && this.listening()) this.d.onLearnSound?.(this.s.game)
-        this.s = coachStep(this.s, { type: 'match_over', now: this.now(), result: resultOfBanner(read.banner) }, this.d.rules())
+        this.s = coachStep(this.s, { type: 'match_over', now: this.now(), result: resultOfBanner(r.banner) }, this.d.rules())
         this.emit()
       }
     } catch {

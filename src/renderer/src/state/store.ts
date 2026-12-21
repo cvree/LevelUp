@@ -33,6 +33,8 @@ export interface AppStore {
   rank: RankView | null
   /** The rank-up or new-gear moment to play once (full motion), or null. */
   rankMoment: { tag: string; title: string; gear: string | null; key: number } | null
+  /** Quit was asked for while this game is open: the guard asks first. */
+  quitGuard: string | null
 }
 
 export const useStore = create<AppStore>(() => ({
@@ -52,5 +54,6 @@ export const useStore = create<AppStore>(() => ({
   coach: null,
   update: null,
   rank: null,
-  rankMoment: null
+  rankMoment: null,
+  quitGuard: null
 }))

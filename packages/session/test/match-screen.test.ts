@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { syntheticScreen } from '@readyup/sim'
-import { END_QUIET_MS, END_REARM_MS, endWatchNoted, endWatchQuiet, endWatchStep, newEndWatch, readEndScreen, type Frame } from '../src/match-screen'
+import { screenCase, syntheticScreen, type ScreenCase } from '@readyup/sim'
+import { END_QUIET_MS, END_REARM_MS, END_WINDOW_MS, endWatchNoted, endWatchQuiet, endWatchSound, endWatchStep, newEndWatch, readEndScreen, type Frame } from '../src/match-screen'
 
 const toBgra = (f: Frame): Frame => {
   const d = new Uint8Array(f.data)
@@ -8,24 +8,78 @@ const toBgra = (f: Frame): Frame => {
   return { ...f, data: d, order: 'bgra' }
 }
 
+/** The capture sizes LevelUp uses (384x216), the old one, and an ultrawide and a 16:10 screen. */
+const SIZES: Array<[number, number]> = [[384, 216], [256, 144], [512, 216], [320, 200]]
+
+type Word = Extract<ScreenCase, { kind: 'word' }>
+const VARIANTS: Array<Partial<Word>> = [
+  {},
+  { size: 0.08 },
+  { size: 0.18 },
+  { size: 0.06 },
+  { y: 0.3 },
+  { y: 0.55 },
+  { slant: 0.25 },
+  { tracking: 0 },
+  { tracking: 0, slant: 0.3 },
+  { glow: true },
+  { dim: 0.8 },
+  { dim: 0.25 },
+  { x: 0.45 }
+]
+
 describe('readEndScreen', () => {
   it('sees a gold VICTORY banner and a red DEFEAT banner', () => {
     expect(readEndScreen(syntheticScreen('victory')).banner).toBe('gold')
     expect(readEndScreen(syntheticScreen('defeat')).banner).toBe('red')
   })
+
   it('reads Electron BGRA bitmaps the same way', () => {
     expect(readEndScreen(toBgra(syntheticScreen('victory'))).banner).toBe('gold')
     expect(readEndScreen(toBgra(syntheticScreen('play'))).banner).toBeNull()
   })
-  it('works at other sizes and aspect ratios', () => {
-    expect(readEndScreen(syntheticScreen('defeat', 320, 200)).banner).toBe('red')
-    expect(readEndScreen(syntheticScreen('victory', 192, 108)).banner).toBe('gold')
+
+  it('reads every gold and every red word across sizes, heights, slants, tight letters, glow and dimming', () => {
+    const misses: string[] = []
+    for (const [w, h] of SIZES) {
+      for (const v of VARIANTS) {
+        for (const [word, colour, want] of [
+          ['VICTORY', 'gold', 'gold'], ['VICTORY', 'pale_gold', 'gold'], ['VICTORY', 'orange_gold', 'gold'], ['DEFEAT', 'red', 'red']
+        ] as const) {
+          const got = readEndScreen(screenCase({ kind: 'word', word, colour, ...v }, w, h, 5)).banner
+          if (got !== want) misses.push(`${w}x${h} ${word} ${colour} ${JSON.stringify(v)} -> ${got}`)
+        }
+      }
+    }
+    expect(misses).toEqual([])
   })
-  it('ignores gameplay, a full-screen red damage flash and a big square gold icon', () => {
-    for (let seed = 1; seed < 20; seed++) expect(readEndScreen(syntheticScreen('play', 256, 144, seed)).banner).toBeNull()
-    expect(readEndScreen(syntheticScreen('red_flash')).banner).toBeNull()
-    expect(readEndScreen(syntheticScreen('gold_icon')).banner).toBeNull()
+
+  it('reads the result in other languages too (any word, not a fixed spelling)', () => {
+    expect(readEndScreen(screenCase({ kind: 'word', word: 'SIEG', colour: 'gold', size: 0.16 }, 384, 216)).banner).toBe('gold')
+    expect(readEndScreen(screenCase({ kind: 'word', word: 'NIEDERLAGE', colour: 'red' }, 384, 216)).banner).toBe('red')
+    expect(readEndScreen(screenCase({ kind: 'word', word: 'VICTOIRE', colour: 'gold' }, 384, 216)).banner).toBe('gold')
   })
+
+  it('ignores gameplay and the things that look a bit like a banner', () => {
+    const fps: string[] = []
+    for (const [w, h] of SIZES) {
+      for (let seed = 1; seed < 15; seed++) {
+        for (const kind of ['play', 'red_flash', 'red_edges', 'gold_icon', 'health_bars', 'kill_feed', 'objective_text', 'big_red_wall', 'wood'] as const) {
+          const got = readEndScreen(screenCase({ kind }, w, h, seed)).banner
+          if (got) fps.push(`${w}x${h} ${kind} seed ${seed} -> ${got}`)
+        }
+      }
+    }
+    expect(fps).toEqual([])
+  })
+
+  it('says how it read the word, for the log', () => {
+    const r = readEndScreen(screenCase({ kind: 'word', word: 'VICTORY', colour: 'gold' }, 384, 216))
+    expect(r.strokes).toBeGreaterThanOrEqual(5)
+    expect(r.y).toBeGreaterThan(0.35)
+    expect(r.y).toBeLessThan(0.5)
+  })
+
   it('returns nothing for a frame too small or short of data', () => {
     expect(readEndScreen({ width: 10, height: 10, data: new Uint8Array(400), order: 'rgba' }).banner).toBeNull()
     expect(readEndScreen({ width: 256, height: 144, data: new Uint8Array(16), order: 'rgba' }).banner).toBeNull()
@@ -33,39 +87,68 @@ describe('readEndScreen', () => {
 })
 
 describe('endWatchStep', () => {
-  it('needs two hits in a row, and a miss resets the streak', () => {
+  it('needs two reads of the same banner within a few seconds, even with a miss between them', () => {
     let s = newEndWatch()
-    let r = endWatchStep(s, true, 0); s = r.s
+    let r = endWatchStep(s, 'gold', 0); s = r.s
     expect(r.ended).toBe(false)
-    r = endWatchStep(s, false, 1500); s = r.s
-    r = endWatchStep(s, true, 3000); s = r.s
+    r = endWatchStep(s, null, 1000); s = r.s
     expect(r.ended).toBe(false)
-    r = endWatchStep(s, true, 4500)
+    r = endWatchStep(s, 'gold', 2000)
     expect(r.ended).toBe(true)
+    expect(r.banner).toBe('gold')
   })
-  it('counts one end per screen, then re-arms after two minutes', () => {
+
+  it('two reads too far apart are two stray frames, not an end', () => {
+    let s = endWatchStep(newEndWatch(), 'red', 0).s
+    s = endWatchStep(s, null, 2000).s
+    expect(endWatchStep(s, 'red', END_WINDOW_MS + 1).ended).toBe(false)
+  })
+
+  it('one gold frame and one red frame decide nothing; the colour most reads saw wins', () => {
+    let s = endWatchStep(newEndWatch(), 'gold', 0).s
+    let r = endWatchStep(s, 'red', 1000); s = r.s
+    expect(r.ended).toBe(false)
+    r = endWatchStep(s, 'red', 2000)
+    expect(r.ended).toBe(true)
+    expect(r.banner).toBe('red')
+  })
+
+  it('counts one end per screen, then re-arms after three minutes', () => {
     let s = newEndWatch()
-    s = endWatchStep(s, true, 0).s
-    const first = endWatchStep(s, true, 1500)
+    s = endWatchStep(s, 'gold', 0).s
+    const first = endWatchStep(s, 'gold', 1000)
     expect(first.ended).toBe(true)
     s = first.s
-    for (let t = 3000; t < 1500 + END_REARM_MS; t += 1500) {
-      const r = endWatchStep(s, true, t)
+    for (let t = 2000; t < 1000 + END_REARM_MS; t += 1000) {
+      const r = endWatchStep(s, 'gold', t)
       expect(r.ended).toBe(false)
       s = r.s
     }
-    expect(endWatchStep(s, true, 1500 + END_REARM_MS).ended).toBe(true)
+    expect(endWatchStep(s, 'gold', 1000 + END_REARM_MS).ended).toBe(true)
   })
+
+  it('nothing counts in the first minutes after the game opens', () => {
+    let s = endWatchNoted(newEndWatch(), 0)
+    s = endWatchStep(s, 'red', 60_000).s
+    expect(endWatchStep(s, 'red', 61_000).ended).toBe(false)
+  })
+
   it('a hotkey end stops the screen counting the same match again', () => {
     let s = endWatchNoted(newEndWatch(), 0)
-    s = endWatchStep(s, true, 1000).s
-    expect(endWatchStep(s, true, 2500).ended).toBe(false)
+    s = endWatchStep(s, 'gold', 1000).s
+    expect(endWatchStep(s, 'gold', 2000).ended).toBe(false)
   })
+
   it('"Still in a match" keeps it quiet for a while', () => {
     let s = endWatchQuiet(newEndWatch(), 0)
-    s = endWatchStep(s, true, 1000).s
-    expect(endWatchStep(s, true, 2000).ended).toBe(false)
-    expect(endWatchStep(s, true, END_QUIET_MS - 1).ended).toBe(false)
-    expect(endWatchStep(s, true, END_QUIET_MS).ended).toBe(true)
+    s = endWatchStep(s, 'gold', 1000).s
+    expect(endWatchStep(s, 'gold', 2000).ended).toBe(false)
+    s = endWatchStep(s, 'gold', END_QUIET_MS - 1).s
+    expect(endWatchStep(s, 'gold', END_QUIET_MS).ended).toBe(true)
+  })
+
+  it('a trusted sound ends the match when armed', () => {
+    expect(endWatchSound(newEndWatch(), 0).ended).toBe(true)
+    expect(endWatchSound(endWatchNoted(newEndWatch(), 0), 1000).ended).toBe(false)
   })
 })

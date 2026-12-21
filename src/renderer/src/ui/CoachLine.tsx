@@ -21,8 +21,10 @@ export function CoachLine(): React.JSX.Element | null {
     return <p className="coach-line" data-testid="coach-line" role="status">{what} opens in <b>{secs} s</b></p>
   }
   if (coach.mode === 'game') {
-    const left = Math.max(1, coach.everyGames - coach.gamesSinceSet)
-    const when = left === 1 ? (coach.everyGames === 1 ? 'after this game' : 'after this one') : `in ${left} games`
+    const left = Math.max(1, (coach.ringOn === 'loss' ? 3 : coach.everyGames) - coach.gamesSinceSet)
+    const when = coach.ringOn === 'loss'
+      ? `after a loss${left <= 2 ? ` (or ${left === 1 ? 'after this game' : 'in 2 games'})` : ''}`
+      : left === 1 ? (coach.everyGames === 1 ? 'after this game' : 'after this one') : `in ${left} games`
     return (
       <p className="coach-line" data-testid="coach-line">
         Playing <b>{coach.game}</b>{coach.phase === 'ingame' ? ' · in a match' : ''} · set {when}
