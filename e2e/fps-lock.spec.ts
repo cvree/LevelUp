@@ -35,11 +35,11 @@ test('Overwatch FPS lock: off by default, caps a skipped set, re-locks when the 
     await win.locator('.lobby').waitFor()
     await win.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
 
-    // Skip the set with an override: Overwatch opens capped and the app says why.
+    // Skip the set: Overwatch opens capped and the app says why.
     await toMove(win)
-    await win.keyboard.press('o')
-    await win.getByLabel('Injury').check()
-    await win.getByRole('button', { name: 'Use override' }).click()
+    await win.keyboard.press('s')
+    await expect(win.getByText('Your game opens capped until you finish a set.')).toBeVisible()
+    await win.getByRole('button', { name: 'Skip set' }).click()
     await expect(win.locator('.readyword')).toBeVisible()
     await win.keyboard.press('Enter')
     await expect(win.getByText('Opened Overwatch 2 at 20 FPS, because the set was skipped.')).toBeVisible()

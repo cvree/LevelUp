@@ -1,4 +1,7 @@
-/** Manual corrections are stored separately and never change the camera-counted total. */
+/**
+ * A hand correction saved by an older version of LevelUp. Kept only so old history still reads; nothing
+ * can make a new one (cv, 2026-12-21: "self input not allowed").
+ */
 export interface Correction {
   t: number
   delta: 1 | -1
@@ -6,40 +9,24 @@ export interface Correction {
   cameraCountAtTime: number
 }
 
+/** The count for the set in progress. Only the camera adds to it. */
 export class RepTally {
   private camera = 0
-  private readonly list: Correction[] = []
 
   get cameraCounted(): number {
     return this.camera
   }
 
-  get corrections(): readonly Correction[] {
-    return this.list
-  }
-
-  get netCorrection(): number {
-    return this.list.reduce((sum, c) => sum + c.delta, 0)
-  }
-
-  /** Camera count plus net corrections. Used for "4 / 10", never for camera-counted totals. */
+  /** Reps toward the target: the camera count, nothing else. */
   get total(): number {
-    return this.camera + this.netCorrection
+    return this.camera
   }
 
   setCameraCounted(n: number): void {
     this.camera = n
   }
 
-  /** Returns false (and records nothing) if the correction would take the total below zero. */
-  correct(delta: 1 | -1, t: number): boolean {
-    if (this.total + delta < 0) return false
-    this.list.push({ t, delta, cameraCountAtTime: this.camera })
-    return true
-  }
-
   reset(): void {
     this.camera = 0
-    this.list.length = 0
   }
 }

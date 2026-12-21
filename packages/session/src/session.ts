@@ -17,13 +17,18 @@ export function newSession(routine: Routine, task: string, now: number, id: stri
   }
 }
 
-/** Camera count plus net manual corrections. The camera-counted total itself is never changed. */
+/**
+ * Reps toward the set: the camera's count, and nothing else. cv (2026-12-21): "remove any ability to
+ * override ... self input not allowed." Hand corrections from older versions stay in history, shown
+ * apart, and no longer add anything.
+ */
 export function moveTotal(m: MoveRecord): number {
-  return m.cameraCounted + m.corrections.reduce((s, c) => s + c.delta, 0)
+  return m.cameraCounted
 }
 
+/** A set is done when the camera has counted the target, or when it was skipped (0 reps, unranked). */
 export function moveComplete(m: MoveRecord): boolean {
-  return m.override !== null || moveTotal(m) >= m.target
+  return m.override !== null || m.cameraCounted >= m.target
 }
 
 export function endFocus(s: ActiveSession, now: number, early: boolean): ActiveSession {
@@ -36,6 +41,14 @@ export function answerTask(s: ActiveSession, result: Exclude<TaskResult, null>):
 
 export function applyOverride(s: ActiveSession, o: MoveOverride): ActiveSession {
   return { ...s, move: { ...s.move, override: o, completedAt: o.at } }
+}
+
+/**
+ * Skips the set: no reps are claimed, it is unranked, and with the FPS lock on the game opens capped.
+ * This is the only way past Move without the camera. Nobody types a count.
+ */
+export function skipSet(s: ActiveSession, at: number): ActiveSession {
+  return applyOverride(s, { at, reason: 'other', choice: 'skip', selfReported: null, note: 'skipped' })
 }
 
 export function markReady(s: ActiveSession, now: number): ActiveSession {

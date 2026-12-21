@@ -38,16 +38,14 @@ test('unplugging shows "Camera disconnected" within 2 s, keeps the count, and re
   try {
     await openDiagnostics(win)
     await expect(win.locator('[data-panel="camera"] h2 em')).toHaveText('live')
-    await win.getByRole('button', { name: 'Correct count: plus one' }).click()
     const t0 = Date.now()
     await win.getByRole('button', { name: 'Simulate unplug' }).click()
     await expect(win.locator('[data-state="disconnected"]')).toBeVisible({ timeout: 2000 })
     expect(Date.now() - t0).toBeLessThan(2000)
-    await expect(win.locator('[data-state="disconnected"] h3')).toHaveText('Paused at 1')
-    await expect(win.getByTestId('corrections')).toHaveText('+1 (1)')
+    await expect(win.locator('[data-state="disconnected"] h3')).toHaveText('Paused at 0')
     await win.getByRole('button', { name: 'Reconnect' }).click()
     await expect(win.locator('[data-panel="camera"] h2 em')).toHaveText('live')
-    await expect(win.getByTestId('corrections')).toHaveText('+1 (1)')
+    await expect(win.getByTestId('camera-count')).toHaveText('0')
   } finally {
     await app.close()
   }

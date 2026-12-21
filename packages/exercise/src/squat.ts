@@ -5,13 +5,15 @@ import type { ExerciseDefinition, GateResult, Thresholds } from './types'
 
 export const SQUAT_THRESHOLDS: Thresholds = {
   top: 160,
+  topFloor: 160,
   bottom: 100,
   minVisibility: 0.6,
   bodyLineMin: 0,
   /** Here: minimum torso inclination from horizontal, so bending over to pick something up doesn't count. */
   inclineMaxDeg: 40,
   kneeStraightMin: 0,
-  minRepMs: 400,
+  /** A full squat takes at least this long, top to top. */
+  minRepMs: 500,
   maxRepMs: 10_000,
   toleranceMs: 300,
   noiseDipDeg: 20,
@@ -42,6 +44,11 @@ export const squat: ExerciseDefinition = {
   requiredJoints(side) {
     const j = SIDE_JOINTS[side]
     return [j.shoulder, j.hip, j.knee, j.ankle]
+  },
+
+  primaryJoints(side) {
+    const j = SIDE_JOINTS[side]
+    return [j.hip, j.knee, j.ankle]
   },
 
   primary(frame, side) {

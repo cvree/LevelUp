@@ -1,5 +1,5 @@
 import { LANDMARK_COUNT, type Landmark, type PoseFrame } from '@readyup/pose-types'
-import { RepCounter, RepTally, exerciseById, setupChecks, type Correction, type CounterSnapshot, type RepEvent, type Thresholds } from '@readyup/exercise'
+import { RepCounter, RepTally, exerciseById, setupChecks, type CounterSnapshot, type RepEvent, type Thresholds } from '@readyup/exercise'
 import { generate, normalReps, presetById, type Segment } from '@readyup/sim'
 import { CameraService, type CameraDevice, type CameraState } from '../camera/CameraService'
 import { PHONE_DEVICE, PhoneLink } from '../camera/PhoneLink'
@@ -9,15 +9,16 @@ import { liveHint } from './hints'
 import { useApp, type SimSettings, type SourceKind } from './store'
 
 export interface FrameView {
+  /** The raw frame from the tracker. Draw `snap.pose` (steadied) instead of these landmarks. */
   frame: PoseFrame
   snap: CounterSnapshot
   thresholds: Thresholds
   source: SourceKind
+  exerciseId: string
 }
 
 export interface TallyView {
   cameraCounted: number
-  corrections: readonly Correction[]
   total: number
   lastEvent: RepEvent | null
 }
@@ -93,7 +94,7 @@ export class Engine {
     return () => this.listeners.delete(fn)
   }
 
-  /** Count and correction changes, for the session in progress. */
+  /** Count changes, for the session in progress. */
   onTally(fn: TallyListener): () => void {
     this.tallyListeners.add(fn)
     return () => this.tallyListeners.delete(fn)
@@ -318,7 +319,7 @@ export class Engine {
     this.poseRing.push({ t: frame.t, landmarks: frame.landmarks ? frame.landmarks.map((l) => [l.x, l.y, l.z, l.visibility]) : null })
     if (this.poseRing.length > POSE_RING) this.poseRing.shift()
     const thresholds = this.counter.thresholds
-    for (const l of this.listeners) l({ frame, snap, thresholds, source: this.source })
+    for (const l of this.listeners) l({ frame, snap, thresholds, source: this.source, exerciseId: this.counter.exercise.id })
     if (snap.events.length) this.recordEvents(snap.events)
     if (this.tally.cameraCounted !== before || snap.events.length) this.emitTally(snap.events[snap.events.length - 1] ?? null)
     const now = performance.now()
@@ -343,7 +344,7 @@ export class Engine {
   }
 
   private emitTally(lastEvent: RepEvent | null): void {
-    const view: TallyView = { cameraCounted: this.tally.cameraCounted, corrections: this.tally.corrections, total: this.tally.total, lastEvent }
+    const view: TallyView = { cameraCounted: this.tally.cameraCounted, total: this.tally.total, lastEvent }
     for (const l of this.tallyListeners) l(view)
   }
 
@@ -389,19 +390,18 @@ export class Engine {
   // ---------- actions ----------
 
   /** Starts a fresh count for an exercise (used at the start of each Move phase). */
-  setExercise(id: string, restore?: { cameraCounted: number; corrections: readonly Correction[] }): void {
+  setExercise(id: string, restore?: { cameraCounted: number }): void {
     const def = exerciseById(id)
     this.counter = new RepCounter(def)
     this.tally.reset()
     if (restore) {
       // After a restart, reps already counted by the camera carry over.
       this.tally.setCameraCounted(restore.cameraCounted)
-      for (const c of restore.corrections) this.tally.correct(c.delta, c.t)
       this.baseCount = restore.cameraCounted
     } else {
       this.baseCount = 0
     }
-    useApp.setState({ exerciseId: def.id, thresholds: this.counter.thresholds, repLog: [], cameraCounted: this.tally.cameraCounted, corrections: [...this.tally.corrections], total: this.tally.total, snapshot: null })
+    useApp.setState({ exerciseId: def.id, thresholds: this.counter.thresholds, repLog: [], cameraCounted: this.tally.cameraCounted, total: this.tally.total, snapshot: null })
   }
 
   /** Reps counted before a restart, added to the counter's own count. */
@@ -477,19 +477,12 @@ export class Engine {
     window.readyup.log('thresholds.reset', {})
   }
 
-  correct(delta: 1 | -1): void {
-    if (!this.tally.correct(delta, Date.now())) return
-    useApp.setState({ corrections: [...this.tally.corrections], total: this.tally.total, announce: `Manual correction ${delta > 0 ? 'plus' : 'minus'} one. Total ${this.tally.total}.` })
-    window.readyup.log('correction', { delta, cameraCounted: this.tally.cameraCounted, total: this.tally.total })
-    this.emitTally(null)
-  }
-
   resetSession(): void {
     this.counter.reset()
     this.tally.reset()
     this.baseCount = 0
     this.poseRing = []
-    useApp.setState({ repLog: [], corrections: [], cameraCounted: 0, total: 0, snapshot: null, announce: 'Session reset' })
+    useApp.setState({ repLog: [], cameraCounted: 0, total: 0, snapshot: null, announce: 'Session reset' })
     window.readyup.log('session.reset', {})
     this.emitTally(null)
   }
@@ -516,7 +509,8 @@ export class Engine {
         total: st.total
       },
       repEvents: st.repLog.map((e) => ({ ...e, metrics: { ...e.metrics } })),
-      corrections: st.corrections.map((c) => ({ ...c })),
+      // Hand corrections no longer exist; the log format keeps the field.
+      corrections: [],
       ...(st.includePose ? { pose: this.poseRing.slice(-POSE_RING) } : {})
     })
     useApp.setState({ exportResult: res })

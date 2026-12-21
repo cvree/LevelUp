@@ -9,12 +9,11 @@ import { syntheticSound } from '../packages/sim/src/sounds'
 type Ctl = { __readyup: { controller: { updateSettings(p: object): Promise<unknown> } } }
 const coachRules = (extra: object): object => ({ coach: { enabled: true, everyGames: 1, workLoop: true, workMinutes: 45, sounds: false, countdownSeconds: 0, matchScreen: true, matchSound: true, ...extra } })
 
-/** Skips the set with an override, the quickest way through Move in a test. */
+/** Skips the set, the quickest way through Move in a test. */
 async function finishWithOverride(win: import('@playwright/test').Page): Promise<void> {
   await expect(win.getByTestId('move-total')).toBeVisible({ timeout: 20_000 })
-  await win.keyboard.press('o')
-  await win.getByLabel('Injury').check()
-  await win.getByRole('button', { name: 'Use override' }).click()
+  await win.keyboard.press('s')
+  await win.getByRole('button', { name: 'Skip set' }).click()
 }
 
 test('work loop: with no game open the alarm takes over Home, Enter starts a set, and finishing it goes back', async () => {
@@ -29,7 +28,7 @@ test('work loop: with no game open the alarm takes over Home, Enter starts a set
     await expect(win.getByTestId('alarm-snooze')).toContainText('2 left')
     await win.keyboard.press('Enter')
     await finishWithOverride(win)
-    await expect(win.getByText('Set logged as an override, unranked. Back to it.')).toBeVisible()
+    await expect(win.getByText('Set skipped, unranked. Back to it.')).toBeVisible()
     await expect(win.locator('.lobby')).toBeVisible()
   } finally {
     await app.close()

@@ -18,8 +18,10 @@ connected (phone, Discord, Twitch, Arduino) without giving up privacy.
 2. Encourage, never scold. Feedback says what to change next.
 3. Every rep that doesn't count gets a reason.
 4. Calm during focus, energy during move, one brief moment at the end.
-5. Honest records: camera-counted reps, manual corrections and overrides are stored and shown separately.
-   Unobserved movement is never added to the camera-counted total. XP (when it exists) follows the same rule.
+5. Honest records: only the camera counts reps. There is no way to type, nudge or override a count (cv, 2026-12-21:
+   "self input not allowed"); the only way past Move without the camera is "Skip this set", which claims 0 reps and
+   plays unranked. Corrections and overrides saved by older versions stay in history, shown apart, and count for
+   nothing. XP, ranks and the fighter follow the same rule. One rep is one count: guard against double counts first.
 6. **Local by default.** No network at runtime unless the user switches an integration on. Each integration
    says exactly what it sends, talks only to the hosts it names, and lives in the main process behind typed IPC.
    Video never leaves the user's network and is never written to disk. Twitch/Discord only ever receive text.

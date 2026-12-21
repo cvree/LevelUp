@@ -1,4 +1,4 @@
-import type { PoseFrame, Side } from '@readyup/pose-types'
+import type { Landmark, PoseFrame, Side } from '@readyup/pose-types'
 
 export type Phase = 'waiting' | 'top' | 'descending' | 'bottom' | 'ascending'
 
@@ -62,6 +62,11 @@ export interface GateResult {
 export interface Thresholds {
   /** Primary angle at or above which the body is at the top (degrees). */
   top: number
+  /**
+   * Lowest the top line may move to when it follows the person's own still holds (degrees).
+   * Equal to `top` turns that off. See RepCounter.effectiveTop.
+   */
+  topFloor: number
   /** Primary angle at or below which the rep reached the bottom (degrees). */
   bottom: number
   /** Minimum visibility of each required joint. */
@@ -103,6 +108,10 @@ export interface CounterSnapshot {
   count: number
   /** Events emitted while processing this frame. */
   events: RepEvent[]
+  /** The steadied pose the counter read (what the bones should show), or null with nobody in view. */
+  pose: Landmark[] | null
+  /** The angle counting as the top right now (can sit below `thresholds.top` for push-ups; see effectiveTop). */
+  top: number
 }
 
 /** The words an exercise uses for feedback. Plain, encouraging, says what to do next. */
@@ -133,6 +142,8 @@ export interface ExerciseDefinition {
   requiredJoints(side: Side): readonly number[]
   /** Primary angle that goes high (top) → low (bottom) → high during a rep. */
   primary(frame: PoseFrame, side: Side): number
+  /** The three joints whose angle is `primary`, so the screen can light up the limb being measured. */
+  primaryJoints(side: Side): readonly [number, number, number]
   /** Position gates. All must pass for a rep to count. */
   gates(frame: PoseFrame, side: Side, th: Thresholds): GateResult[]
   /** Extra signals to display in Diagnostics. */

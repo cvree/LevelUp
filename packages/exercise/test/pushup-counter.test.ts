@@ -161,7 +161,8 @@ describe('push-up counter: thresholds, events and reset', () => {
     const frames = presetFrames('full_normal')
     const phases = new Set<string>()
     for (const f of frames) phases.add(c.update(f).phase)
-    expect(phases).toEqual(new Set(['top', 'descending', 'bottom', 'ascending']))
+    // The very first frame waits: a top needs two frames in a row (DWELL_FRAMES).
+    expect(phases).toEqual(new Set(['waiting', 'top', 'descending', 'bottom', 'ascending']))
     const s = c.update(frames[40]!)
     expect(s.side).toBe('left')
     expect(s.signals.primary).not.toBeNull()
@@ -178,25 +179,14 @@ describe('push-up counter: thresholds, events and reset', () => {
   })
 })
 
-describe('manual corrections (D5)', () => {
-  it('are recorded separately and never change the camera-counted total', () => {
+describe('the tally (camera only)', () => {
+  it('only the camera adds reps: there is no way to type or nudge a count', () => {
     const tally = new RepTally()
     tally.setCameraCounted(4)
-    expect(tally.correct(1, 1000)).toBe(true)
-    expect(tally.correct(-1, 2000)).toBe(true)
-    expect(tally.correct(1, 3000)).toBe(true)
     expect(tally.cameraCounted).toBe(4)
-    expect(tally.netCorrection).toBe(1)
-    expect(tally.total).toBe(5)
-    expect(tally.corrections).toEqual([
-      { t: 1000, delta: 1, cameraCountAtTime: 4 },
-      { t: 2000, delta: -1, cameraCountAtTime: 4 },
-      { t: 3000, delta: 1, cameraCountAtTime: 4 }
-    ])
-  })
-  it('cannot take the total below zero', () => {
-    const tally = new RepTally()
-    expect(tally.correct(-1, 0)).toBe(false)
-    expect(tally.corrections).toHaveLength(0)
+    expect(tally.total).toBe(4)
+    expect('correct' in tally).toBe(false)
+    tally.reset()
+    expect(tally.total).toBe(0)
   })
 })
