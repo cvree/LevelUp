@@ -243,9 +243,14 @@ export interface EndWatch {
   hits: Array<{ at: number; banner: Banner }>
   lastEndAt: number | null
   quietUntil: number | null
+  /**
+   * The screen has shown no banner since the last end. The same end screen left up (a slow scoreboard, an alt-tab)
+   * never counts twice, however long it stays.
+   */
+  clear: boolean
 }
 
-export const newEndWatch = (): EndWatch => ({ hits: [], lastEndAt: null, quietUntil: null })
+export const newEndWatch = (): EndWatch => ({ hits: [], lastEndAt: null, quietUntil: null, clear: true })
 
 const armed = (s: EndWatch, now: number, rearmMs: number): boolean =>
   (s.lastEndAt === null || now - s.lastEndAt >= rearmMs) && (s.quietUntil === null || now >= s.quietUntil)
@@ -255,21 +260,23 @@ const armed = (s: EndWatch, now: number, rearmMs: number): boolean =>
  * reads saw. A read that disagrees (one gold frame among red ones) never decides the result on its own.
  */
 export function endWatchStep(s: EndWatch, banner: Banner | null, now: number, rearmMs = END_REARM_MS): { s: EndWatch; ended: boolean; banner: Banner | null } {
-  const hits = [...s.hits.filter((h) => now - h.at < END_WINDOW_MS), ...(banner ? [{ at: now, banner }] : [])].slice(-6)
+  if (!banner) return { s: { ...s, clear: true, hits: s.hits.filter((h) => now - h.at < END_WINDOW_MS) }, ended: false, banner: null }
+  if (!s.clear) return { s, ended: false, banner: null }
+  const hits = [...s.hits.filter((h) => now - h.at < END_WINDOW_MS), { at: now, banner }].slice(-6)
   const gold = hits.filter((h) => h.banner === 'gold').length
   const red = hits.length - gold
   const top: Banner = red > gold ? 'red' : 'gold'
-  if (Math.max(gold, red) >= END_HITS && armed(s, now, rearmMs)) return { s: { ...s, hits: [], lastEndAt: now }, ended: true, banner: top }
+  if (Math.max(gold, red) >= END_HITS && armed(s, now, rearmMs)) return { s: { ...s, hits: [], lastEndAt: now, clear: false }, ended: true, banner: top }
   return { s: { ...s, hits }, ended: false, banner: null }
 }
 
 /** A trusted end-of-match sound: counts when the watch is armed, like a screen end. */
 export function endWatchSound(s: EndWatch, now: number, rearmMs = END_REARM_MS): { s: EndWatch; ended: boolean } {
-  return armed(s, now, rearmMs) ? { s: { ...s, hits: [], lastEndAt: now }, ended: true } : { s, ended: false }
+  return armed(s, now, rearmMs) ? { s: { ...s, hits: [], lastEndAt: now, clear: false }, ended: true } : { s, ended: false }
 }
 
 /** A match end that came from somewhere else (hotkey, sound), or the game just opened: no end counts for a while. */
-export const endWatchNoted = (s: EndWatch, now: number): EndWatch => ({ ...s, hits: [], lastEndAt: now })
+export const endWatchNoted = (s: EndWatch, now: number): EndWatch => ({ ...s, hits: [], lastEndAt: now, clear: false })
 
 /** You said you're still in a match: stay quiet for a while. */
 export const endWatchQuiet = (s: EndWatch, now: number): EndWatch => ({ ...s, hits: [], quietUntil: now + END_QUIET_MS })

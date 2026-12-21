@@ -120,15 +120,29 @@ describe('endWatchStep', () => {
     expect(first.ended).toBe(true)
     s = first.s
     for (let t = 2000; t < 1000 + END_REARM_MS; t += 1000) {
-      const r = endWatchStep(s, 'gold', t)
+      const r = endWatchStep(s, t % 10_000 === 0 ? null : 'gold', t)
       expect(r.ended).toBe(false)
       s = r.s
     }
+    // The screen cleared in between (the loop's misses), so once re-armed the next end counts.
     expect(endWatchStep(s, 'gold', 1000 + END_REARM_MS).ended).toBe(true)
+  })
+
+  it('the same end screen left up never counts twice, however long it stays', () => {
+    let s = endWatchStep(newEndWatch(), 'red', 0).s
+    const first = endWatchStep(s, 'red', 1000)
+    expect(first.ended).toBe(true)
+    s = first.s
+    for (let t = 2000; t < 2 * END_REARM_MS; t += 1000) {
+      const r = endWatchStep(s, 'red', t)
+      expect(r.ended).toBe(false)
+      s = r.s
+    }
   })
 
   it('nothing counts in the first minutes after the game opens', () => {
     let s = endWatchNoted(newEndWatch(), 0)
+    s = endWatchStep(s, null, 1000).s
     s = endWatchStep(s, 'red', 60_000).s
     expect(endWatchStep(s, 'red', 61_000).ended).toBe(false)
   })
@@ -143,6 +157,7 @@ describe('endWatchStep', () => {
     let s = endWatchQuiet(newEndWatch(), 0)
     s = endWatchStep(s, 'gold', 1000).s
     expect(endWatchStep(s, 'gold', 2000).ended).toBe(false)
+    s = endWatchStep(s, null, 3000).s
     s = endWatchStep(s, 'gold', END_QUIET_MS - 1).s
     expect(endWatchStep(s, 'gold', END_QUIET_MS).ended).toBe(true)
   })
