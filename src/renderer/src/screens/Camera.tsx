@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { EXERCISE_LIST, HoldToStart, exerciseById, setupReady } from '@readyup/exercise'
 import { moveTotal } from '@readyup/session'
-import { cameraDisplayName } from '../camera/CameraService'
+import { CameraService, cameraDisplayName } from '../camera/CameraService'
 import { engine, type FrameView } from '../engine/engine'
 import { useApp } from '../engine/store'
 import * as C from '../state/controller'
@@ -10,7 +10,7 @@ import { useStore } from '../state/store'
 import { BonesSmoother, containRect, drawPose } from '../ui/draw'
 import { Beta, Kbd, ReadyCheck, Sheet, Shell, useKeys } from '../ui/kit'
 import { slotsFor } from './common'
-import { PhoneHelp } from './PhoneCamera'
+import { CameraPicker, PhoneHelp } from './PhoneCamera'
 
 // ---------------------------------------------------------------- shared camera view
 
@@ -22,6 +22,7 @@ export interface CameraHud {
   hint: string
 }
 
+const PHONE_ID = CameraService.PHONE_ID
 const FLASH_MS = 650
 const HANDS_FREE_MS = 2000
 
@@ -133,7 +134,13 @@ export function CameraView({ ghost, onSkip, hud, frameOk, overlay, debug = false
   const toggleExpanded = (): void => setExpanded((v) => !v)
   const toggleMirror = (): void => void engine.setMirror(!useApp.getState().mirror)
   const switchCamera = (): void => void engine.cycleCamera()
+  const [phoneHelp, setPhoneHelp] = useState(false)
+  const onPhone = useApp((s) => s.camera.deviceId === PHONE_ID)
+  const phoneConnected = useApp((s) => s.phoneConnected)
+  // The phone is one key away from every camera screen: switch to it when it's streaming, otherwise show the code.
+  const usePhone = (): void => (phoneConnected ? void engine.selectCamera(PHONE_ID) : setPhoneHelp(true))
   useKeys({
+    ...(live && !onPhone ? { p: usePhone, P: usePhone } : {}),
     f: toggleExpanded, F: toggleExpanded,
     ...(live ? { m: toggleMirror, M: toggleMirror } : {}),
     ...(canSwitch ? { c: switchCamera, C: switchCamera } : {}),
@@ -154,6 +161,11 @@ export function CameraView({ ghost, onSkip, hud, frameOk, overlay, debug = false
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v10H4z" /><path d="M9.5 12.5a2.5 2.5 0 0 1 4.6-1.3M14.5 13.5a2.5 2.5 0 0 1-4.6 1.3" /><path d="M14.3 9.6v1.8h-1.8M9.7 16.4v-1.8h1.8" /></svg>
             </button>
           )}
+          {live && !onPhone && (
+            <button className="camtool" onClick={usePhone} aria-label="Use your phone as a camera" title="Use your phone as a camera (P)" data-testid="camtool-phone">
+              <PhoneIcon />
+            </button>
+          )}
           {live && (
             <button className="camtool" onClick={toggleMirror} aria-label="Mirror preview" aria-pressed={mirror} title="Mirror preview (M)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18" strokeDasharray="2 3" /><path d="M9 7 4 17h5zM15 7l5 10h-5z" /></svg>
@@ -168,7 +180,8 @@ export function CameraView({ ghost, onSkip, hud, frameOk, overlay, debug = false
       </div>
       {hud && <Hud hud={hud} showHint={expanded} />}
       {overlay}
-      {live && <CameraStateCard onSkip={onSkip} />}
+      {live && <CameraStateCard onSkip={onSkip} onPhone={() => setPhoneHelp(true)} />}
+      <PhoneHelp open={phoneHelp} onClose={() => setPhoneHelp(false)} />
     </div>
   )
 }
@@ -230,10 +243,16 @@ function Ghost({ kind }: { kind: string }): React.JSX.Element {
   )
 }
 
-function CameraStateCard({ onSkip }: { onSkip?: (() => void) | undefined }): React.JSX.Element | null {
+/** A phone standing on its side, for the phone camera. */
+function PhoneIcon(): React.JSX.Element {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2" /><circle cx="17.5" cy="12" r="1.6" /><path d="M6 10v4" /></svg>
+}
+
+function CameraStateCard({ onSkip, onPhone }: { onSkip?: (() => void) | undefined; onPhone: () => void }): React.JSX.Element | null {
   const camera = useApp((s) => s.camera)
   const model = useApp((s) => s.model)
   const skipBtn = onSkip ? <button className="btn" onClick={onSkip}>Skip this set</button> : null
+  const phoneBtn = camera.deviceId !== PHONE_ID ? <button className="btn" onClick={onPhone}>Use your phone instead</button> : null
   if (camera.status === 'live' && model.status === 'loading') {
     return (
       <div className="camcard" role="status"><h3>Warming up the tracker…</h3><p>Loading the pose model on this computer. It doesn't need the internet.</p><div className="loadbar"><i /></div></div>
@@ -259,6 +278,7 @@ function CameraStateCard({ onSkip }: { onSkip?: (() => void) | undefined }): Rea
           <div className="row">
             <button className="btn primary" onClick={() => void window.readyup.openCameraSettings()}>Open camera settings</button>
             <button className="btn" onClick={() => void engine.retryCamera()}>Try again</button>
+            {phoneBtn}
             {skipBtn}
           </div>
         </div>
@@ -268,7 +288,7 @@ function CameraStateCard({ onSkip }: { onSkip?: (() => void) | undefined }): Rea
         <div className="camcard" role="alert" data-state="disconnected">
           <h3>Paused at {useApp.getState().total}</h3>
           <p>{camera.message}</p>
-          <div className="row"><button className="btn primary" onClick={() => void engine.retryCamera()}>Reconnect</button>{skipBtn}</div>
+          <div className="row"><button className="btn primary" onClick={() => void engine.retryCamera()}>Reconnect</button>{phoneBtn}{skipBtn}</div>
         </div>
       )
     default:
@@ -279,6 +299,7 @@ function CameraStateCard({ onSkip }: { onSkip?: (() => void) | undefined }): Rea
           <div className="row">
             <button className="btn primary" onClick={() => void engine.retryCamera()}>Try again</button>
             {camera.status === 'blocked_or_busy' && <button className="btn" onClick={() => void window.readyup.openCameraSettings()}>Open camera settings</button>}
+            {phoneBtn}
             {skipBtn}
           </div>
         </div>
@@ -293,9 +314,9 @@ export function CameraSetup(): React.JSX.Element {
   const returnTo = useStore((s) => s.returnTo)
   const active = useStore((s) => s.active)
   const checks = useApp((s) => s.setup)
-  const devices = useApp((s) => s.devices)
   const camera = useApp((s) => s.camera)
   const mirror = useApp((s) => s.mirror)
+  const phoneConnected = useApp((s) => s.phoneConnected)
   const [phoneHelp, setPhoneHelp] = useState(false)
   // Hands-free, always: get into position and hold still; nobody should have to leave a plank to press a button.
   // Touching the screen restarts the countdown (you're adjusting things), it never switches hands-free off.
@@ -350,15 +371,15 @@ export function CameraSetup(): React.JSX.Element {
           </ul>
           <label className="field">
             <span className="field-label">Camera</span>
-            <select value={camera.deviceId ?? ''} onChange={(e) => void engine.selectCamera(e.target.value)} disabled={devices.length === 0}>
-              {devices.length === 0 && <option value="">No cameras found</option>}
-              {devices.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}
-            </select>
+            <CameraPicker />
           </label>
-          <div className="row">
-            <label className="check"><input type="checkbox" checked={mirror} onChange={(e) => void engine.setMirror(e.target.checked)} /> Mirror preview</label>
-            <button className="btn link" onClick={() => setPhoneHelp(true)}>Use your phone as a camera</button>
-          </div>
+          {camera.deviceId !== PHONE_ID && (
+            <button className="phone-pitch" onClick={() => (phoneConnected ? void engine.selectCamera(PHONE_ID) : setPhoneHelp(true))} data-testid="phone-pitch">
+              <PhoneIcon />
+              <span><strong>Use your phone as a camera</strong><small>{phoneConnected ? 'Your phone is connected. Switch to it.' : 'Webcam can\'t see the floor? Scan a code, no app. It keeps you upright any way it stands.'}</small></span>
+            </button>
+          )}
+          <label className="check"><input type="checkbox" checked={mirror} onChange={(e) => void engine.setMirror(e.target.checked)} /> Mirror preview</label>
           <p className="fine" data-testid="hands-free">Hands-free: get into position and hold still for {HANDS_FREE_MS / 1000} seconds once the checks are green. {startsSet ? 'Your set starts by itself.' : 'No need to touch anything.'}</p>
           <div className="row stick-bottom">
             <button className="btn primary big" disabled={!allPass} onClick={() => void C.setupPassed()}>I'm set <Kbd>Enter</Kbd></button>

@@ -106,7 +106,7 @@ export class PhoneCameraServer {
     if (req.method === 'POST' && file === 'offer') return void this.offer(req, res, common)
     if (req.method !== 'GET') return end(res, 405, 'Method not allowed')
     if (file === '') {
-      res.writeHead(200, { ...common, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': PAGE_CSP, 'Permissions-Policy': 'camera=(self), microphone=()' })
+      res.writeHead(200, { ...common, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': PAGE_CSP, 'Permissions-Policy': 'camera=(self), microphone=(), accelerometer=(self), gyroscope=(self)' })
       return void res.end(PHONE_CAMERA_PAGE)
     }
     if (file === 'font.woff2') {
