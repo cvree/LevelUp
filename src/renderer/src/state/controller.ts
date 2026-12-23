@@ -263,12 +263,28 @@ export async function startCoachSet(said?: 'loss'): Promise<void> {
   const plan = coachSetFor(settings, coach, said)
   const match = plan.verdict ? { at: now(), result: plan.verdict, note: said ? 'you said' : 'end screen' } : undefined
   const s = quickSet({ ...settings.routine, reps: plan.reps }, label, now(), uid(), match)
+  api().log('coach.set_started', { reason: coach?.reason ?? null, verdict: plan.verdict, said: said ?? null, reps: plan.reps })
+  await beginSet(s)
+}
+
+/** Reps in the set the last setup step offers: enough to feel it, short enough to do right now. */
+export const FIRST_SET_REPS = 5
+
+/** First run: straight to a short, real, camera-counted set, instead of a focus block before anything happens. */
+export async function startFirstSet(): Promise<void> {
+  const settings = await updateSettings({ onboarded: true })
+  const s = quickSet({ ...settings.routine, reps: FIRST_SET_REPS }, 'First set', now(), uid())
+  api().log('onboarding.first_set', { exercise: s.move.exerciseId })
+  await beginSet(s)
+}
+
+/** A set with no focus block: straight to Move, through camera setup if it's due. */
+async function beginSet(s: ActiveSession): Promise<void> {
   set({ recovered: false })
   await persist(s)
-  api().log('coach.set_started', { reason: coach?.reason ?? null, verdict: plan.verdict, said: said ?? null, reps: plan.reps })
   engine.setExercise(s.move.exerciseId)
   warmSoon()
-  const last = settings.lastSetupOkAt
+  const last = get().settings.lastSetupOkAt
   const [to, returnTo]: [Screen, Screen | null] = last === null || now() - last > SETUP_VALID_MS ? ['setup', 'move'] : ['move', null]
   // Today's flex check may come first, just before the set.
   if (!flexInterrupt('before', to, returnTo)) go(to, returnTo)
@@ -447,7 +463,13 @@ async function goReady(): Promise<void> {
     // Today's flex check may come right after the last rep.
     if (flexInterrupt('after', 'lobby', null)) return
     go('lobby')
-    toast(ready.move.override ? 'Set skipped, unranked. Back to it.' : `Set done: ${ready.move.cameraCounted} ${exerciseById(ready.move.exerciseId).copy.unit}, camera-counted.${srNote} Back to it.`)
+    const reps = `${ready.move.cameraCounted} ${exerciseById(ready.move.exerciseId).copy.unit}`
+    if (history.length === 1 && ready.move.override === null) {
+      moment('First set', reps, null)
+      toast(`${reps}, camera-counted. Your fighter just grew its first muscle.${srNote}`)
+      return
+    }
+    toast(ready.move.override ? 'Set skipped, unranked. Back to it.' : `Set done: ${reps}, camera-counted.${srNote} Back to it.`)
     return
   }
   // Today's flex check may come right after the last rep, before the Ready moment.

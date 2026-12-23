@@ -1,0 +1,32 @@
+import { expect, test } from '@playwright/test'
+import { launch } from './app'
+
+// A friend's first minute: Enter through setup, five real reps, and the fighter grows its first muscle.
+test('first run ends in a real camera-counted set, before any focus block', async () => {
+  const { app, win } = await launch()
+  try {
+    await expect(win.getByRole('heading', { name: /Study, move,/ })).toBeVisible()
+    for (const step of ['This is a good place to start.', 'Which game do you play?', 'Try it now.']) {
+      await win.keyboard.press('Enter')
+      await expect(win.getByText(step)).toBeVisible()
+    }
+    await win.screenshot({ path: 'test-results/first-set-offer.png' })
+    await win.keyboard.press('Enter')
+    await expect(win.getByText("Let's set up your camera")).toBeVisible()
+    await win.keyboard.press('Escape')
+    await expect(win.getByTestId('move-total')).toHaveText('0')
+    await win.evaluate(() => {
+      const r = (window as unknown as { __readyup: { engine: { updateSim(p: object): void; setSource(s: string): Promise<void> } } }).__readyup
+      r.engine.updateSim({ presetId: 'full_normal' })
+      void r.engine.setSource('sim')
+    })
+    await expect(win.getByText(/5 push-ups, camera-counted\. Your fighter just grew its first muscle\./)).toBeVisible({ timeout: 40_000 })
+    await win.waitForTimeout(700)
+    await win.screenshot({ path: 'test-results/first-set-done.png' })
+    await expect(win.getByTestId('quota-count')).toHaveText('5/30')
+    await expect(win.locator('.fighter [data-part="biceps"][data-on="true"]')).toHaveCount(2)
+    await expect(win.getByRole('heading', { name: 'Next up: focus.' })).toBeVisible()
+  } finally {
+    await app.close()
+  }
+})

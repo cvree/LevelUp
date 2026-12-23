@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
-import { FEEDS, PLACEMENT_MATCHES, formatGymRank, formatRank, decayOf, elapsedMs, fighterAt, fighterState, nextGear, nextPart, peakOf, type FighterState, type ProgressState, type MuscleGroup, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
+import { FEEDS, PLACEMENT_MATCHES, formatGymRank, formatRank, decayOf, elapsedMs, fighterAt, fighterState, nextGear, nextPart, peakOf, type FighterState, type SessionRecord, type ProgressState, type MuscleGroup, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { CoachLine } from '../ui/CoachLine'
@@ -31,7 +31,7 @@ export function Lobby(): React.JSX.Element {
   const routineGroups = (FEEDS[settings.routine.exerciseId] ?? []).map((x) => x.group)
   const unit = exerciseById(settings.routine.exerciseId).copy.unit
   // The decay moment: the first time Home shows today, a fighter that lost muscle overnight shrinks from where it was.
-  const [shrinkFrom] = useState<FighterState | undefined>(() => decayMoment(fighter, t))
+  const [shrinkFrom] = useState<FighterState | undefined>(() => decayMoment(fighter, t) ?? firstSetMoment(fighter, history, t))
   const game = C.chosenGame(settings)
   const isReady = active?.phase === 'ready'
   const inProgress = active && !isReady
@@ -167,6 +167,13 @@ function decayMoment(f: FighterState, t: number): FighterState | undefined {
   if (shrinkSeen.has(day)) return undefined
   shrinkSeen.add(day)
   return fighterAt(f, f.beforeRun)
+}
+
+/** Back from the very first set: the fighter grows its first muscle from bare bones, once. */
+function firstSetMoment(f: FighterState, history: readonly SessionRecord[], t: number): FighterState | undefined {
+  const only = history.length === 1 ? history[0] : undefined
+  if (!only || t - only.completedAt > 5000) return undefined
+  return fighterAt(f, { legs: 0, arms: 0, chest: 0, core: 0 })
 }
 
 const pct = (x: number): number => Math.max(1, Math.round(x * 100))
