@@ -4,19 +4,18 @@ import '@fontsource/sedgwick-ave-display/latin-400.css'
 import '@fontsource-variable/instrument-sans/standard.css'
 import '@fontsource/ibm-plex-mono/latin-600.css'
 import '../../src/renderer/src/styles/tokens.css'
-import './style.css'
+import './try.css'
 import { EXERCISE_LIST, exerciseById } from '@readyup/exercise'
 import type { PoseFrame } from '@readyup/pose-types'
 import { liveHint } from '../../src/renderer/src/engine/hints'
-import type { FrameView } from '../../src/renderer/src/engine/engine'
-import { BonesSmoother, containRect, drawPose, drawTrace, type TracePoint } from '../../src/renderer/src/ui/draw'
+import { containRect, drawTrace } from '../../src/renderer/src/ui/draw'
 import { CameraError, WebCamera, type CameraProblem } from './camera'
-import { Driver, LabRun, Player, SCENARIOS, bodyBox, framesFor, zoomTo, type Scenario } from './lab'
+import { Driver, Player, SCENARIOS, bodyBox, framesFor, zoomTo, type Scenario } from './lab'
+import { Stage, fit, restart, text as setText } from './stage'
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
 const stage = $('stage')
 const video = $<HTMLVideoElement>('video')
-const bones = $<HTMLCanvasElement>('bones')
 const trace = $<HTMLCanvasElement>('trace')
 const card = $('card')
 const pauseBtn = $<HTMLButtonElement>('pause')
@@ -26,22 +25,16 @@ const exercise = $<HTMLSelectElement>('exercise')
 
 type Mode = 'sim' | 'drive' | 'camera'
 const CAMERA_TARGET = 5
-const SAY_MS = 2600
 const FLASH_MS = 600
 
 let mode: Mode = 'sim'
 let scenario: Scenario = SCENARIOS[0]!
-let run = new LabRun(scenario.exerciseId)
+const figure = new Stage($<HTMLCanvasElement>('bones'), scenario.exerciseId)
 let player: Player | null = null
 let paused = false
-let points: TracePoint[] = []
-let view: FrameView | null = null
 /** Where the simulated body is, so the picture can zoom in on it. */
 const plankBox = bodyBox(framesFor(SCENARIOS[0]!))
 let box = plankBox
-let alpha = 1
-let smoother = new BonesSmoother()
-let sayUntil = 0
 let flashTimer = 0
 let shownCount = 0
 const driver = new Driver()
@@ -50,19 +43,14 @@ let offset = 0
 let restartAt = 0
 
 function text(id: string, value: string | number): void {
-  const el = $(id)
-  if (el.textContent !== String(value)) el.textContent = String(value)
+  setText($(id), value)
 }
 
 /** Starts a fresh count. Every mode goes through here, so nothing leaks from one run to the next. */
 function begin(next: Mode, exerciseId: string): void {
   mode = next
   stage.dataset.mode = next
-  run = new LabRun(exerciseId)
-  points = []
-  view = null
-  smoother = new BonesSmoother()
-  sayUntil = 0
+  figure.begin(exerciseId)
   shownCount = 0
   text('n', 0)
   delete stage.dataset.flash
@@ -122,45 +110,23 @@ function score(simple: number): void {
 }
 
 function step(frame: PoseFrame): void {
-  const r = run.step(frame)
-  const def = run.counter.exercise
-  const now = performance.now()
-  const base: FrameView = { frame, snap: r.snap, thresholds: r.thresholds, source: mode === 'camera' ? 'live' : 'sim', exerciseId: def.id }
-  const shown = smoother.next(base)
-  alpha = shown.alpha
-  view = { ...base, frame: { ...frame, landmarks: shown.landmarks } }
-  const last = r.events.at(-1)
-  points.push({ t: frame.t, v: r.snap.signals.primary, ...(last ? { mark: last.outcome } : {}) })
-  while (points.length && points[0]!.t < frame.t - 10_000) points.shift()
+  const { step: r, last } = figure.step(frame, performance.now(), mode === 'camera')
+  const def = figure.run.counter.exercise
+  text('say', figure.say)
   if (last) {
     const counted = last.outcome === 'counted'
     stage.dataset.flash = counted ? 'counted' : 'missed'
     clearTimeout(flashTimer)
     flashTimer = window.setTimeout(() => delete stage.dataset.flash, FLASH_MS)
-    text('say', last.message)
     text('live', counted ? `${last.count} ${def.copy.unit}` : `Not counted. ${last.message}`)
-    sayUntil = now + SAY_MS
-  } else if (now > sayUntil) text('say', liveHint(r.snap, def, r.thresholds))
+  }
   if (r.snap.count !== shownCount) {
     shownCount = r.snap.count
     text('n', shownCount)
-    const n = $('n')
-    n.classList.remove('bump')
-    void n.offsetWidth
-    n.classList.add('bump')
+    restart($('n'), 'bump')
     if (mode === 'camera' && shownCount === CAMERA_TARGET) finished()
   }
   score(r.simple)
-}
-
-function fit(c: HTMLCanvasElement): { w: number; h: number; dpr: number; ctx: CanvasRenderingContext2D } {
-  const dpr = Math.min(2, window.devicePixelRatio || 1)
-  const { clientWidth: w, clientHeight: h } = c
-  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
-    c.width = Math.round(w * dpr)
-    c.height = Math.round(h * dpr)
-  }
-  return { w, h, dpr, ctx: c.getContext('2d')! }
 }
 
 let lastTick = performance.now()
@@ -179,17 +145,10 @@ function tick(now: number): void {
     } else if (!restartAt) restartAt = now + 6000
     else if (now > restartAt) play(scenario)
   } else if (mode === 'drive') step(driver.frame(now, dt))
-  const b = fit(bones)
-  b.ctx.clearRect(0, 0, bones.width, bones.height)
-  if (view) {
-    b.ctx.globalAlpha = alpha
-    const rect = mode === 'camera' ? containRect(b.w, b.h, view.frame.width, view.frame.height) : zoomTo(box, b.w, b.h, view.frame.width / view.frame.height)
-    drawPose(b.ctx, view, rect, mode === 'camera', b.dpr)
-    b.ctx.globalAlpha = 1
-  }
+  figure.draw((w, h, f) => (mode === 'camera' ? containRect(w, h, f.width, f.height) : zoomTo(box, w, h, f.width / f.height)), mode === 'camera')
   const t = fit(trace)
-  const th = run.counter.thresholds
-  drawTrace(t.ctx, points, t.w, t.h, th.top, th.bottom, t.dpr)
+  const th = figure.run.counter.thresholds
+  drawTrace(t.ctx, figure.points, t.w, t.h, th.top, th.bottom, t.dpr)
   requestAnimationFrame(tick)
 }
 
@@ -257,14 +216,14 @@ async function startCamera(): Promise<void> {
     // A phone held upright gets an upright stage.
     if (video.videoHeight > video.videoWidth) stage.style.aspectRatio = '3 / 4'
     card.hidden = true
-    text('say', liveHint(null, run.counter.exercise, run.counter.thresholds))
+    text('say', liveHint(null, figure.run.counter.exercise, figure.run.counter.thresholds))
   } catch (e) {
     if ((mode as Mode) === 'camera') problem(e instanceof CameraError ? e.problem : 'busy')
   }
 }
 
 function finished(): void {
-  const unit = run.counter.exercise.copy.unit
+  const unit = figure.run.counter.exercise.copy.unit
   text('lesson', `${CAMERA_TARGET} clean ${unit}. In the app, a set like that unlocks your game and grows your fighter.`)
 }
 
@@ -310,4 +269,6 @@ window.addEventListener('keyup', (e) => {
 window.addEventListener('pagehide', () => camera.stop())
 
 play(scenario, !matchMedia('(prefers-reduced-motion: reduce)').matches)
+// "Use my camera" on the home page lands here.
+if (location.hash === '#camera') void startCamera()
 requestAnimationFrame(tick)

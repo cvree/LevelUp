@@ -21,7 +21,8 @@ describe('Rep Lab', () => {
   })
 
   it('the simple counter gets four of the six wrong', () => {
-    expect(Object.fromEntries(SCENARIOS.map((s) => [s.id, run(s.id).simple]))).toEqual({ clean: 10, half: 0, hips: 10, curls: 5, glitch: 13, knees: 10 })
+    for (const s of SCENARIOS) expect({ id: s.id, n: run(s.id).simple }).toEqual({ id: s.id, n: s.simple })
+    expect(SCENARIOS.filter((s) => s.simple !== s.fair).map((s) => s.id)).toEqual(['hips', 'curls', 'glitch', 'knees'])
   })
 
   it('every half rep gets a reason', () => {
@@ -53,6 +54,9 @@ describe('Rep Lab', () => {
   it('plays every frame once, in order, however late the clock is', () => {
     const frames = framesFor(SCENARIOS[0]!)
     const p = new Player(frames, 1000)
+    // Twice the speed, same frames.
+    const fast = new Player(frames, 0, 2)
+    expect(fast.due(500).length).toBe(frames.filter((f) => f.t <= 1000).length)
     const got = [...p.due(1500), ...p.due(1500), ...p.due(1e9)]
     expect(got).toHaveLength(frames.length)
     expect(p.done).toBe(true)

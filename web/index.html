@@ -3,80 +3,217 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Try to cheat it · LevelUp</title>
-<meta name="description" content="LevelUp's real rep counter, running in your browser. Watch it catch half reps and glitches, drive a push-up yourself, or let your camera count yours.">
-<meta property="og:title" content="Try to cheat LevelUp's rep counter">
-<meta property="og:description" content="The app's real counter, live in your browser. No install, no upload.">
-<meta property="og:image" content="https://cvree.github.io/LevelUp/social-card.png">
+<title>LevelUp: earn your game</title>
+<meta name="description" content="A free Windows app that puts a set of push-ups between you and your next game. Your webcam counts them, and half reps don't count. Try the real counter on this page.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cvree.github.io/LevelUp/">
+<meta property="og:title" content="LevelUp: earn your game">
+<meta property="og:description" content="Push-ups between you and your next match. Your webcam counts them. Try the real counter in your browser.">
+<meta property="og:image" content="https://cvree.github.io/LevelUp/social-card.jpg">
+<meta property="og:image:alt" content="A neon stick figure in a push-up under the words Earn your game.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b140a">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self' blob: mediastream:; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="../icon.png">
+<link rel="canonical" href="https://cvree.github.io/LevelUp/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; frame-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="./icon.png">
 </head>
 <body>
+<a class="skip" href="#cheat">Skip the push-ups</a>
+
 <header class="top">
-  <a class="mark" href="../">LEVEL<b>UP</b></a>
-  <a class="btn small" href="https://github.com/cvree/LevelUp">Source on GitHub</a>
+  <a class="mark" href="#top">LEVEL<b>UP</b></a>
+  <nav aria-label="Page">
+    <a href="#cheat">Cheat it</a>
+    <a href="#match">After a match</a>
+    <a href="#season">Your fighter</a>
+    <a href="#more">What's in it</a>
+    <a href="https://github.com/cvree/LevelUp">GitHub</a>
+  </nav>
 </header>
 
-<main>
-  <div class="intro">
-    <h1 class="tag">TRY TO CHEAT IT</h1>
-    <p>This is the rep counter from the LevelUp desktop app, the same code, running in your browser. Pick a trick, do the push-ups yourself, or switch your camera on.</p>
+<main id="top">
+
+<section class="hero" id="hero" aria-label="Try one">
+  <div class="arena" id="arena">
+    <canvas id="hero-bones" role="img" aria-label="A neon stick figure in a push-up. It goes down while you hold the button."></canvas>
+    <div class="pitch">
+      <h1 class="spray">EARN YOUR<br>GAME</h1>
+      <p>LevelUp is a free Windows app that puts a set of push-ups between you and your next game. Your webcam counts them. Half reps don't count.</p>
+    </div>
+    <p class="verdict" id="hero-say">Your turn. Three push-ups.</p>
   </div>
 
-  <div class="lab">
-    <section class="stage-col" aria-label="Rep counter">
-      <div class="stage" id="stage" data-mode="sim">
-        <video id="video" playsinline muted hidden aria-label="Your camera"></video>
-        <canvas id="bones" role="img" aria-label="A glowing skeleton doing the movement being counted"></canvas>
-        <div class="hud" aria-hidden="true">
-          <span class="n" id="n">0</span>
-          <span class="of" id="of">counted</span>
-        </div>
-        <button class="btn small pause" id="pause" type="button">Pause</button>
-        <p class="say" id="say">Loading…</p>
-        <div class="card" id="card" hidden></div>
-      </div>
-      <div class="trace">
-        <canvas id="trace" role="img" aria-label="Elbow or knee angle over the last ten seconds, with the top and bottom lines a rep has to cross"></canvas>
-      </div>
-      <p class="sr-only" id="live" aria-live="polite"></p>
-    </section>
-
-    <section class="side" aria-label="What to count">
-      <dl class="score" id="score">
-        <div class="us"><dt>LevelUp</dt><dd id="s-us">0</dd></div>
-        <div><dt>Simple counter</dt><dd id="s-simple">0</dd></div>
-        <div><dt>Fair total</dt><dd id="s-fair">10</dd></div>
-      </dl>
-      <p class="lesson" id="lesson"></p>
-      <div class="tricks" id="tricks" role="group" aria-label="Tricks"></div>
-      <div class="yours">
-        <button class="btn" id="drive" type="button" aria-pressed="false">Do the push-ups yourself</button>
-        <button class="btn go" id="camera" type="button">Count me with my camera</button>
-        <label class="ex" id="ex-row" hidden>Exercise
-          <select id="exercise"></select>
-        </label>
-        <p class="fine">The camera picture is read in this tab and thrown away. It is never saved or uploaded. First use downloads the pose model, about 19 MB.</p>
-      </div>
-    </section>
+  <div class="bar">
+    <div class="slot focus"><span class="name">Focus</span><span class="what">Done. This one's on us.</span></div>
+    <div class="slot move" id="slot-move">
+      <span class="name">Move <b class="tally"><span id="hero-n">0</span>/3</b></span>
+      <button class="hold" id="hold" type="button"><span id="hold-label">Hold to go down</span></button>
+    </div>
+    <div class="slot play" id="slot-play">
+      <span class="name">Play</span>
+      <a class="launch" data-download href="https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe">Download for Windows</a>
+    </div>
   </div>
 
-  <section class="how">
-    <div><h2>What you're watching</h2><p>Each frame is 33 body points. The counter steadies them, measures one joint angle, checks that your body is in position, and counts only a full top, bottom, top. Anything else gets a reason.</p></div>
-    <div><h2>The simple counter</h2><p>Bend past the bottom line, then straighten past the top line, and it's a rep. It uses the same two lines as LevelUp, with no steadying and no position checks. It's the counter you'd write first.</p></div>
-    <div><h2>Not a recording</h2><p>The skeleton is generated live by the same simulator that tests the app on every change. The camera uses Google's MediaPipe pose model, in its lighter version. <a href="https://github.com/cvree/LevelUp/blob/main/docs/ENGINEERING.md">How it's built</a>.</p></div>
-  </section>
+  <div class="ready" id="ready" hidden>
+    <div>
+      <h2 id="ready-word" tabindex="-1">READY.</h2>
+      <p id="ready-line"></p>
+      <div class="row">
+        <a class="btn ink big" data-download href="https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe">Download for Windows</a>
+        <a class="btn line big" href="#cheat">Now try to cheat it</a>
+        <button class="btn line big" id="again" type="button">Go again</button>
+      </div>
+      <p class="small">Windows 10 or 11, and a webcam or your phone. No account.</p>
+    </div>
+    <svg class="fighter" id="ready-fighter" viewBox="20 -4 160 252" role="img" aria-label="Your fighter: a stick figure with its first biceps and chest muscles."></svg>
+  </div>
+  <p class="sr-only" id="hero-live" aria-live="polite"></p>
+</section>
 
-  <section class="get">
-    <h2>In the app, ten of those unlock your game.</h2>
-    <a class="btn go big" href="https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe">Download for Windows</a>
-    <p class="fine">Free. Windows 10 and 11. It isn't code-signed yet, so Windows asks first: More info, then Run anyway.</p>
-  </section>
+<section class="wide" id="cheat">
+  <div class="head">
+    <h2>Try to cheat it</h2>
+    <p>Pick a trick. The app's own counter and the simple one most people would write watch the same moves. A <a href="https://github.com/cvree/LevelUp/blob/main/web/test/lab.test.ts">test</a> keeps this scoreboard true.</p>
+  </div>
+  <div class="cheat">
+    <div class="screen" id="cheat-screen">
+      <canvas id="cheat-bones" role="img" aria-label="A stick figure doing the trick you picked"></canvas>
+      <button class="btn small pause" id="cheat-pause" type="button">Pause</button>
+      <p class="verdict" id="cheat-say"></p>
+    </div>
+    <div>
+      <table class="tricks">
+        <caption class="sr-only">Reps counted for each trick</caption>
+        <thead><tr><th scope="col">Trick</th><th scope="col">Fair</th><th scope="col">Simple counter</th><th scope="col">LevelUp</th></tr></thead>
+        <tbody id="tricks"></tbody>
+      </table>
+      <p class="lesson" id="lesson" aria-live="polite"></p>
+      <div class="row">
+        <a class="btn go" href="./try/#camera">Count me with my camera</a>
+        <a class="btn" href="./try/">Open the full Rep Lab</a>
+      </div>
+      <p class="fine">The camera picture is read in your browser and thrown away. Nothing is uploaded.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wide" id="match">
+  <div class="head">
+    <h2>How did the match go?</h2>
+    <p>In Overwatch 2 and Marvel Rivals, LevelUp reads the end screen, then rings. Never in the middle of a match. Pick an ending and watch what your stream would see.</p>
+  </div>
+  <div class="endings" role="group" aria-label="Pick an ending" id="endings">
+    <button type="button" data-ending="won" aria-pressed="false">We won</button>
+    <button type="button" data-ending="lost" aria-pressed="true">We lost</button>
+    <button type="button" data-ending="dodged" aria-pressed="false">We lost and I skipped the set</button>
+  </div>
+  <div class="night">
+    <div class="overlay" id="overlay">
+      <iframe id="widget" src="./widget.html" title="LevelUp's stream widget, playing the ending you picked" width="960" height="240" tabindex="-1"></iframe>
+    </div>
+    <ol class="beats" id="beats"></ol>
+  </div>
+  <p class="fine">That's the real OBS and Streamlabs widget, fed by a made-up player on a 12-day streak. The SR comes from the app's own ranking code.</p>
+</section>
+
+<section class="wide" id="season">
+  <div class="head">
+    <h2>Show up. Or don't.</h2>
+    <p>Your fighter is made of your reps, and so is your gym rank. Drag the days and see where thirty reps a day takes you, and what skipping takes back.</p>
+  </div>
+  <div class="season">
+    <div class="sliders">
+      <label for="show">Days you showed up <output id="show-n" for="show">21</output></label>
+      <input id="show" type="range" min="0" max="180" value="21">
+      <label for="miss">Then days you skipped <output id="miss-n" for="miss">0</output></label>
+      <input id="miss" class="ember" type="range" min="0" max="30" value="0">
+      <p class="line" id="season-line" aria-live="polite"></p>
+      <p class="fine">Ten push-ups, ten squats and ten sit-ups a day, every rep counted. It's the app's real code, sped up.</p>
+    </div>
+    <div class="figure"><svg class="fighter" id="season-fighter" viewBox="10 -4 180 250" role="img" aria-label="Your fighter"></svg></div>
+    <dl class="stats">
+      <div class="rank"><svg id="emblem" class="emblem" viewBox="0 0 100 112" aria-hidden="true"></svg><dt>Gym rank</dt><dd id="s-rank"></dd></div>
+      <div><dt>Level</dt><dd id="s-level"></dd></div>
+      <div><dt>Streak</dt><dd id="s-streak"></dd></div>
+      <div><dt>Muscles in</dt><dd id="s-parts"></dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="wide" id="more">
+  <div class="head">
+    <h2>What's in it</h2>
+    <p>Real screens from the app, taken by its own tests with a made-up player.</p>
+  </div>
+  <div class="shots">
+    <figure><img src="./shot-move.jpg" width="1600" height="941" loading="lazy" alt="A set in progress: a neon skeleton in a push-up, 6 of 15 counted, 6 clean in a row."><figcaption>During a set you see your own bones. It counts out loud, so you never have to look up.</figcaption></figure>
+    <figure><img src="./shot-done.jpg" width="1600" height="941" loading="lazy" alt="Tilt paid: 15 push-ups, flawless, with the SR it earned and a button counting down back to Overwatch 2."><figcaption>After it, your game comes back by itself in eight seconds.</figcaption></figure>
+    <figure><img src="./shot-lobby.jpg" width="1600" height="941" loading="lazy" alt="Home: the next step in big letters, a daily goal, a streak, and a muscular fighter with its gym rank."><figcaption>Home shows the next thing to do, and nothing else shouts.</figcaption></figure>
+  </div>
+  <dl class="feats">
+    <div><dt>Hands-free sets</dt><dd>Switch it on, and when the alarm rings you just get on the floor. The set starts by itself.</dd></div>
+    <div><dt>Your phone as the camera</dt><dd>Scan a code and it streams over your home Wi-Fi. There's no app to install.</dd></div>
+    <div><dt>Slow games until you move</dt><dd>Opt in, and Overwatch 2 stays capped at 15 to 30 FPS until a set is done. Then your own limit comes back.</dd></div>
+    <div><dt>Dares from chat</dt><dd>Twitch viewers can send push-ups your way. You set the limits, and can pause them any time.</dd></div>
+    <div><dt>Focus first</dt><dd>Studying? Put a measured timer in front. Focus, move, play: finish the first two and Launch lights up.</dd></div>
+    <div><dt>Something to post</dt><dd>Share cards for the group chat, a ten-second weekly recap clip, and your level on Discord.</dd></div>
+    <div><dt>Flex check</dt><dd>Off by default. One honest progress photo a day, encrypted on your PC. Delete any of them whenever you like.</dd></div>
+    <div><dt>Stays out of the way</dt><dd>It waits in the tray. A test fails the build if it uses more than 5% CPU doing nothing.</dd></div>
+  </dl>
+</section>
+
+<section class="wide" id="proof">
+  <div class="head">
+    <h2>A count you can argue with</h2>
+    <p>We ran it on 130 clips of real people, with about 2,400 labelled reps, while tuning it. We found no rep it counted twice. Where it disagrees with the labels it's mostly being strict, and it tells you why.</p>
+  </div>
+  <div class="proof">
+    <table class="found">
+      <caption>Share of the labelled reps it counted</caption>
+      <thead><tr><th scope="col">Camera</th><th scope="col">Squats</th><th scope="col">Push-ups</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Side on</th><td><b>83%</b><i style="width:83%"></i></td><td><b>65%</b><i style="width:65%"></i></td></tr>
+        <tr><th scope="row">Facing you</th><td><b>88%</b><i style="width:88%"></i></td><td><b>28%</b><i style="width:28%"></i></td></tr>
+      </tbody>
+    </table>
+    <div class="how">
+      <p>Most misses we looked at were shallow or half-locked reps, refused on purpose. So for push-ups, put the camera to your side.</p>
+      <p>The counting code has no idea it's in an app. That's why this page can run the same files the desktop app does, and why every trick up there is also an automated test.</p>
+      <p><a class="btn" href="https://github.com/cvree/LevelUp/blob/main/docs/ENGINEERING.md">Read how it's built</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="wide" id="faq">
+  <div class="head"><h2>Fair questions</h2></div>
+  <div class="faq">
+    <details><summary>Where does my camera picture go?</summary><p>Nowhere. Your PC reads each frame in memory and throws it away. An automated test watches the network while the camera runs and fails if anything leaves. If you use your phone as the camera, the picture stays on your home Wi-Fi.</p></details>
+    <details><summary>Does it touch my games?</summary><p>It opens your game's shortcut. While Overwatch 2 or Marvel Rivals runs, it glances at the screen for VICTORY or DEFEAT and listens for the match ending, all in memory. You can switch that off. It never reads or changes a game's memory. The optional FPS lock edits the frame limit in Overwatch 2's own settings file and puts yours back.</p></details>
+    <details><summary>Why does Windows warn me about the installer?</summary><p>It isn't code-signed yet. Choose More info, then Run anyway. All the code is <a href="https://github.com/cvree/LevelUp">on GitHub</a> if you'd like to read it first.</p></details>
+    <details><summary>What does it send?</summary><p>Out of the box, only a check for new versions on GitHub, which you can switch off. Twitch, Discord and the rest are off until you turn them on, and they only ever get text.</p></details>
+    <details><summary>What does it cost?</summary><p>Nothing. No account, no subscription, no ads.</p></details>
+  </div>
+</section>
+
+<section class="end">
+  <p class="spray" aria-hidden="true">NO SHORTCUTS</p>
+  <h2>Your next match can wait ten push-ups.</h2>
+  <div class="row">
+    <a class="btn ink big" data-download href="https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe">Download for Windows</a>
+    <a class="btn line big" href="https://github.com/cvree/LevelUp">Read the code</a>
+  </div>
+  <p class="small">On an ARM PC? <a href="https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-arm64.exe">Get the ARM version</a>.</p>
+</section>
+
 </main>
 
-<footer><a href="../">About LevelUp</a><a href="https://github.com/cvree/LevelUp/blob/main/docs/PRIVACY.md">Privacy</a><a href="https://github.com/cvree/LevelUp/blob/main/THIRD_PARTY_NOTICES.md">Licenses</a></footer>
-<script type="module" src="/src/main.ts"></script>
+<footer>
+  <a href="https://github.com/cvree/LevelUp/blob/main/docs/PRIVACY.md">Privacy</a>
+  <a href="https://github.com/cvree/LevelUp/blob/main/THIRD_PARTY_NOTICES.md">Licenses</a>
+  <a href="./try/">Rep Lab</a>
+  <span>Not affiliated with Blizzard Entertainment or NetEase Games.</span>
+</footer>
+<script type="module" src="/src/home.ts"></script>
 </body>
 </html>

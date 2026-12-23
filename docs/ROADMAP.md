@@ -96,7 +96,13 @@ The phases below are ordered for that.
   Fighter: level 1 is bones only; 12 body parts unlock at rep milestones per group and fill out (`FIGHTER_PARTS`).
   Bones are clipped to the picture for users; joints predicted off-picture only show in Diagnostics (cv 12-17).
 
-- [~] **First impressions.** ([PR 27](https://github.com/cvree/LevelUp/pull/27)) cv (2026-12-23): "Make it something that will impress my friends to use. Impressive for a
+- [~] **A website you play.** ([PR 31](https://github.com/cvree/LevelUp/pull/31)) cv (2026-12-23): make "the site undeniably good, usable, interesting, powerful". The home page
+  (`web/index.html`) is a ready check: hold a button for three push-ups, judged by the app's own `RepCounter`, and the page turns
+  acid green with READY. Below it: six tricks next to a simple counter, a match won, lost or skipped on the real stream widget, and
+  two sliders that run the app's fighter, level and gym-rank code over days shown up and days skipped. `web/test/model.test.ts` and
+  `e2e/site.spec.ts` hold the page to the app. Goes live once cv sets Settings → Pages → Source to GitHub Actions.
+
+- [x] **First impressions.** ([PR 27](https://github.com/cvree/LevelUp/pull/27)) cv (2026-12-23): "Make it something that will impress my friends to use. Impressive for a
   resume portfolio as well." Setup now ends in a real five-rep set instead of a 25-minute timer, with its own moment and the
   fighter's first muscle; backing out of it leaves no mark. The **Rep Lab** (`web/`, at `/try/` on the website) runs the app's own
   counter in the browser: six ways to cheat it next to a simple counter, a push-up you drive yourself, or your own camera.
@@ -121,19 +127,19 @@ cv recorded a full set with the phone camera on the floor and asked for these as
 - [x] **Skips cost something, tiny sets earn little.** ([PR 26](https://github.com/cvree/LevelUp/pull/26), merged) A skipped set costs 15 SR and the win streak, plays no fanfare, and stays owed:
   the alarm rings again after the next game, still as a defeat set if you lost. Placements aren't used up by a skip. Sets under 8 reps
   earn their share of the SR, so a 1-rep routine can't farm the ladder.
-- [~] **Coach out loud.** ([PR 28](https://github.com/cvree/LevelUp/pull/28)) The count and short fixes ("Lower.", "Lock out.") are spoken with the PC's own voice, on by default, V to
+- [x] **Coach out loud.** ([PR 28](https://github.com/cvree/LevelUp/pull/28)) The count and short fixes ("Lower.", "Lock out.") are spoken with the PC's own voice, on by default, V to
   mute. On-device voices only; tones when there is none. The same correction isn't repeated within 4 s.
-- [~] **Blame the camera when it's the camera.** ([PR 28](https://github.com/cvree/LevelUp/pull/28)) Turned about 40° or more from side-on, full push-ups look like half ones. LevelUp
+- [x] **Blame the camera when it's the camera.** ([PR 28](https://github.com/cvree/LevelUp/pull/28)) Turned about 40° or more from side-on, full push-ups look like half ones. LevelUp
   now says "turn your side to the camera" instead of "go lower", live and in setup. It doesn't count more from there: guessing depth
   would break honest counting. Next, with real footage: try the model's 3D joints.
-- [~] **No double counts on slow cameras.** ([PR 28](https://github.com/cvree/LevelUp/pull/28)) Tests only ran at 30 fps; at 15 fps glitchy tracking could add a rep. A rep on a joint that
+- [x] **No double counts on slow cameras.** ([PR 28](https://github.com/cvree/LevelUp/pull/28)) Tests only ran at 30 fps; at 15 fps glitchy tracking could add a rep. A rep on a joint that
   jumped, or with no way up seen, is voided. 0 extra reps in 9,600 simulated glitchy sets from 12 to 30 fps.
-- [~] **Tuned on real people, and any camera angle.** ([PR 29](https://github.com/cvree/LevelUp/pull/29)) Checked against 130 clips of real people with known rep
+- [x] **Tuned on real people, and any camera angle.** ([PR 29](https://github.com/cvree/LevelUp/pull/29)) Checked against 130 clips of real people with known rep
   counts instead of simulated ones. Depth now comes from the joint in the picture, the joint in the model's 3D pose, and how far
   your body dropped compared with your own top (`packages/exercise/src/lift.ts`), so a turned or low camera no longer hides a
   full rep. Body position is judged in 3D. Sit-ups read the tilt of the back. Bones follow about twice as closely. Replaces the
   "still plank" top line from PR 24. Known gap: very fast half lockouts don't count.
-- [~] **Stay with the right person.** ([PR 29](https://github.com/cvree/LevelUp/pull/29)) The pose model follows one person and often picks a bystander. `PersonLock` hides the
+- [x] **Stay with the right person.** ([PR 29](https://github.com/cvree/LevelUp/pull/29)) The pose model follows one person and often picks a bystander. `PersonLock` hides the
   person being followed for a few frames before the set to see whether somebody else is in position, then hides everything outside
   the space you move in. Squats: anybody standing is "in position", so it follows the first person and checks again if they never
   start a rep. Still open: a second person exercising right beside you, or holding your feet.
@@ -146,16 +152,16 @@ cv recorded a full set with the phone camera on the floor and asked for these as
 cv (2026-12-23): "Think about how to cut the friction of doing things ... Plays Overwatch has this installed. Says fk it might as well
 do them or rank up. Or it is for streamers, held accountable my chat ... All reps must be real."
 
-- [~] **Hands-free sets.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) Opt-in, offered once after a set. The alarm shows you on camera and the set starts
+- [x] **Hands-free sets.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) Opt-in, offered once after a set. The alarm shows you on camera and the set starts
   once you're in the exercise's own starting position for a second. The camera switches off after 3 minutes with nobody there. Camera
   screens hand the stream over instead of restarting it.
-- [~] **The finish.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) LevelUp used to minimize the instant a set between games ended, so nobody saw the reward. Now: TILT PAID / LAP DONE /
+- [x] **The finish.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) LevelUp used to minimize the instant a set between games ended, so nobody saw the reward. Now: TILT PAID / LAP DONE /
   SET DONE, SR and why, the fighter growing, then the game comes back by itself after 8 s.
-- [~] **Clean streak.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) Counted reps in a row without a form miss, across sets (`packages/session/src/clean.ts`). Quality, never
+- [x] **Clean streak.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) Counted reps in a row without a form miss, across sets (`packages/session/src/clean.ts`). Quality, never
   speed. A flawless full set earns 4 SR. Lost tracking, a turned camera and warm-up never break it. The rep note climbs a scale to the last rep.
-- [~] **Chat sees the debt.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) The stream widget shows the set owed, how long it has waited and the snoozes, then PAID, FLAWLESS or DODGED.
+- [x] **Chat sees the debt.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) The stream widget shows the set owed, how long it has waited and the snoozes, then PAID, FLAWLESS or DODGED.
   A viewer's challenge joins the set you owe: their exercise, the higher count.
-- [~] **Just a set.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) From Home (D) without a focus block; Home's main action while a game is open.
+- [x] **Just a set.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) From Home (D) without a focus block; Home's main action while a game is open.
 - [ ] `needs-cv` Try a hands-free set from the real desk: does it wait while you're sitting, and start once you're down?
 - [ ] **Friend rivalries.** Clean streak and gym rank against friends (with the Discord bot, Phase 2).
 
@@ -237,7 +243,7 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
   on Q; with no game open it just quits. The first work-loop set comes 60 minutes after the PC starts, then every 45. The
   alarm no longer offers "I won" (a self-claimed smaller set); "I lost" stays. `scripts/match-screen-check.mjs <clip>` runs
   the reader over a recording.
-- [~] **Match end v3: tuned on cv's real clips, sound-led and lighter.** ([PR 25](https://github.com/cvree/LevelUp/pull/25)) cv (2026-12-23) sent three Overwatch 2
+- [x] **Match end v3: tuned on cv's real clips, sound-led and lighter.** ([PR 25](https://github.com/cvree/LevelUp/pull/25)) cv (2026-12-23) sent three Overwatch 2
   victories: "KEEP IN MIND some players will play with the in game music turned off. So it must be able to go solely off the
   victory defeat" and "Consider only checking the screen when the audio q prompts it". The screen reader caught all three
   VICTORY! words within 0.5 s and had one real false read (gold gunfire sparks), now blocked (gold needs 30% ink and 6

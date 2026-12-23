@@ -1,12 +1,12 @@
-# Publishes the website to GitHub Pages (https://cvree.github.io/LevelUp/): the landing page in site/ plus the Rep Lab
-# in web/ at /try/, which runs the app's own counter, so it also redeploys when packages/ changes.
+# Publishes the website to GitHub Pages (https://cvree.github.io/LevelUp/): the home page and the Rep Lab (/try/)
+# from web/, with pictures from site/. Both run the app's own code, so it also redeploys when that changes.
 # Needs Settings → Pages → Source: "GitHub Actions" (only the owner can switch that on).
 name: Landing page
 
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'web/**', 'packages/**', 'src/renderer/src/pose/**', 'src/renderer/src/ui/draw.ts', 'scripts/build-site.mjs', '.github/workflows/pages.yml']
+    paths: ['site/**', 'web/**', 'packages/**', 'src/renderer/src/pose/**', 'src/renderer/src/ui/**', 'src/renderer/src/styles/**', 'src/main/widget-page.ts', 'src/shared/**', 'scripts/build-site.mjs', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:

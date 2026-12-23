@@ -2,7 +2,7 @@
 
 **Earn your game.** LevelUp is a Windows app that puts a ready check in front of gaming: focus first, then a short exercise set your webcam counts, then your game's Launch button unlocks.
 
-### [Try the rep counter in your browser](https://cvree.github.io/LevelUp/try/) · [Download for Windows](https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe) · [How it's built](docs/ENGINEERING.md)
+### [Do three push-ups in your browser](https://cvree.github.io/LevelUp/) · [Download for Windows](https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe) · [How it's built](docs/ENGINEERING.md)
 
 <p align="center"><img src="docs/media/level-up.gif" width="720" alt="Finishing a set: the counter hits 31 of 31, LEVEL UP slams onto the screen with LV 10 and new gear, then the Ready screen."></p>
 
@@ -89,7 +89,7 @@ Install [Node.js 22.12 or newer](https://nodejs.org), then double-click **`Start
 | `npm run test:e2e` | Build, then drive the real Electron app with Playwright and Chromium's fake camera |
 | `npm run test:e2e:linux` | Same, under `xvfb-run` for Linux machines without a display |
 | CI (`.github/workflows/ci.yml`) | Linux checks + end-to-end, Windows end-to-end, unsigned installers as artifacts |
-| `npm run site` | Build the website into `dist/site`: the landing page plus the Rep Lab at `/try/` |
+| `npm run site` | Build the website into `dist/site`: the home page plus the Rep Lab at `/try/` |
 | `npm run dist:win` | Build unsigned Windows installers (x64 and arm64) into `release/` |
 | `npm run assets` | Fetch and hash-check the bundled MediaPipe runtime and pose models (runs automatically before `dev` and `build`) |
 
@@ -106,8 +106,8 @@ src/main              Electron main process: security, app:// protocol, settings
 src/preload           the only bridge between UI and main (typed, minimal)
 src/renderer          screens, session controller, camera service, pose worker (MediaPipe), engine
 e2e                   end-to-end tests against the built app
-web                   the Rep Lab: the real counter on the website (/try/)
-site                  landing page (GitHub Pages)
+web                   the website: a playable home page and the Rep Lab (/try/), both on the app's own code
+site                  pictures and fonts for the website
 scripts               asset preparation, notices, repository checks, icon
 ```
 
