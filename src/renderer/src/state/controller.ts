@@ -269,11 +269,12 @@ export async function startCoachSet(said?: 'loss'): Promise<void> {
 
 /** Reps in the set the last setup step offers: enough to feel it, short enough to do right now. */
 export const FIRST_SET_REPS = 5
+const FIRST_SET = 'First set'
 
 /** First run: straight to a short, real, camera-counted set, instead of a focus block before anything happens. */
 export async function startFirstSet(): Promise<void> {
   const settings = await updateSettings({ onboarded: true })
-  const s = quickSet({ ...settings.routine, reps: FIRST_SET_REPS }, 'First set', now(), uid())
+  const s = quickSet({ ...settings.routine, reps: FIRST_SET_REPS }, FIRST_SET, now(), uid())
   api().log('onboarding.first_set', { exercise: s.move.exerciseId })
   await beginSet(s)
 }
@@ -435,6 +436,13 @@ export async function switchExercise(id: string): Promise<void> {
 export async function skip(): Promise<void> {
   const a = get().active
   if (!a || a.phase !== 'move') return
+  // Trying the app out isn't a set you owe: backing out of the very first one leaves no mark.
+  if (a.task === FIRST_SET && isQuickSet(a) && a.move.cameraCounted === 0 && get().history.length === 0) {
+    await persist(null)
+    go('lobby')
+    toast('No problem. Your first set is here whenever you want it.')
+    return
+  }
   await persist(skipSet(a, now()))
   api().log('session.skip', {})
   await goReady()

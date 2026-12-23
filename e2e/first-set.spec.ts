@@ -30,3 +30,21 @@ test('first run ends in a real camera-counted set, before any focus block', asyn
     await app.close()
   }
 })
+
+test('backing out of the first set leaves no mark', async () => {
+  const { app, win } = await launch()
+  try {
+    await expect(win.getByRole('heading', { name: /Study, move,/ })).toBeVisible()
+    for (let i = 0; i < 3; i++) await win.keyboard.press('Enter')
+    await win.getByRole('button', { name: /Do 5 push-ups/ }).click()
+    await expect(win.getByText("Let's set up your camera")).toBeVisible()
+    await win.keyboard.press('Escape')
+    await expect(win.getByTestId('move-total')).toHaveText('0')
+    await win.keyboard.press('s')
+    await win.getByRole('button', { name: 'Skip set' }).click()
+    await expect(win.getByText('No problem. Your first set is here whenever you want it.')).toBeVisible()
+    expect(await win.evaluate(() => (window as unknown as { __readyup: { store: { getState(): { history: unknown[] } } } }).__readyup.store.getState().history)).toEqual([])
+  } finally {
+    await app.close()
+  }
+})

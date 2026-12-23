@@ -127,7 +127,7 @@ export function bodyBox(frames: readonly PoseFrame[]): Box {
 
 /** The rectangle to draw the whole frame in so that `b` fills a w×h stage, clear of the count and the message line. */
 export function zoomTo(b: Box, w: number, h: number, frameAspect: number): { x: number; y: number; w: number; h: number } {
-  const area = { x: w * 0.08, y: h * 0.24, w: w * 0.84, h: h * 0.54 }
+  const area = { x: w * 0.15, y: h * 0.33, w: w * 0.78, h: h * 0.47 }
   const bw = Math.max(0.05, b.x1 - b.x0) * frameAspect
   const bh = Math.max(0.05, b.y1 - b.y0)
   const fh = Math.min(area.w / bw, area.h / bh)
