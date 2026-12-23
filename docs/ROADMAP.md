@@ -137,16 +137,16 @@ cv recorded a full set with the phone camera on the floor and asked for these as
 cv (2026-12-23): "Think about how to cut the friction of doing things ... Plays Overwatch has this installed. Says fk it might as well
 do them or rank up. Or it is for streamers, held accountable my chat ... All reps must be real."
 
-- [~] **Hands-free sets.** (PR_LINK) Opt-in, offered once after a set. The alarm shows you on camera and the set starts
+- [~] **Hands-free sets.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) Opt-in, offered once after a set. The alarm shows you on camera and the set starts
   once you're in the exercise's own starting position for a second. The camera switches off after 3 minutes with nobody there. Camera
   screens hand the stream over instead of restarting it.
-- [~] **The finish.** (PR_LINK) LevelUp used to minimize the instant a set between games ended, so nobody saw the reward. Now: TILT PAID / LAP DONE /
+- [~] **The finish.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) LevelUp used to minimize the instant a set between games ended, so nobody saw the reward. Now: TILT PAID / LAP DONE /
   SET DONE, SR and why, the fighter growing, then the game comes back by itself after 8 s.
-- [~] **Clean streak.** (PR_LINK) Counted reps in a row without a form miss, across sets (`packages/session/src/clean.ts`). Quality, never
+- [~] **Clean streak.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) Counted reps in a row without a form miss, across sets (`packages/session/src/clean.ts`). Quality, never
   speed. A flawless full set earns 4 SR. Lost tracking, a turned camera and warm-up never break it. The rep note climbs a scale to the last rep.
-- [~] **Chat sees the debt.** (PR_LINK) The stream widget shows the set owed, how long it has waited and the snoozes, then PAID, FLAWLESS or DODGED.
+- [~] **Chat sees the debt.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) The stream widget shows the set owed, how long it has waited and the snoozes, then PAID, FLAWLESS or DODGED.
   A viewer's challenge joins the set you owe: their exercise, the higher count.
-- [~] **Just a set.** (PR_LINK) From Home (D) without a focus block; Home's main action while a game is open.
+- [~] **Just a set.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) From Home (D) without a focus block; Home's main action while a game is open.
 - [ ] `needs-cv` Try a hands-free set from the real desk: does it wait while you're sitting, and start once you're down?
 - [ ] **Friend rivalries.** Clean streak and gym rank against friends (with the Discord bot, Phase 2).
 
