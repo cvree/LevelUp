@@ -21,11 +21,15 @@ describe('Rep Lab', () => {
   })
 
   it('the simple counter gets four of the six wrong', () => {
-    expect(Object.fromEntries(SCENARIOS.map((s) => [s.id, run(s.id).simple]))).toEqual({ clean: 10, half: 0, hips: 10, curls: 5, glitch: 12, floor: 0 })
+    expect(Object.fromEntries(SCENARIOS.map((s) => [s.id, run(s.id).simple]))).toEqual({ clean: 10, half: 0, hips: 10, curls: 5, glitch: 13, knees: 10 })
   })
 
   it('every half rep gets a reason', () => {
     expect(run('half').reasons).toEqual(Array(10).fill('not_deep_enough'))
+  })
+
+  it('push-ups on the knees are named, not just refused', () => {
+    expect(new Set(run('knees').reasons)).toEqual(new Set(['other_exercise']))
   })
 
   it('you can drive a full rep, and a half one does not count', () => {

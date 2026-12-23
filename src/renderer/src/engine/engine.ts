@@ -1,9 +1,9 @@
-import { LANDMARK_COUNT, type Landmark, type PoseFrame } from '@readyup/pose-types'
+import type { PoseFrame } from '@readyup/pose-types'
 import { PersonLock, RepCounter, RepTally, exerciseById, setupChecks, type CounterSnapshot, type RepEvent, type Thresholds } from '@readyup/exercise'
 import { generate, normalReps, presetById, type Segment } from '@readyup/sim'
 import { CameraService, type CameraDevice, type CameraState } from '../camera/CameraService'
 import { PHONE_DEVICE, PhoneLink } from '../camera/PhoneLink'
-import { PoseClient, type PoseResult, type PoseStatus } from '../pose/PoseClient'
+import { PoseClient, toFrame, type PoseResult, type PoseStatus } from '../pose/PoseClient'
 import type { ModelVariant } from '../pose/protocol'
 import { liveHint } from './hints'
 import { useApp, type SimSettings, type SourceKind } from './store'
@@ -32,19 +32,6 @@ const ANALYSIS_WIDTH = 640
 const LUMA_INTERVAL_MS = 600
 const SLOW_FPS = 15
 const SLOW_FPS_AFTER_MS = 6000
-
-function toFrame(r: PoseResult): PoseFrame {
-  let landmarks: Landmark[] | null = null
-  if (r.landmarks) {
-    landmarks = new Array(LANDMARK_COUNT)
-    for (let i = 0; i < LANDMARK_COUNT; i++) {
-      landmarks[i] = { x: r.landmarks[i * 4]!, y: r.landmarks[i * 4 + 1]!, z: r.landmarks[i * 4 + 2]!, visibility: r.landmarks[i * 4 + 3]! }
-    }
-  }
-  const w = r.world
-  const world = w && landmarks ? landmarks.map((l, i) => ({ x: w[i * 3]!, y: w[i * 3 + 1]!, z: w[i * 3 + 2]!, visibility: l.visibility })) : null
-  return { t: r.t, width: r.width, height: r.height, landmarks, world }
-}
 
 /**
  * Wires input (camera or simulation) → pose → counter → UI. The camera only runs while a camera

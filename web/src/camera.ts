@@ -1,5 +1,5 @@
 import type { PoseFrame } from '@readyup/pose-types'
-import { PoseClient, type PoseResult } from '../../src/renderer/src/pose/PoseClient'
+import { PoseClient, toFrame } from '../../src/renderer/src/pose/PoseClient'
 
 const ANALYSIS_WIDTH = 640
 /** Everything the tracker loads, so the wait can show real progress. It then comes out of the browser cache. */
@@ -11,14 +11,6 @@ export type CameraProblem = 'denied' | 'none' | 'busy' | 'download' | 'model' | 
 export class CameraError extends Error {
   constructor(readonly problem: CameraProblem) {
     super(problem)
-  }
-}
-
-function toFrame(r: PoseResult): PoseFrame {
-  const l = r.landmarks
-  return {
-    t: r.t, width: r.width, height: r.height,
-    landmarks: l ? Array.from({ length: l.length / 4 }, (_, i) => ({ x: l[i * 4]!, y: l[i * 4 + 1]!, z: l[i * 4 + 2]!, visibility: l[i * 4 + 3]! })) : null
   }
 }
 
