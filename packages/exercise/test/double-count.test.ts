@@ -158,3 +158,31 @@ describe('pose stabilizer', () => {
     }
   })
 })
+
+describe('slow cameras', () => {
+  // 15 fps is where one rep used to become two: a joint placed wrong at the wrong moment was held long enough to fake a bottom.
+  it.each([20, 15, 12])('glitchy tracking at %i fps never adds a rep', (fps) => {
+    const segs = presetById('full_normal')!.segments
+    let missed = 0
+    for (let seed = 1; seed <= 60; seed++) {
+      for (const glitchRate of [0.03, 0.08]) {
+        const n = runFrames(generate(segs, { fps, seed: seed * 97, glitchRate, noisePx: 2 })).count
+        expect(n).toBeLessThanOrEqual(10)
+        missed += 10 - n
+      }
+    }
+    // Being strict costs almost nothing: under 3 in 100 real reps.
+    expect(missed / 1200).toBeLessThan(0.03)
+  })
+
+  it('a joint that settles somewhere impossible is reported, and a repeated frame is ignored', () => {
+    const frames = presetFrames('full_normal')
+    const s = new PoseStabilizer()
+    for (const f of frames.slice(0, 5)) s.update(f)
+    const moved = (f: PoseFrame): PoseFrame => ({ ...f, landmarks: f.landmarks!.map((l, i) => (i === 15 ? { ...l, x: 0.95, y: 0.05 } : l)) })
+    const out = frames.slice(5, 9).map((f) => s.update(moved(f)))
+    expect(out.map((o) => o.relocated)).toEqual([[], [], [], [15]])
+    const again = s.update({ ...frames[8]!, landmarks: frames[0]!.landmarks })
+    expect(again.frame.landmarks![15]!.x).toBeCloseTo(0.95)
+  })
+})

@@ -60,6 +60,11 @@ export interface StabilizedFrame {
   reacquired: boolean
   /** Joints held at their last position on this frame because they jumped impossibly far. */
   held: number
+  /**
+   * Joints that settled somewhere a body couldn't have moved them to: the model changed its mind. A rep measured on
+   * one of these can't be trusted, so it shouldn't finish.
+   */
+  relocated: number[]
 }
 
 /** The joints that carry the body. Hands, feet and face follow these. */
@@ -74,6 +79,8 @@ interface JointState {
   fz: OneEuroFilter | null
   out: Landmark
   holds: number
+  /** Frames in a row this joint has moved believably since it was (re)placed. */
+  settled: number
 }
 
 /** Torso length in pixels (shoulder midpoint to hip midpoint), or shoulder width when side on and folded. */
@@ -93,6 +100,9 @@ export function torsoPx(lms: readonly Landmark[], width: number, height: number)
   // Never let a folded or edge-on torso make every move look impossibly fast.
   return Math.max(torso, shoulders, Math.min(width, height) * 0.08)
 }
+
+/** A freshly placed joint has no history to defend: until it settles, a jump replaces it instead of being held back. */
+const SETTLED_FRAMES = 1
 
 export class PoseStabilizer {
   private joints: JointState[] | null = null
@@ -114,13 +124,15 @@ export class PoseStabilizer {
     if (!raw) {
       // Nobody this frame: pass that on honestly. A long gap starts the next pose fresh.
       if (this.lastSeenT !== null && frame.t - this.lastSeenT > this.opts.resetAfterMs) this.joints = null
-      return { frame, reacquired: false, held: 0 }
+      return { frame, reacquired: false, held: 0, relocated: [] }
     }
     const gapReset = this.lastSeenT !== null && frame.t - this.lastSeenT > this.opts.resetAfterMs
-    if (!this.joints || gapReset || this.lastT === null || frame.t <= this.lastT) {
+    // The same moment twice (a repeated camera frame) says nothing new.
+    if (this.joints && frame.t === this.lastT) return { frame: this.emit(frame), reacquired: false, held: 0, relocated: [] }
+    if (!this.joints || gapReset || this.lastT === null || frame.t < this.lastT) {
       const reacquired = this.joints !== null || gapReset
       this.start(frame)
-      return { frame: this.emit(frame), reacquired, held: 0 }
+      return { frame: this.emit(frame), reacquired, held: 0, relocated: [] }
     }
 
     const dt = (frame.t - this.lastT) / 1000
@@ -138,22 +150,23 @@ export class PoseStabilizer {
       this.bodyJumpFrames += 1
       if (this.bodyJumpFrames > this.opts.maxHoldFrames) {
         this.start(frame)
-        return { frame: this.emit(frame), reacquired: true, held: 0 }
+        return { frame: this.emit(frame), reacquired: true, held: 0, relocated: [] }
       }
       this.lastT = frame.t
       this.lastSeenT = frame.t
       for (const j of prev) j.out = { ...j.out, visibility: j.out.visibility * (1 - this.opts.visibilityAlpha) }
-      return { frame: this.emit(frame), reacquired: false, held: prev.length }
+      return { frame: this.emit(frame), reacquired: false, held: prev.length, relocated: [] }
     }
     this.bodyJumpFrames = 0
 
     let held = 0
+    const relocated: number[] = []
     const va = this.opts.visibilityAlpha
     for (let i = 0; i < prev.length; i++) {
       const j = prev[i]!
       const l = raw[i]!
       const vis = j.out.visibility + (l.visibility - j.out.visibility) * va
-      if (jumped[i] && j.holds < this.opts.maxHoldFrames) {
+      if (jumped[i] && j.settled >= SETTLED_FRAMES && j.holds < this.opts.maxHoldFrames) {
         j.holds += 1
         held += 1
         // Held joints fade a little, so a joint that keeps glitching drops out of view rather than lying.
@@ -165,7 +178,9 @@ export class PoseStabilizer {
         j.fx?.reset()
         j.fy?.reset()
         j.fz?.reset()
-      }
+        relocated.push(i)
+        j.settled = 0
+      } else j.settled += 1
       j.holds = 0
       j.out = {
         x: j.fx ? j.fx.filter(l.x, frame.t) : l.x,
@@ -176,7 +191,7 @@ export class PoseStabilizer {
     }
     this.lastT = frame.t
     this.lastSeenT = frame.t
-    return { frame: this.emit(frame), reacquired: false, held }
+    return { frame: this.emit(frame), reacquired: false, held, relocated }
   }
 
   private start(frame: PoseFrame): void {
@@ -188,7 +203,7 @@ export class PoseStabilizer {
         o.filter(v, frame.t)
         return o
       }
-      return { fx: f(l.x), fy: f(l.y), fz: f(l.z), out: { ...l }, holds: 0 }
+      return { fx: f(l.x), fy: f(l.y), fz: f(l.z), out: { ...l }, holds: 0, settled: 0 }
     })
     this.lastT = frame.t
     this.lastSeenT = frame.t

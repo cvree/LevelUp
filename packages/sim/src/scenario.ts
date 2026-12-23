@@ -48,6 +48,8 @@ export interface ScenarioOptions {
    * "visible". Real pose models do this; it is how a glitch fakes a top mid-rep and a rep counts twice.
    */
   glitchRate: number
+  /** Camera turned this many degrees away from side-on. */
+  turnDeg: number
 }
 
 export const DEFAULT_SCENARIO_OPTIONS: ScenarioOptions = {
@@ -62,7 +64,8 @@ export const DEFAULT_SCENARIO_OPTIONS: ScenarioOptions = {
   farGarbage: false,
   dropouts: [],
   sideFlipAtMs: null,
-  glitchRate: 0
+  glitchRate: 0,
+  turnDeg: 0
 }
 
 type PoseAt = (tLocal: number, rand: () => number) => BodyPose | null
@@ -145,7 +148,7 @@ export function generate(segments: Segment[], options: Partial<ScenarioOptions> 
         ? project(body, {
             width: o.width, height: o.height, scale: 340, originX: 120, floorY: o.height - 90,
             nearSide: near, nearVisibility: o.nearVisibility, farVisibility: o.farVisibility,
-            noisePx: o.noisePx, farGarbage: o.farGarbage, rand, gauss
+            noisePx: o.noisePx, farGarbage: o.farGarbage, turnDeg: o.turnDeg, rand, gauss
           })
         : null
       if (landmarks && o.glitchRate > 0 && rand() < o.glitchRate) {

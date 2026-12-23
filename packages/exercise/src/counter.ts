@@ -2,7 +2,7 @@ import { LANDMARK_NAMES, type Landmark, type PoseFrame } from '@readyup/pose-typ
 import { messageFor } from './messages'
 import { EXERCISE_NAMES } from './names'
 import { OneEuroFilter } from './one-euro'
-import { SideSelector, meanVisibility } from './side'
+import { SideSelector, meanVisibility, turnRatio } from './side'
 import { PoseStabilizer } from './stabilize'
 import type {
   CounterSnapshot, ExerciseDefinition, GateResult, Phase, ReasonCode, RepEvent, RepMetrics, Signals, Thresholds
@@ -14,6 +14,11 @@ interface Attempt {
   max: number
   visSum: number
   visN: number
+  /**
+   * The way back up was seen: at least one frame between the bottom and the top. A joint can't teleport from bent
+   * to straight, so without one the "rep" was a tracking jump.
+   */
+  sawWayUp: boolean
 }
 
 /** Tracks movement while not in a countable state, so we can explain why it didn't count. */
@@ -41,6 +46,9 @@ const STILL_BAND_DEG = 6
 const STILL_MS = 400
 /** How far under your own straight-arm angle the top line sits (degrees). */
 const LOCKOUT_MARGIN_DEG = 5
+
+/** How long the camera angle is averaged over before it counts as turned (ms). */
+const TURN_SETTLE_MS = 800
 
 const FRIENDLY_JOINT: Record<string, string> = {
   SHOULDER: 'shoulder', ELBOW: 'elbow', WRIST: 'wrist', HIP: 'hips', KNEE: 'knee', ANKLE: 'feet'
@@ -118,6 +126,25 @@ export class RepCounter {
   }
 
   private lastT = 0
+  /** Smoothed `turnRatio`, over about a second. */
+  private turn: { v: number; t: number; since: number } | null = null
+
+  private get turned(): boolean {
+    const limit = this.def.turnedRatio
+    return limit !== null && this.turn !== null && this.turn.t - this.turn.since >= TURN_SETTLE_MS && this.turn.v > limit
+  }
+
+  private trackTurn(ratio: number | null, t: number): void {
+    if (ratio === null) return
+    const c = this.turn
+    // A folded torso can make the ratio explode for a frame; cap it so it can't dominate the average.
+    const r = Math.min(ratio, 2)
+    if (!c || t - c.t > TURN_SETTLE_MS) this.turn = { v: r, t, since: t }
+    else {
+      c.v += (r - c.v) * Math.min(1, (t - c.t) / TURN_SETTLE_MS)
+      c.t = t
+    }
+  }
 
   /** Clears count, phase and history. Keeps thresholds. */
   reset(): void {
@@ -134,6 +161,7 @@ export class RepCounter {
     this.dwell = 0
     this.still = null
     this.plateaus = []
+    this.turn = null
   }
 
   /**
@@ -160,7 +188,9 @@ export class RepCounter {
     // Everything below reads the steadied pose, never the raw one (see PoseStabilizer).
     const st = this.stabilizer.update(input)
     const frame = st.frame
-    if (st.reacquired && MID_REP.has(this.phase)) {
+    const side0 = this.sides.side
+    const relocated = side0 !== null && this.def.requiredJoints(side0).some((j) => st.relocated.includes(j))
+    if ((st.reacquired || relocated) && MID_REP.has(this.phase)) {
       // The model lost you and found you again (or locked on to something else). Don't finish a rep across it.
       this.emit(events, 'voided', 'tracking_lost', t, this.attemptMetrics(t, this.sides.side))
       this.toWaiting(t)
@@ -183,6 +213,7 @@ export class RepCounter {
 
     const raw = this.def.primary(frame, side)
     const s = this.filter.filter(raw, t)
+    this.trackTurn(turnRatio(frame, side), t)
     const gates = this.def.gates(frame, side, this.th)
     const failing = gates.find((g) => !g.pass)
     const vis = meanVisibility(frame, required)
@@ -206,7 +237,7 @@ export class RepCounter {
     if (!gatesOk && failing) {
       this.outOfPosition(s, t, failing, side, vis, events)
     } else {
-      this.step(s, t, side, vis, events, failing !== undefined)
+      this.step(s, raw, t, side, vis, events, failing !== undefined)
     }
 
     if (this.attempt && t - this.attempt.start > this.th.maxRepMs && MID_REP.has(this.phase)) {
@@ -253,7 +284,7 @@ export class RepCounter {
    * @param failingNow a gate is failing on this frame but still within tolerance. A rep may
    *   neither start from nor finish at the top until every gate passes again.
    */
-  private step(s: number, t: number, side: CounterSnapshot['side'], vis: number, events: RepEvent[], failingNow: boolean): void {
+  private step(s: number, raw: number, t: number, side: CounterSnapshot['side'], vis: number, events: RepEvent[], failingNow: boolean): void {
     const th = this.th
     const top = this.effectiveTop
     switch (this.phase) {
@@ -271,7 +302,7 @@ export class RepCounter {
         if (s < top - th.hysteresisDeg) {
           this.phase = 'descending'
           this.dwell = 0
-          this.attempt = { start: this.lastTopT, min: s, max: top, visSum: vis, visN: 1 }
+          this.attempt = { start: this.lastTopT, min: s, max: top, visSum: vis, visN: 1, sawWayUp: false }
         } else {
           this.lastTopT = t
         }
@@ -283,12 +314,14 @@ export class RepCounter {
         } else if (s >= top) {
           const a = this.attempt
           if (a && a.min < top - th.noiseDipDeg) {
-            this.emit(events, 'rejected', 'not_deep_enough', t, this.attemptMetrics(t, side))
+            // From an angle a full rep looks shallow, so "go lower" would be wrong advice.
+            this.emit(events, 'rejected', this.turned ? 'camera_angle' : 'not_deep_enough', t, this.attemptMetrics(t, side))
           }
           this.backToTop(t)
         }
         break
       case 'bottom':
+        this.noteWayUp(raw, top)
         if (s > th.bottom + th.hysteresisDeg) {
           this.phase = 'ascending'
           this.dwell = 0
@@ -296,13 +329,16 @@ export class RepCounter {
         }
         break
       case 'ascending':
+        this.noteWayUp(raw, top)
         this.ascendMax = Math.max(this.ascendMax, s)
         if (s >= top && failingNow) {
           // Hold here: either the gate recovers (and the rep completes) or it fails for good.
           this.dwell = 0
         } else if (this.held(s >= top)) {
           const m = this.attemptMetrics(t, side)
-          if (m.durationMs < th.minRepMs) {
+          if (!this.attempt?.sawWayUp) {
+            this.emit(events, 'voided', 'tracking_lost', t, m)
+          } else if (m.durationMs < th.minRepMs) {
             this.emit(events, 'rejected', 'too_fast', t, m)
           } else {
             this.count += 1
@@ -320,6 +356,10 @@ export class RepCounter {
         }
         break
     }
+  }
+
+  private noteWayUp(raw: number, top: number): void {
+    if (this.attempt && raw > this.th.bottom && raw < top) this.attempt.sawWayUp = true
   }
 
   /** Gates failing beyond tolerance: abandon any rep, and explain cycles done out of position. */
@@ -425,6 +465,6 @@ export class RepCounter {
     t: number, tracking: CounterSnapshot['tracking'], missingJoints: string[], signals: Signals, gates: GateResult[], events: RepEvent[],
     pose: Landmark[] | null
   ): CounterSnapshot {
-    return { t, phase: this.phase, side: this.sides.side, tracking, missingJoints, signals, gates, count: this.count, events, pose, top: this.effectiveTop }
+    return { t, phase: this.phase, side: this.sides.side, turned: this.turned, tracking, missingJoints, signals, gates, count: this.count, events, pose, top: this.effectiveTop }
   }
 }

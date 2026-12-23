@@ -25,7 +25,9 @@ export const squat: ExerciseDefinition = {
   name: 'Squats',
   beta: false,
   view: 'side_or_angle',
+  turnedRatio: 0.52,
   defaultThresholds: SQUAT_THRESHOLDS,
+  cues: { deeper: 'Deeper.', lockout: 'Stand all the way up.' },
   copy: {
     unit: 'squats',
     primaryLabel: 'Knee',

@@ -5,7 +5,7 @@ import { CameraService, cameraDisplayName } from '../camera/CameraService'
 import { engine, type FrameView } from '../engine/engine'
 import { useApp } from '../engine/store'
 import * as C from '../state/controller'
-import { playRepTick } from '../state/sound'
+import { callRep, warmVoice } from '../state/voice'
 import { useStore } from '../state/store'
 import { BonesSmoother, containRect, drawPose } from '../ui/draw'
 import { Beta, Kbd, ReadyCheck, Sheet, Shell, useKeys } from '../ui/kit'
@@ -48,6 +48,7 @@ export function CameraView({ ghost, onSkip, hud, frameOk, overlay, debug = false
   const deviceCount = useApp((s) => s.devices.length)
   const lastEvent = useApp((s) => s.repLog[0])
   const sound = useStore((s) => s.settings.sound)
+  const voice = useStore((s) => s.settings.voice)
   const [expanded, setExpanded] = useState(false)
   const [flash, setFlash] = useState<'counted' | 'missed' | null>(null)
   const mirrorRef = useRef(mirror)
@@ -114,7 +115,7 @@ export function CameraView({ ghost, onSkip, hud, frameOk, overlay, debug = false
     seenEvent.current = lastEvent
     const counted = lastEvent.outcome === 'counted'
     setFlash(counted ? 'counted' : 'missed')
-    if (counted && hud && sound) playRepTick(engine.tally.total >= hud.target)
+    if (hud) callRep(lastEvent, engine.tally.total, hud.target, engine.counter.exercise, { voice, sound })
     const id = window.setTimeout(() => setFlash(null), FLASH_MS)
     return () => window.clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reacts to new rep events only
@@ -404,7 +405,10 @@ export function Move(): React.JSX.Element {
   const lastEvent = useApp((s) => s.repLog[0])
   const [skipOpen, setSkipOpen] = useState(false)
 
-  useKeys({ s: () => setSkipOpen(true) })
+  const voice = settings.voice
+  const toggleVoice = (): void => void C.updateSettings({ voice: !voice })
+  useKeys({ s: () => setSkipOpen(true), v: toggleVoice })
+  useEffect(warmVoice, [])
 
   if (!active || active.phase !== 'move') return <Shell title="Move"><p className="lead">Loading…</p></Shell>
   const def = exerciseById(active.move.exerciseId)
@@ -446,6 +450,7 @@ export function Move(): React.JSX.Element {
             <button className="btn ghost" onClick={() => C.go('setup', 'move')}>Camera setup</button>
             <button className="btn link" onClick={() => setSkipOpen(true)}>Skip this set <Kbd>S</Kbd></button>
           </div>
+          <label className="check"><input type="checkbox" checked={voice} onChange={toggleVoice} data-testid="voice-toggle" /> Count out loud <Kbd>V</Kbd></label>
           <p className="fine">On the picture: <Kbd>F</Kbd> fills the window, <Kbd>M</Kbd> mirrors, <Kbd>C</Kbd> switches camera.</p>
         </aside>
       </section>
