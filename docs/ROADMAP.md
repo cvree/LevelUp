@@ -112,7 +112,7 @@ cv recorded a full set with the phone camera on the floor and asked for these as
   only fires when the knee is clearly bent and down.
 - [~] **Steadier bones.** ([PR 24](https://github.com/cvree/LevelUp/pull/24)) The bones draw the counter's steadied pose, One-Euro smoothed for the eye, fade over
   0.3 s on a dropout instead of blinking, and the highlighted limb is the one being measured (the leg for squats, not the arm).
-- [~] **Skips cost something, tiny sets earn little.** A skipped set costs 15 SR and the win streak, plays no fanfare, and stays owed:
+- [x] **Skips cost something, tiny sets earn little.** ([PR 26](https://github.com/cvree/LevelUp/pull/26), merged) A skipped set costs 15 SR and the win streak, plays no fanfare, and stays owed:
   the alarm rings again after the next game, still as a defeat set if you lost. Placements aren't used up by a skip. Sets under 8 reps
   earn their share of the SR, so a 1-rep routine can't farm the ladder.
 - [~] **Coach out loud.** The count and short fixes ("Lower.", "Lock out.") are spoken with the PC's own voice, on by default, V to
