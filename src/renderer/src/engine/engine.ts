@@ -190,7 +190,8 @@ export class Engine {
     if (s.status === 'live' && s.deviceId && (!settings.camera || settings.camera.deviceId !== s.deviceId)) {
       await window.readyup.updateSettings({ camera: { deviceId: s.deviceId, label: s.label ?? '' } })
     }
-    if (!this.cameraWanted) this.camera.stop()
+    // Switched to simulated input while the camera was still starting: it isn't needed after all.
+    if (!this.cameraWanted || this.source !== 'live') this.camera.stop()
   }
 
   private startLoop(video: HTMLVideoElement): void {
@@ -390,7 +391,7 @@ export class Engine {
       this.lock.reset()
     }
     window.readyup.log('camera.state', { status: s.status, width: s.width, height: s.height, frameRate: s.frameRate, startMs: s.startMs })
-    if (s.status === 'disconnected' || s.status === 'stalled') this.interrupt()
+    if (this.source === 'live' && (s.status === 'disconnected' || s.status === 'stalled')) this.interrupt()
   }
 
   private onModel(s: PoseStatus): void {
