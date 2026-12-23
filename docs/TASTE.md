@@ -89,7 +89,7 @@ summaries of their taste from other chats; screenshots described in words._
 
 Lasting preferences from PR reviews, newest first. Format: `YYYY-MM-DD · rule · (PR link)`.
 
-- 2026-12-23 · The website should be "undeniably good, usable, interesting, powerful": something you play, running the app's own code. · (PR_LINK)
+- 2026-12-23 · The website should be "undeniably good, usable, interesting, powerful": something you play, running the app's own code. · ([PR 31](https://github.com/cvree/LevelUp/pull/31))
 - 2026-12-23 · Design for the Overwatch player with a PC and a phone who says "fk it might as well do them", and the streamer "held accountable
   by chat". Cut every step between the match and the set, and give "utter dopamine" while staying "tasteful, elegant & classy" and "utterly cool". Every rep
   is real: reward good reps in a row, never speed. · ([PR 30](https://github.com/cvree/LevelUp/pull/30))

@@ -96,7 +96,7 @@ The phases below are ordered for that.
   Fighter: level 1 is bones only; 12 body parts unlock at rep milestones per group and fill out (`FIGHTER_PARTS`).
   Bones are clipped to the picture for users; joints predicted off-picture only show in Diagnostics (cv 12-17).
 
-- [~] **A website you play.** (PR_LINK) cv (2026-12-23): make "the site undeniably good, usable, interesting, powerful". The home page
+- [~] **A website you play.** ([PR 31](https://github.com/cvree/LevelUp/pull/31)) cv (2026-12-23): make "the site undeniably good, usable, interesting, powerful". The home page
   (`web/index.html`) is a ready check: hold a button for three push-ups, judged by the app's own `RepCounter`, and the page turns
   acid green with READY. Below it: six tricks next to a simple counter, a match won, lost or skipped on the real stream widget, and
   two sliders that run the app's fighter, level and gym-rank code over days shown up and days skipped. `web/test/model.test.ts` and
