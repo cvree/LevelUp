@@ -150,6 +150,8 @@ export interface ExerciseDefinition {
   primary(frame: PoseFrame, side: Side): number
   /** A second, view-independent measure of depth (see LiftTracker). */
   lift?: LiftDefinition
+  /** Just standing there passes the position gates, so position alone can't tell you from a bystander (see PersonLock). */
+  commonPose?: boolean
   /** The three joints whose angle is `primary`, so the screen can light up the limb being measured. */
   primaryJoints(side: Side): readonly [number, number, number]
   /** Position gates. All must pass for a rep to count. */

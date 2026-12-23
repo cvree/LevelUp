@@ -1,10 +1,12 @@
+import type { PoseView } from '@readyup/exercise'
+
 /** Messages between the UI thread and the pose worker. */
 export type Delegate = 'GPU' | 'CPU'
 export type ModelVariant = 'full' | 'lite'
 
 export type ToWorker =
   | { type: 'init'; wasmBase: string; modelUrl: string; delegate: Delegate; variant: ModelVariant }
-  | { type: 'frame'; bitmap: ImageBitmap; t: number }
+  | { type: 'frame'; bitmap: ImageBitmap; t: number; /** What the model may see; null for the whole frame. */ view: PoseView | null }
   | { type: 'close' }
 
 export type FromWorker =

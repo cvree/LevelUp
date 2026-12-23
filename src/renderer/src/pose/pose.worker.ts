@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
+import type { PoseView } from '@readyup/exercise'
 import type { FromWorker, ToWorker } from './protocol'
 
 // Runs MediaPipe Pose Landmarker off the UI thread. Frames arrive as transferred ImageBitmaps,
@@ -10,6 +11,31 @@ let lastTs = 0
 
 function post(msg: FromWorker, transfer: Transferable[] = []): void {
   ctx.postMessage(msg, transfer)
+}
+
+/** Painted over the parts of the picture the model must not look at. */
+const COVER = '#6e6e6e'
+let cover: OffscreenCanvas | null = null
+
+/** The frame with everything outside (or inside) a box painted over, so the model can't follow somebody there. */
+function covered(bitmap: ImageBitmap, view: PoseView): OffscreenCanvas | ImageBitmap {
+  const { width: w, height: h } = bitmap
+  if (!cover || cover.width !== w || cover.height !== h) cover = new OffscreenCanvas(w, h)
+  const c = cover.getContext('2d')
+  if (!c) return bitmap
+  const x = Math.floor(view.box.x0 * w)
+  const y = Math.floor(view.box.y0 * h)
+  const bw = Math.ceil(view.box.x1 * w) - x
+  const bh = Math.ceil(view.box.y1 * h) - y
+  c.fillStyle = COVER
+  if (view.mode === 'only') {
+    c.fillRect(0, 0, w, h)
+    if (bw > 0 && bh > 0) c.drawImage(bitmap, x, y, bw, bh, x, y, bw, bh)
+  } else {
+    c.drawImage(bitmap, 0, 0)
+    c.fillRect(x, y, bw, bh)
+  }
+  return cover
 }
 
 ctx.onmessage = async (e: MessageEvent<ToWorker>) => {
@@ -44,7 +70,7 @@ ctx.onmessage = async (e: MessageEvent<ToWorker>) => {
       const ts = Math.max(lastTs + 1, Math.round(msg.t))
       lastTs = ts
       const t0 = performance.now()
-      const res = landmarker.detectForVideo(bitmap, ts)
+      const res = landmarker.detectForVideo(msg.view ? covered(bitmap, msg.view) : bitmap, ts)
       const inferenceMs = performance.now() - t0
       const pose = res.landmarks[0]
       let landmarks: Float32Array | null = null

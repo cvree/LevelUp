@@ -1,3 +1,4 @@
+import type { PoseView } from '@readyup/exercise'
 import type { Delegate, FromWorker, ModelVariant, ToWorker } from './protocol'
 
 export type DelegatePreference = 'auto' | Delegate
@@ -92,13 +93,13 @@ export class PoseClient {
   }
 
   /** Takes ownership of the bitmap. Returns false if the frame was dropped. */
-  submit(bitmap: ImageBitmap, t: number): boolean {
+  submit(bitmap: ImageBitmap, t: number, view: PoseView | null = null): boolean {
     if (!this.worker || !this.ready || this.busy) {
       bitmap.close()
       return false
     }
     this.busy = true
-    const msg: ToWorker = { type: 'frame', bitmap, t }
+    const msg: ToWorker = { type: 'frame', bitmap, t, view }
     this.worker.postMessage(msg, [bitmap])
     return true
   }

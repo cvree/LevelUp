@@ -79,6 +79,7 @@ export const squat: ExerciseDefinition = {
   },
 
   lift: SQUAT_LIFT,
+  commonPose: true,
 
   extraSignals(frame, side) {
     const p = sidePoints(frame, side)

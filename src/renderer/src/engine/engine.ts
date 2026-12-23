@@ -1,5 +1,5 @@
 import { LANDMARK_COUNT, type Landmark, type PoseFrame } from '@readyup/pose-types'
-import { RepCounter, RepTally, exerciseById, setupChecks, type CounterSnapshot, type RepEvent, type Thresholds } from '@readyup/exercise'
+import { PersonLock, RepCounter, RepTally, exerciseById, setupChecks, type CounterSnapshot, type RepEvent, type Thresholds } from '@readyup/exercise'
 import { generate, normalReps, presetById, type Segment } from '@readyup/sim'
 import { CameraService, type CameraDevice, type CameraState } from '../camera/CameraService'
 import { PHONE_DEVICE, PhoneLink } from '../camera/PhoneLink'
@@ -52,6 +52,9 @@ function toFrame(r: PoseResult): PoseFrame {
  */
 export class Engine {
   counter = new RepCounter(exerciseById('push_up'))
+  /** Keeps the tracking on the person exercising when somebody else is in view. Live camera only. */
+  private lock = new PersonLock(this.counter.exercise)
+  private midRep = false
   readonly tally = new RepTally()
   private camera: CameraService | null = null
   /** The phone camera over Wi-Fi. Created on first use, so tests and older windows without the bridge are unaffected. */
@@ -208,7 +211,7 @@ export class Engine {
               const h = Math.round((ANALYSIS_WIDTH * video.videoHeight) / video.videoWidth)
               createImageBitmap(video, { resizeWidth: ANALYSIS_WIDTH, resizeHeight: h, resizeQuality: 'low' })
                 .then((bmp) => {
-                  if (!this.pose.submit(bmp, now)) this.captureStartedAt.delete(now)
+                  if (!this.pose.submit(bmp, now, this.lock.view)) this.captureStartedAt.delete(now)
                 })
                 .catch(() => this.captureStartedAt.delete(now))
                 .finally(() => {
@@ -259,7 +262,8 @@ export class Engine {
     // A result that was still in flight when the camera was switched away must not touch the running set.
     if (this.source !== 'live') return
     this.maybeSwitchToLite(now)
-    this.process(toFrame(r))
+    const frame = toFrame(r)
+    if (this.lock.update(frame, this.midRep)) this.process(frame)
   }
 
   /** If tracking stays below 15 fps on the full model, switch to the lite model once. */
@@ -318,6 +322,7 @@ export class Engine {
   private process(frame: PoseFrame): void {
     const before = this.tally.cameraCounted
     const snap = this.counter.update(frame)
+    this.midRep = snap.phase !== 'waiting' && snap.phase !== 'top'
     this.tally.setCameraCounted(this.baseCount + snap.count)
     this.poseRing.push({ t: frame.t, landmarks: frame.landmarks ? frame.landmarks.map((l) => [l.x, l.y, l.z, l.visibility]) : null })
     if (this.poseRing.length > POSE_RING) this.poseRing.shift()
@@ -380,7 +385,10 @@ export class Engine {
 
   private onCamera(s: CameraState): void {
     useApp.setState({ camera: s })
-    if (s.status === 'live') this.liveSince = performance.now()
+    if (s.status === 'live') {
+      this.liveSince = performance.now()
+      this.lock.reset()
+    }
     window.readyup.log('camera.state', { status: s.status, width: s.width, height: s.height, frameRate: s.frameRate, startMs: s.startMs })
     if (s.status === 'disconnected' || s.status === 'stalled') this.interrupt()
   }
@@ -396,6 +404,8 @@ export class Engine {
   setExercise(id: string, restore?: { cameraCounted: number }): void {
     const def = exerciseById(id)
     this.counter = new RepCounter(def)
+    this.lock = new PersonLock(def)
+    this.midRep = false
     this.tally.reset()
     if (restore) {
       // After a restart, reps already counted by the camera carry over.
