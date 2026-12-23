@@ -154,7 +154,8 @@ export function gymRank(records: readonly SessionRecord[], now: number, quota: n
     let shielded = false
     const floor = Math.floor(sr / DIVISION_SR) * DIVISION_SR
     if (!placement && delta < 0 && sr + delta < floor && floor > 0) {
-      if (shield) {
+      // Protection is for bad days, not for skipping.
+      if (shield && !skipped) {
         shield = false
         shielded = true
         parts.push({ label: 'Demotion protection', sr: floor - (sr + delta) })
