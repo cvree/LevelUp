@@ -12,6 +12,7 @@ import { Lobby } from './screens/Lobby'
 import { Onboarding } from './screens/Onboarding'
 import { Ready } from './screens/Ready'
 import { Season } from './screens/Season'
+import { SetDone } from './screens/SetDone'
 import { Settings } from './screens/Settings'
 import { LevelUpBurst } from './ui/LevelUpBurst'
 import { QuitGuard } from './ui/QuitGuard'
@@ -59,6 +60,7 @@ export function App(): React.JSX.Element {
       {screen === 'diagnostics' && <Diagnostics />}
       {screen === 'flex' && <Flex />}
       {screen === 'alarm' && <Alarm />}
+      {screen === 'setdone' && <SetDone />}
       {screen === 'season' && <Season />}
       <RankMoment />
       <QuitGuard />

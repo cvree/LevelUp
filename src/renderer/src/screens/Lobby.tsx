@@ -35,9 +35,12 @@ export function Lobby(): React.JSX.Element {
   const game = C.chosenGame(settings)
   const isReady = active?.phase === 'ready'
   const inProgress = active && !isReady
+  // With a game open nobody is about to study: the next action is a set.
+  const playing = useStore((s) => s.coach?.mode === 'game')
 
   useKeys({
-    Enter: () => (isReady ? void C.launch() : inProgress ? C.continueActive() : void C.startFocus(task)),
+    Enter: () => (isReady ? void C.launch() : inProgress ? C.continueActive() : playing ? void C.startJustASet() : void C.startFocus(task)),
+    d: () => { if (!active) void C.startJustASet() },
     h: () => C.go('history'),
     e: () => C.go('settings'),
     r: () => setRecapping(true),
@@ -45,12 +48,13 @@ export function Lobby(): React.JSX.Element {
   }, ['Enter'])
 
   useEffect(() => {
-    if (!inProgress && !isReady) document.getElementById('task')?.focus()
-  }, [inProgress, isReady])
+    if (!inProgress && !isReady && !playing) document.getElementById('task')?.focus()
+  }, [inProgress, isReady, playing])
 
   // A waiting viewer challenge is the next Move set, so Home shows that set rather than the usual routine.
   const head = settings.challenges.enabled ? challengeView?.state.queue[0] : undefined
   const next = head ? { ...settings, routine: routineForChallenge(settings.routine, head) } : settings
+  const owed = C.homeSet()
   const slots = slotsFor(next, active, t)
   useStore((s) => s.rank) // re-render when rank readings arrive
   const track = C.track()
@@ -92,7 +96,19 @@ export function Lobby(): React.JSX.Element {
           </>
         )}
 
-        {!active && (
+        {!active && playing && (
+          <>
+            <h1 className="display">Between games?</h1>
+            <QuotaRow p={progress} />
+            <p className="lead">Get a set in while you queue. It counts for your gym rank, and the next alarm starts over.</p>
+            <div className="row">
+              <button className="btn primary big" onClick={() => void C.startJustASet()} data-testid="just-a-set">Do {owed.reps} {exerciseById(owed.exerciseId).copy.unit} <Kbd>Enter</Kbd></button>
+              <button className="btn ghost" onClick={() => void C.startFocus(task)}>Start focus instead</button>
+            </div>
+          </>
+        )}
+
+        {!active && !playing && (
           <>
             <h1 className="display">Next up: focus.</h1>
             <QuotaRow p={progress} />
@@ -103,6 +119,7 @@ export function Lobby(): React.JSX.Element {
             <ReadyCheck {...slots} />
             <div className="row">
               <button className="btn primary big" onClick={() => void C.startFocus(task)}>Start focus <Kbd>Enter</Kbd></button>
+              <button className="btn" onClick={() => void C.startJustASet()} data-testid="just-a-set">Just a set <Kbd>D</Kbd></button>
               <button className="btn ghost" onClick={() => C.go('settings')}>Edit routine</button>
             </div>
             <p className="quiet-line">

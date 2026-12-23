@@ -125,6 +125,7 @@ export class CoachRunner {
       ringing: isRinging(this.s, this.now()),
       reason: this.s.due?.reason ?? null,
       listen: this.listening() ? this.s.game : null,
+      owedSince: this.s.due && this.s.due.ringsAt <= this.now() ? this.s.due.ringsAt : null,
       ringsAt: this.s.due && this.s.due.ringsAt > this.now() ? this.s.due.ringsAt : null,
       snoozesLeft: Math.max(0, MAX_SNOOZES - this.s.snoozes),
       snoozedUntil: this.s.snoozedUntil

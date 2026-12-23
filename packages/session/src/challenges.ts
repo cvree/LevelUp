@@ -131,7 +131,15 @@ export function routineForChallenge<R extends { exerciseId: string; reps: number
   return head ? { ...routine, exerciseId: head.exerciseId, reps: head.reps } : routine
 }
 
-/** Whether a finished set answers the queue head (same exercise, same reps). Lets a restarted app still credit it. */
+/**
+ * A viewer's challenge joins a set you already owe: their exercise, and whichever count is higher. Chat can raise the
+ * price of a loss, never talk it down.
+ */
+export function owedWithChallenge<R extends { exerciseId: string; reps: number }>(routine: R, head: Challenge | undefined): R {
+  return head ? { ...routine, exerciseId: head.exerciseId, reps: Math.max(routine.reps, head.reps) } : routine
+}
+
+/** Whether a finished set answers the queue head (same exercise, at least the reps). Lets a restarted app still credit it. */
 export function setAnswersChallenge(move: { exerciseId: string; target: number }, head: Challenge | undefined): boolean {
-  return Boolean(head && head.exerciseId === move.exerciseId && head.reps === move.target)
+  return Boolean(head && head.exerciseId === move.exerciseId && move.target >= head.reps)
 }

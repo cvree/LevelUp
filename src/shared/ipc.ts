@@ -35,6 +35,11 @@ export const CoachSchema = z.object({
   workMinutes: z.number().int().min(15).max(180),
   /** The first work-loop set comes this long after the PC starts. Added inside v4, so it has a default. */
   firstWorkMinutes: z.number().int().min(15).max(180).default(60),
+  /**
+   * The alarm turns the camera on and the set starts once you're in position, with no key press. null = not asked yet
+   * (off, and offered after a set). Added inside v4, so it has a default.
+   */
+  handsFree: z.boolean().nullable().default(null),
   /** Strict alarm and the completion fanfare. */
   sounds: z.boolean(),
   /** Seconds to see the scoreboard after a match ends before LevelUp comes to the front. Added inside v4, so it has a default. */
@@ -253,6 +258,8 @@ export interface CoachView {
   reason: DueReason | null
   /** The game whose end-of-match sound to listen for right now, else null. */
   listen: GameKey | null
+  /** When the set waiting now became due (epoch ms), snoozed or not, else null. */
+  owedSince: number | null
   /** When the alarm starts, while the match-end countdown runs (epoch ms), else null. */
   ringsAt: number | null
   snoozesLeft: number
@@ -328,7 +335,13 @@ export const WidgetStateSchema = z.object({
   /** The next viewer challenge, if challenges are on. Twitch login names only (text). */
   challenge: z.object({ id: z.string().max(80), viewer: z.string().max(40), reps: z.number().int().min(1), exercise: z.string().max(40), waiting: z.number().int().min(0) }).nullable().default(null),
   /** Gym rank once placed: "Gold 2", its 0-44 ladder step (for the rank-up alert) and SR. Text and numbers only. */
-  gymRank: z.object({ name: z.string().max(24), step: z.number().int().min(0).max(44), sr: z.number().int().min(0) }).nullable().default(null)
+  gymRank: z.object({ name: z.string().max(24), step: z.number().int().min(0).max(44), sr: z.number().int().min(0) }).nullable().default(null),
+  /** The set you owe right now, for chat to see: how many, since when, and how often you've snoozed it. */
+  owed: z.object({ reps: z.number().int().min(1), unit: z.string().max(40), since: z.number(), snoozes: z.number().int().min(0), lost: z.boolean() }).nullable().default(null),
+  /** How the last set today ended. `id` changes with each set, so the widget announces it once. */
+  lastSet: z.object({ id: z.string().max(64), reps: z.number().int().min(0), skipped: z.boolean(), flawless: z.boolean(), sr: z.number().int() }).nullable().default(null),
+  /** Clean reps in a row, across sets. */
+  clean: z.number().int().min(0).default(0)
 }).strict()
 export type WidgetState = z.infer<typeof WidgetStateSchema>
 

@@ -29,12 +29,12 @@ export function speak(text: string): boolean {
 /** One rep, out loud: the count, or what to change. Falls back to tones when this PC has no voice. */
 export function callRep(e: RepEvent, total: number, target: number, def: ExerciseDefinition, on: { voice: boolean; sound: boolean }): void {
   const counted = e.outcome === 'counted'
+  if (counted && (on.voice || on.sound)) playRepTick(total, target, on.voice)
   const cue = counted ? countCue(total, target) : missCue(e.reason, def)
   if (on.voice && cue !== null) {
     if (!counted && !throttle.allow(cue, performance.now())) return
     if (speak(cue)) return
   }
   if (!on.voice && !on.sound) return
-  if (counted) playRepTick(total >= target)
-  else if (cue !== null) playRepMiss()
+  if (!counted && cue !== null) playRepMiss()
 }

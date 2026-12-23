@@ -4,6 +4,7 @@ import { EXERCISE_LIST, exerciseById } from '@readyup/exercise'
 import { RANKED_SET_REPS, OW_ROLES, OW_TIERS, ROLE_NAME, TIER_NAME, parseBattleTag } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
+import { HANDS_FREE_CAMERA_MINUTES } from './Alarm'
 import { playFanfare, playReadyChord, playRepTick, startAlarm } from '../state/sound'
 import { speak } from '../state/voice'
 import { Sheet, Shell, Stepper, useKeys } from '../ui/kit'
@@ -94,7 +95,7 @@ export function Settings(): React.JSX.Element {
           </fieldset>
           <div className="row tight">
             <label className="check"><input type="checkbox" checked={settings.voice} onChange={(e) => void C.updateSettings({ voice: e.target.checked })} data-testid="settings-voice" /> Count reps out loud and say what to fix, with this PC's own voice</label>
-            <button className="btn small ghost" onClick={() => { if (!speak('7. Lower.')) playRepTick() }}>Preview voice</button>
+            <button className="btn small ghost" onClick={() => { if (!speak('7. Lower.')) playRepTick(7, 10) }}>Preview voice</button>
           </div>
           <div className="row tight">
             <label className="check"><input type="checkbox" checked={settings.sound} onChange={(e) => void C.updateSettings({ sound: e.target.checked })} /> Play sounds: a tick for each counted rep and a chord when you're ready</label>
@@ -559,6 +560,8 @@ function CoachSettings(): React.JSX.Element {
               <label key={n} className="radio"><input type="radio" name="countdown" checked={c.countdownSeconds === n} onChange={() => set({ countdownSeconds: n })} /> {label}</label>
             ))}
           </fieldset>
+          <label className="check"><input type="checkbox" checked={c.handsFree === true} onChange={(e) => set({ handsFree: e.target.checked })} data-testid="coach-hands-free" /> Hands-free sets</label>
+          <p className="fine">When the alarm rings, LevelUp turns your camera on and the set starts once you're in position. No key to press. If nobody gets into position within {HANDS_FREE_CAMERA_MINUTES} minutes, the camera switches off again. The picture stays on this PC and is never saved.</p>
           <label className="check"><input type="checkbox" checked={c.workLoop} onChange={(e) => set({ workLoop: e.target.checked })} /> With no game open, ring on a work loop</label>
           {c.workLoop && (
             <>

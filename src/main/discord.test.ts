@@ -8,7 +8,7 @@ import { DiscordPresence, activityFor } from './discord'
 
 const BASE: WidgetState = {
   phase: 'move', focusRemainingMs: 0, focusTotalMs: 0, count: 4, target: 10, unit: 'push-ups', exercise: 'Push-ups',
-  level: 6, xpIntoLevel: 0, xpForNextLevel: 100, streak: 5, quotaReps: 14, quota: 30, fighter: { legs: 0, arms: 0, chest: 0, core: 0 }, challenge: null, gymRank: null
+  level: 6, xpIntoLevel: 0, xpForNextLevel: 100, streak: 5, quotaReps: 14, quota: 30, fighter: { legs: 0, arms: 0, chest: 0, core: 0 }, challenge: null, gymRank: null, owed: null, lastSet: null, clean: 0
 }
 
 describe('what friends see', () => {

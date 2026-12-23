@@ -51,7 +51,7 @@ export const DEFAULT_RESULT_REPS: ResultReps = { enabled: true, win: 8, loss: 15
 /** In "after every loss" mode, this many games in a row without a loss ring anyway. */
 export const LOSS_MODE_BACKSTOP = 3
 
-export const DEFAULT_COACH: Required<CoachRules> & { sounds: boolean } = { enabled: true, everyGames: 1, ringOn: 'games', workLoop: true, workMinutes: 45, firstWorkMinutes: 60, countdownSeconds: 10, matchScreen: true, matchSound: true, resultReps: { ...DEFAULT_RESULT_REPS }, sounds: true }
+export const DEFAULT_COACH: Required<CoachRules> & { sounds: boolean; handsFree: boolean | null } = { enabled: true, everyGames: 1, ringOn: 'games', workLoop: true, workMinutes: 45, firstWorkMinutes: 60, handsFree: null, countdownSeconds: 10, matchScreen: true, matchSound: true, resultReps: { ...DEFAULT_RESULT_REPS }, sounds: true }
 
 /** The end screen's banner colour as a result: gold is VICTORY, red is DEFEAT. */
 export const resultOfBanner = (banner: 'gold' | 'red' | null): MatchResult | null => (banner === 'gold' ? 'win' : banner === 'red' ? 'loss' : null)

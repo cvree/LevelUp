@@ -25,7 +25,7 @@ test('Overwatch FPS lock: off by default, caps a skipped set, re-locks when the 
   try {
     await toLobby(win)
     expect(cap(ini)).toBe('240')
-    await win.evaluate(() => window.readyup.updateSettings({ games: [{ id: 'ow', name: 'Overwatch 2', kind: 'url', target: 'battlenet://Pro' }], routine: { focusMinutes: 25, exerciseId: 'push_up', reps: 10, gameId: 'ow' }, coach: { enabled: false, everyGames: 1, ringOn: 'games', workLoop: true, workMinutes: 45, firstWorkMinutes: 60, sounds: true, countdownSeconds: 10, matchScreen: true, matchSound: true, resultReps: { enabled: true, win: 8, loss: 15 } } }))
+    await win.evaluate(() => window.readyup.updateSettings({ games: [{ id: 'ow', name: 'Overwatch 2', kind: 'url', target: 'battlenet://Pro' }], routine: { focusMinutes: 25, exerciseId: 'push_up', reps: 10, gameId: 'ow' }, coach: { enabled: false, everyGames: 1, ringOn: 'games', workLoop: true, workMinutes: 45, firstWorkMinutes: 60, handsFree: null, sounds: true, countdownSeconds: 10, matchScreen: true, matchSound: true, resultReps: { enabled: true, win: 8, loss: 15 } } }))
     await win.getByRole('button', { name: 'Settings', exact: true }).click()
     await win.getByTestId('fps-lock-setting').check()
     await expect(win.getByTestId('fps-lock-status')).toContainText('Locked at 20 FPS')

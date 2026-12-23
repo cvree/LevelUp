@@ -99,6 +99,7 @@ const api: ReadyUpApi = {
   soundPrints: (game) => ipcRenderer.invoke(IPC.soundPrints, game),
   soundPrintLearn: (game, sting) => ipcRenderer.invoke(IPC.soundPrintLearn, game, sting),
   coachSetDone: (skipped) => ipcRenderer.invoke(IPC.coachSetDone, skipped),
+  coachBack: () => ipcRenderer.invoke(IPC.coachBack),
   coachBusy: (busy) => ipcRenderer.send(IPC.coachBusy, Boolean(busy)),
   updateState: () => ipcRenderer.invoke(IPC.updateState),
   onUpdate: (cb) => {

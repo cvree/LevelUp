@@ -1,6 +1,7 @@
 import { progressState } from './progress'
 import { OW_TIERS, TIER_NAME, rankValue, type OwTier } from './rank'
 import type { SessionRecord } from './schemas'
+import { isFlawless } from './clean'
 import { isSkipped } from './session'
 import { localDayKey } from './stats'
 
@@ -32,6 +33,8 @@ export const SR = {
   /** Your set after a lost match: tilt turned into gains. */
   tilt: 5,
   quota: 8,
+  /** Every rep of the set was clean. */
+  flawless: 4,
   /** Under half the set, or the ready check ended early. */
   shortSet: -12,
   /** Skipped: a little more than trying and falling short, so trying is always the better call. */
@@ -144,6 +147,7 @@ export function gymRank(records: readonly SessionRecord[], now: number, quota: n
         if (f.targetMs > 0 && !f.endedEarly && f.measuredMs >= f.targetMs * 0.95) parts.push({ label: 'Full focus', sr: SR.fullFocus })
         if (winStreak > 0) parts.push({ label: `${winStreak + 1} in a row`, sr: Math.round(Math.min(winStreak, SR.streakMaxWins) * SR.streakPerWin * size) })
         if (r.matches.some((m) => m.result === 'loss')) parts.push({ label: 'Tilt into gains', sr: Math.round(SR.tilt * size) })
+        if (isFlawless(r.move)) parts.push({ label: 'Flawless', sr: Math.max(1, Math.round(SR.flawless * size)) })
         if (before < quota && before + r.move.cameraCounted >= quota) parts.push({ label: 'Daily quota', sr: SR.quota })
         winStreak++
       }

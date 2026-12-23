@@ -56,7 +56,7 @@ export function Ready(): React.JSX.Element {
 }
 
 /** What this ready check did for your gym rank: the SR, why, and the bar filling from where you were. */
-function RankGain({ history, sessionId, quota, reduced }: { history: ReturnType<typeof useStore.getState>['history']; sessionId: string; quota: number; reduced: boolean }): React.JSX.Element | null {
+export function RankGain({ history, sessionId, quota, reduced }: { history: ReturnType<typeof useStore.getState>['history']; sessionId: string; quota: number; reduced: boolean }): React.JSX.Element | null {
   const t = C.now()
   const after = gymRank(history, t, quota)
   const before = gymRank(history.filter((r) => r.id !== sessionId), t, quota)
@@ -113,7 +113,7 @@ function useCountUp(to: number, reduced: boolean): number {
 const WORD: Record<MuscleGroup, string> = { legs: 'Legs', arms: 'Arms', chest: 'Chest', core: 'Core' }
 
 /** What this ready check did for your fighter: muscles grow from the old size into the new one. */
-function GrowthMoment({ history, sessionId, quota, reduced }: { history: ReturnType<typeof useStore.getState>['history']; sessionId: string; quota: number; reduced: boolean }): React.JSX.Element | null {
+export function GrowthMoment({ history, sessionId, quota, reduced }: { history: ReturnType<typeof useStore.getState>['history']; sessionId: string; quota: number; reduced: boolean }): React.JSX.Element | null {
   const t = C.now()
   const without = history.filter((r) => r.id !== sessionId)
   const pAfter = progressState(history, t, quota)
