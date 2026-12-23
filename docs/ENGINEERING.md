@@ -82,10 +82,15 @@ one-time browser warning on the phone.
 ## Knowing when a match ends
 
 An alarm in the middle of a match would get the app uninstalled, and Overwatch 2 offers no local way to ask. LevelUp
-takes a small in-memory picture of the screen about once a second and looks for the
+glances at a small in-memory picture of the screen every 2.5 seconds and looks for the
 [result word](../packages/session/src/match-screen.ts): gold or red, centred, made of letter-like strokes, seen more
 than once. It has to tell VICTORY from sunlit wood and DEFEAT from a row of health bars. It runs with no machine
 learning model and never reads the game's memory.
+
+Sound tells it when to look harder. Overwatch's fight noise drops away just before the word appears, so
+[that drop](../packages/session/src/match-sound.ts) speeds the glances up to one every 0.4 seconds for six seconds. The
+drop alone never ends a match. The sound rule is tested against loudness numbers taken from real victory clips. Real
+defeat clips haven't been tested yet.
 
 ## Staying light
 
