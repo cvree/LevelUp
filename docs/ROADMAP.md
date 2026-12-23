@@ -127,7 +127,7 @@ cv recorded a full set with the phone camera on the floor and asked for these as
   your body dropped compared with your own top (`packages/exercise/src/lift.ts`), so a turned or low camera no longer hides a
   full rep. Body position is judged in 3D. Sit-ups read the tilt of the back. Bones follow about twice as closely. Replaces the
   "still plank" top line from PR 24. Known gap: very fast half lockouts don't count.
-- [~] **Stay with the right person.** (PR_LINK) The pose model follows one person and often picks a bystander. `PersonLock` hides the
+- [~] **Stay with the right person.** ([PR 29](https://github.com/cvree/LevelUp/pull/29)) The pose model follows one person and often picks a bystander. `PersonLock` hides the
   person being followed for a few frames before the set to see whether somebody else is in position, then hides everything outside
   the space you move in. Squats: anybody standing is "in position", so it follows the first person and checks again if they never
   start a rep. Still open: a second person exercising right beside you, or holding your feet.
