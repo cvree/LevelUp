@@ -1,0 +1,98 @@
+/* The Rep Lab: Neon app tokens, with one Street tag on top (docs/TASTE.md: Street is for marketing). */
+* { box-sizing: border-box; }
+html { background: var(--ink); scrollbar-color: var(--line) var(--ink); }
+body { margin: 0; color: var(--paper); font: 17px/1.55 var(--body); -webkit-font-smoothing: antialiased;
+  background: radial-gradient(1100px 620px at 30% 0, color-mix(in srgb, var(--gold) 9%, transparent), transparent 70%), var(--ink); }
+a { color: var(--gold); }
+h2 { font: 700 20px/1.2 var(--display); margin: 0 0 8px; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--hype); outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fine { color: var(--mist); font-size: 14px; margin: 0; }
+
+.top, main, footer { width: min(1320px, 100% - 40px); margin-inline: auto; }
+.top { display: flex; justify-content: space-between; align-items: center; height: 64px; }
+.mark { font: 700 22px/1 var(--display); color: var(--paper); text-decoration: none; }
+.mark b { color: var(--gold); text-shadow: var(--glow); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 10px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--slate); color: var(--paper); font: 700 16px/1.2 var(--display); text-decoration: none; cursor: pointer; }
+.btn:hover { border-color: var(--gold); }
+.btn[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.btn.go { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); box-shadow: var(--glow); }
+.btn.go:hover { filter: brightness(1.08); }
+.btn.small { min-height: 36px; padding: 6px 12px; font-size: 14px; }
+.btn.big { min-height: 58px; padding: 14px 28px; font-size: 20px; }
+
+.intro { display: grid; grid-template-columns: auto minmax(0, 34em); gap: 12px 48px; align-items: center; padding: 14px 0 26px; }
+.intro p { margin: 0; }
+.tag { margin: 0; font: 400 clamp(44px, 6vw, 84px)/1 'Sedgwick Ave Display', cursive; color: var(--gold); transform: rotate(-2deg);
+  -webkit-text-stroke: 7px #050605; paint-order: stroke fill; text-shadow: .06em .06em 0 hsl(113 90% 30%), 0 0 40px color-mix(in srgb, var(--gold) 50%, transparent); }
+
+.lab { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+.stage { position: relative; aspect-ratio: 16 / 9; border: 2px solid var(--line); border-radius: var(--radius); overflow: hidden; touch-action: pan-x; user-select: none;
+  background: radial-gradient(60% 70% at 50% 55%, color-mix(in srgb, var(--gold) 8%, transparent), transparent), hsl(113 45% 4%); transition: border-color .25s, box-shadow .25s; }
+.stage[data-mode="camera"] { background: #000; }
+.stage[data-mode="drive"] { cursor: ns-resize; touch-action: none; }
+.stage[data-flash="counted"] { border-color: var(--gold); box-shadow: var(--glow-strong); }
+.stage[data-flash="missed"] { border-color: var(--warn); box-shadow: 0 0 26px color-mix(in srgb, var(--warn) 45%, transparent); }
+.stage video, .stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage video { object-fit: contain; transform: scaleX(-1); }
+.hud { position: absolute; left: 22px; top: 14px; display: flex; align-items: baseline; gap: 12px; text-shadow: 0 2px 12px #000; }
+.hud .n { font: 700 clamp(64px, 10vw, 132px)/1 var(--display); }
+.hud .n.bump { animation: bump .3s ease-out; }
+.hud .of { font: 500 18px/1 var(--display); color: var(--mist); }
+@keyframes bump { 30% { transform: scale(1.12); color: var(--gold); } }
+.pause { position: absolute; right: 14px; top: 14px; }
+.say { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 40px 22px 16px; font: 700 clamp(17px, 2vw, 24px)/1.25 var(--display); min-height: 2.5em;
+  background: linear-gradient(transparent, rgb(4 8 4 / .88) 55%); pointer-events: none; }
+.stage[data-flash="missed"] .say { color: var(--warn); }
+.card { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: rgb(4 10 4 / .9); }
+.card h2 { font-size: clamp(22px, 3vw, 34px); margin: 0; }
+.card p { margin: 0; max-width: 36em; }
+.card .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.bar { width: min(360px, 80%); height: 8px; border-radius: 4px; background: var(--slate); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--gold); }
+.trace { margin-top: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: hsl(113 45% 4%); }
+.trace canvas { display: block; width: 100%; height: 104px; }
+
+.side { display: grid; gap: 16px; }
+.score { display: grid; grid-template-columns: 1.3fr 1fr 1fr; margin: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--ink-2); }
+.score div { padding: 12px 14px; }
+.score div + div { border-left: 1px solid var(--line); }
+.score dt { font-size: 14px; color: var(--mist); white-space: nowrap; }
+.score dd { margin: 2px 0 0; font: 700 44px/1 var(--display); }
+.score .us dd { color: var(--gold); text-shadow: var(--glow); }
+.score .wrong dd { color: var(--warn); }
+.lesson { margin: 0; min-height: 4.7em; }
+.tricks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.trick { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--ink-2); color: var(--paper); cursor: pointer; font: 14px/1.35 var(--body); }
+.trick b { font: 700 16px/1.2 var(--display); }
+.trick span { color: var(--mist); }
+.trick:hover { border-color: var(--mist); }
+.trick[aria-pressed="true"] { border-color: var(--gold); background: var(--slate); }
+.trick[aria-pressed="true"] b { color: var(--gold); }
+.yours { display: grid; gap: 10px; }
+.ex { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ex select { min-height: 42px; padding: 6px 10px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--slate); color: var(--paper); font: inherit; }
+
+.how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin: 64px 0; }
+.how p { margin: 0; color: color-mix(in srgb, var(--paper) 80%, var(--mist)); }
+.get { display: grid; justify-items: center; gap: 16px; text-align: center; padding: 56px 0 72px; border-top: 1px solid var(--line); }
+.get h2 { font-size: clamp(26px, 4vw, 44px); text-wrap: balance; }
+footer { display: flex; gap: 24px; padding: 22px 0 40px; border-top: 1px solid var(--line); font-size: 14px; }
+
+@media (max-width: 1020px) {
+  .intro, .lab { grid-template-columns: minmax(0, 1fr); }
+  .lesson { min-height: 0; }
+}
+@media (max-width: 760px) {
+  .how { grid-template-columns: 1fr; gap: 26px; margin: 48px 0; }
+  .stage[data-mode="sim"], .stage[data-mode="drive"] { margin-inline: -20px; border-inline: 0; border-radius: 0; aspect-ratio: 5 / 4; }
+  .hud { left: 16px; top: 8px; }
+  .say { padding: 30px 16px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage { transition: none; }
+  .hud .n.bump { animation: none; }
+}

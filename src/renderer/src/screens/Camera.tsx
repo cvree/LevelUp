@@ -467,6 +467,7 @@ export function Move(): React.JSX.Element {
 function SkipSheet({ open, onClose }: { open: boolean; onClose: () => void }): React.JSX.Element {
   const fps = useStore((s) => s.settings.fpsLock?.overwatch ?? false)
   const inGame = useStore((s) => s.coach?.enabled === true && s.coach.mode === 'game')
+  const free = useStore((s) => C.skipIsFree(s.active, s.history))
   return (
     <Sheet
       open={open}
@@ -480,7 +481,9 @@ function SkipSheet({ open, onClose }: { open: boolean; onClose: () => void }): R
         }}>Skip set</button>
       </>}
     >
-      <p>Only the camera counts reps, so a skipped set counts zero. It costs {-SR.skippedSet} SR and ends your win streak.{inGame ? ' The alarm comes back after your next game.' : ''}{fps ? ' Your game opens capped until you finish a set.' : ''}</p>
+      {free
+        ? <p>This one's just to try it out. Leaving now costs nothing.</p>
+        : <p>Only the camera counts reps, so a skipped set counts zero. It costs {-SR.skippedSet} SR and ends your win streak.{inGame ? ' The alarm comes back after your next game.' : ''}{fps ? ' Your game opens capped until you finish a set.' : ''}</p>}
       <p className="fine">Camera trouble? Camera setup can switch to your phone over Wi-Fi.</p>
     </Sheet>
   )
