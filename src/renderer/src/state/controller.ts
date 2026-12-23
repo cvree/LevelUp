@@ -263,12 +263,29 @@ export async function startCoachSet(said?: 'loss'): Promise<void> {
   const plan = coachSetFor(settings, coach, said)
   const match = plan.verdict ? { at: now(), result: plan.verdict, note: said ? 'you said' : 'end screen' } : undefined
   const s = quickSet({ ...settings.routine, reps: plan.reps }, label, now(), uid(), match)
+  api().log('coach.set_started', { reason: coach?.reason ?? null, verdict: plan.verdict, said: said ?? null, reps: plan.reps })
+  await beginSet(s)
+}
+
+/** Reps in the set the last setup step offers: enough to feel it, short enough to do right now. */
+export const FIRST_SET_REPS = 5
+const FIRST_SET = 'First set'
+
+/** First run: straight to a short, real, camera-counted set, instead of a focus block before anything happens. */
+export async function startFirstSet(): Promise<void> {
+  const settings = await updateSettings({ onboarded: true })
+  const s = quickSet({ ...settings.routine, reps: FIRST_SET_REPS }, FIRST_SET, now(), uid())
+  api().log('onboarding.first_set', { exercise: s.move.exerciseId })
+  await beginSet(s)
+}
+
+/** A set with no focus block: straight to Move, through camera setup if it's due. */
+async function beginSet(s: ActiveSession): Promise<void> {
   set({ recovered: false })
   await persist(s)
-  api().log('coach.set_started', { reason: coach?.reason ?? null, verdict: plan.verdict, said: said ?? null, reps: plan.reps })
   engine.setExercise(s.move.exerciseId)
   warmSoon()
-  const last = settings.lastSetupOkAt
+  const last = get().settings.lastSetupOkAt
   const [to, returnTo]: [Screen, Screen | null] = last === null || now() - last > SETUP_VALID_MS ? ['setup', 'move'] : ['move', null]
   // Today's flex check may come first, just before the set.
   if (!flexInterrupt('before', to, returnTo)) go(to, returnTo)
@@ -412,6 +429,11 @@ export async function switchExercise(id: string): Promise<void> {
   await persist(next)
 }
 
+/** Trying the app out isn't a set you owe: backing out of the very first one, before any rep, leaves no mark. */
+export function skipIsFree(a: ActiveSession | null, history: readonly unknown[]): boolean {
+  return a !== null && a.task === FIRST_SET && isQuickSet(a) && a.move.cameraCounted === 0 && history.length === 0
+}
+
 /**
  * Skips the set. No reps are claimed and none can be typed: it is logged as skipped and costs SR, and with
  * the FPS lock on, the game opens capped. The camera is the only way to count reps.
@@ -419,6 +441,12 @@ export async function switchExercise(id: string): Promise<void> {
 export async function skip(): Promise<void> {
   const a = get().active
   if (!a || a.phase !== 'move') return
+  if (skipIsFree(a, get().history)) {
+    await persist(null)
+    go('lobby')
+    toast('No problem. Your first set is here whenever you want it.')
+    return
+  }
   await persist(skipSet(a, now()))
   api().log('session.skip', {})
   await goReady()
@@ -448,7 +476,17 @@ async function goReady(): Promise<void> {
     // Today's flex check may come right after the last rep.
     if (flexInterrupt('after', 'lobby', null)) return
     go('lobby')
-    toast(skipped ? `Set skipped.${srNote}${get().coach?.mode === 'game' ? ' The alarm is back after your next game.' : ''}` : `Set done: ${ready.move.cameraCounted} ${exerciseById(ready.move.exerciseId).copy.unit}, camera-counted.${srNote} Back to it.`)
+    if (skipped) {
+      toast(`Set skipped.${srNote}${get().coach?.mode === 'game' ? ' The alarm is back after your next game.' : ''}`)
+      return
+    }
+    const reps = `${ready.move.cameraCounted} ${exerciseById(ready.move.exerciseId).copy.unit}`
+    if (history.length === 1) {
+      moment('First set', reps, null)
+      toast(`${reps}, camera-counted. Your fighter just grew its first muscle.${srNote}`)
+      return
+    }
+    toast(`Set done: ${reps}, camera-counted.${srNote} Back to it.`)
     return
   }
   // Today's flex check may come right after the last rep, before the Ready moment.
