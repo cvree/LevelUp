@@ -194,7 +194,7 @@ cv recorded a full set with the phone camera on the floor and asked for these as
   on Q; with no game open it just quits. The first work-loop set comes 60 minutes after the PC starts, then every 45. The
   alarm no longer offers "I won" (a self-claimed smaller set); "I lost" stays. `scripts/match-screen-check.mjs <clip>` runs
   the reader over a recording.
-- [~] **Match end v3: tuned on cv's real clips, sound-led and lighter.** (PR_LINK) cv (2026-12-23) sent three Overwatch 2
+- [~] **Match end v3: tuned on cv's real clips, sound-led and lighter.** ([PR 25](https://github.com/cvree/LevelUp/pull/25)) cv (2026-12-23) sent three Overwatch 2
   victories: "KEEP IN MIND some players will play with the in game music turned off. So it must be able to go solely off the
   victory defeat" and "Consider only checking the screen when the audio q prompts it". The screen reader caught all three
   VICTORY! words within 0.5 s and had one real false read (gold gunfire sparks), now blocked (gold needs 30% ink and 6
