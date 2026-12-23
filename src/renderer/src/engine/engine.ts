@@ -256,8 +256,9 @@ export class Engine {
       this.latencyMs = this.latencyMs === null ? lat : this.latencyMs * 0.9 + lat * 0.1
     }
     if (this.captureStartedAt.size > 10) this.captureStartedAt.clear()
-    this.maybeSwitchToLite(now)
+    // A result that was still in flight when the camera was switched away must not touch the running set.
     if (this.source !== 'live') return
+    this.maybeSwitchToLite(now)
     this.process(toFrame(r))
   }
 
