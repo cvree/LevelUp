@@ -96,7 +96,7 @@ The phases below are ordered for that.
   Fighter: level 1 is bones only; 12 body parts unlock at rep milestones per group and fill out (`FIGHTER_PARTS`).
   Bones are clipped to the picture for users; joints predicted off-picture only show in Diagnostics (cv 12-17).
 
-- [~] **First impressions.** (PR_LINK) cv (2026-12-23): "Make it something that will impress my friends to use. Impressive for a
+- [~] **First impressions.** ([PR 27](https://github.com/cvree/LevelUp/pull/27)) cv (2026-12-23): "Make it something that will impress my friends to use. Impressive for a
   resume portfolio as well." Setup now ends in a real five-rep set instead of a 25-minute timer, with its own moment and the
   fighter's first muscle; backing out of it leaves no mark. The **Rep Lab** (`web/`, at `/try/` on the website) runs the app's own
   counter in the browser: six ways to cheat it next to a simple counter, a push-up you drive yourself, or your own camera.
