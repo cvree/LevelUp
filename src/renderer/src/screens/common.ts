@@ -35,7 +35,7 @@ const OVERRIDE_REASON: Record<string, string> = { injury: 'injury', accessibilit
 /** Honest one-line summary of the Move part of a session. */
 export function moveSummary(m: SessionRecord['move']): string {
   const unit = exerciseById(m.exerciseId).copy.unit
-  if (m.override?.note === 'skipped') return `Set skipped: 0 ${unit}, unranked${m.cameraCounted ? ` · ${m.cameraCounted} camera-counted before skipping` : ''}`
+  if (m.override?.note === 'skipped') return `Set skipped: 0 ${unit}${m.cameraCounted ? ` · ${m.cameraCounted} camera-counted before skipping` : ''}`
   if (m.override) {
     // Saved by an older version, which still had overrides. Shown as it was, never as camera reps.
     const why = OVERRIDE_REASON[m.override.reason] ?? m.override.reason

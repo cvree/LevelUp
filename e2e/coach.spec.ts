@@ -28,7 +28,7 @@ test('work loop: with no game open the alarm takes over Home, Enter starts a set
     await expect(win.getByTestId('alarm-snooze')).toContainText('2 left')
     await win.keyboard.press('Enter')
     await finishWithOverride(win)
-    await expect(win.getByText('Set skipped, unranked. Back to it.')).toBeVisible()
+    await expect(win.getByText('Set skipped. −15 SR.')).toBeVisible()
     await expect(win.locator('.lobby')).toBeVisible()
   } finally {
     await app.close()
@@ -56,6 +56,15 @@ test('VALORANT: never rings mid-match, rings when the match ends, and Home says 
     writeFileSync(phase, 'menus\n')
     await expect(win.getByRole('heading', { name: /SET TIME/ })).toBeVisible({ timeout: 5000 })
     await expect(win.getByText('Game over. Get up.')).toBeVisible()
+    // Skipping only stops this alarm: no fanfare, and the set is still owed after the next match.
+    await win.evaluate(() => (window as unknown as Ctl).__readyup.controller.updateSettings({ lastSetupOkAt: Date.now() }))
+    await win.keyboard.press('Enter')
+    await finishWithOverride(win)
+    await expect(win.getByText('The alarm is back after your next game.')).toBeVisible()
+    writeFileSync(phase, 'ingame\n')
+    await win.waitForTimeout(800)
+    writeFileSync(phase, 'menus\n')
+    await expect(win.getByRole('heading', { name: /SET TIME/ })).toBeVisible({ timeout: 5000 })
     // Queued straight into the next match: the alarm stops until that one ends.
     writeFileSync(phase, 'ingame\n')
     await expect(win.locator('.lobby')).toBeVisible({ timeout: 5000 })

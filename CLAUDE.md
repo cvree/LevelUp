@@ -19,8 +19,8 @@ connected (phone, Discord, Twitch, Arduino) without giving up privacy.
 3. Every rep that doesn't count gets a reason.
 4. Calm during focus, energy during move, one brief moment at the end.
 5. Honest records: only the camera counts reps. There is no way to type, nudge or override a count (cv, 2026-12-21:
-   "self input not allowed"); the only way past Move without the camera is "Skip this set", which claims 0 reps and
-   plays unranked. Corrections and overrides saved by older versions stay in history, shown apart, and count for
+   "self input not allowed"); the only way past Move without the camera is "Skip this set", which claims 0 reps,
+   costs gym SR, and leaves the set owed after the next game. Corrections and overrides saved by older versions stay in history, shown apart, and count for
    nothing. XP, ranks and the fighter follow the same rule. One rep is one count: guard against double counts first.
 6. **Local by default.** No network at runtime unless the user switches an integration on. Each integration
    says exactly what it sends, talks only to the hosts it names, and lives in the main process behind typed IPC.

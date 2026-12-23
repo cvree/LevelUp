@@ -1,5 +1,5 @@
 import {
-  formatRank, newRankGear, seasonTrack, answerTask, skipSet, coachSet, isQuickSet, quickSet, routineForChallenge, setAnswersChallenge, elapsedMs, endFocus, flexDueAt, flexPlan, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
+  formatRank, newRankGear, seasonTrack, answerTask, isSkipped, skipSet, coachSet, isQuickSet, quickSet, routineForChallenge, setAnswersChallenge, elapsedMs, endFocus, flexDueAt, flexPlan, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
   type ActiveSession, type CoachSet, type OwRole, type OwTier, type RankChange, type SeasonTrack, type FlexPlan, type MatchResult, type FlexSlot, type TaskResult,
   PLACEMENT_MATCHES, gymRank, gymMoment, type GymRank
 } from '@readyup/session'
@@ -100,7 +100,7 @@ function gymNews(before: GymRank, after: GymRank): string {
   else if (m?.kind === 'tier_up' || m?.kind === 'promoted') moment('Rank up', m.title, null)
   const last = after.events.at(-1)
   if (!last || last.kind === 'unranked' || last.at < now() - 60_000) return ''
-  return last.placement ? ` Placement ${PLACEMENT_MATCHES - after.placementsLeft} of ${PLACEMENT_MATCHES}.` : ` ${last.delta >= 0 ? '+' : ''}${last.delta} SR.`
+  return last.placement ? ` Placement ${PLACEMENT_MATCHES - after.placementsLeft} of ${PLACEMENT_MATCHES}.` : ` ${last.delta >= 0 ? '+' : '−'}${Math.abs(last.delta)} SR.`
 }
 
 let lastWorn: number | null = null
@@ -429,15 +429,19 @@ export async function switchExercise(id: string): Promise<void> {
   await persist(next)
 }
 
+/** Trying the app out isn't a set you owe: backing out of the very first one, before any rep, leaves no mark. */
+export function skipIsFree(a: ActiveSession | null, history: readonly unknown[]): boolean {
+  return a !== null && a.task === FIRST_SET && isQuickSet(a) && a.move.cameraCounted === 0 && history.length === 0
+}
+
 /**
- * Skips the set. No reps are claimed and none can be typed: it is logged as skipped (unranked), and with
+ * Skips the set. No reps are claimed and none can be typed: it is logged as skipped and costs SR, and with
  * the FPS lock on, the game opens capped. The camera is the only way to count reps.
  */
 export async function skip(): Promise<void> {
   const a = get().active
   if (!a || a.phase !== 'move') return
-  // Trying the app out isn't a set you owe: backing out of the very first one leaves no mark.
-  if (a.task === FIRST_SET && isQuickSet(a) && a.move.cameraCounted === 0 && get().history.length === 0) {
+  if (skipIsFree(a, get().history)) {
     await persist(null)
     go('lobby')
     toast('No problem. Your first set is here whenever you want it.')
@@ -463,21 +467,26 @@ async function goReady(): Promise<void> {
     toast(`Challenge done: ${head.reps} ${exerciseById(head.exerciseId).name.toLowerCase()} for ${head.viewer}.`)
   }
   api().log('session.ready', { cameraCounted: ready.move.cameraCounted, corrections: ready.move.corrections.length, override: ready.move.override?.reason ?? null })
-  // Any finished set resets the coach (an override is recorded as one, honestly, in history).
-  set({ coach: await api().coachSetDone() })
-  celebrate()
+  // A finished set resets the coach. A skipped one only stops this alarm: the next game rings again. No fanfare either.
+  const skipped = isSkipped(ready.move)
+  set({ coach: await api().coachSetDone(skipped) })
+  if (!skipped) celebrate()
   if (isQuickSet(ready)) {
     await persist(null)
     // Today's flex check may come right after the last rep.
     if (flexInterrupt('after', 'lobby', null)) return
     go('lobby')
+    if (skipped) {
+      toast(`Set skipped.${srNote}${get().coach?.mode === 'game' ? ' The alarm is back after your next game.' : ''}`)
+      return
+    }
     const reps = `${ready.move.cameraCounted} ${exerciseById(ready.move.exerciseId).copy.unit}`
-    if (history.length === 1 && ready.move.override === null) {
+    if (history.length === 1) {
       moment('First set', reps, null)
       toast(`${reps}, camera-counted. Your fighter just grew its first muscle.${srNote}`)
       return
     }
-    toast(ready.move.override ? 'Set skipped, unranked. Back to it.' : `Set done: ${reps}, camera-counted.${srNote} Back to it.`)
+    toast(`Set done: ${reps}, camera-counted.${srNote} Back to it.`)
     return
   }
   // Today's flex check may come right after the last rep, before the Ready moment.

@@ -100,6 +100,8 @@ export type CoachInput =
   | { type: 'tick'; now: number; game: GameKey | null; phase: MatchPhase | null }
   | { type: 'match_over'; now: number; result?: MatchResult | null }
   | { type: 'set_done'; now: number }
+  /** Skipped: this alarm stops, but the set is still owed, so the next finished game rings again. */
+  | { type: 'set_skipped'; now: number }
   | { type: 'snooze'; now: number }
   | { type: 'busy'; now: number; busy: boolean }
   /** "Still in a match": the match end was a false alarm, so take it back. */
@@ -139,6 +141,9 @@ export function coachStep(s: CoachState, input: CoachInput, rules: CoachRules): 
       return { ...s, busy: input.busy }
     case 'set_done':
       return { ...s, gamesSinceSet: 0, results: [], loopFrom: input.now, firstLoop: false, due: null, snoozes: 0, snoozedUntil: null }
+    case 'set_skipped':
+      // The games and results since your last real set stay on the books: a skipped defeat set is still a defeat set.
+      return { ...s, loopFrom: input.now, firstLoop: false, due: null, snoozes: 0, snoozedUntil: null }
     case 'not_over':
       if (!s.game) return s
       return { ...s, gamesSinceSet: Math.max(0, s.gamesSinceSet - 1), results: s.results.slice(0, -1), due: s.due?.reason === 'match' ? null : s.due, uncounted: true, snoozes: 0, snoozedUntil: null }

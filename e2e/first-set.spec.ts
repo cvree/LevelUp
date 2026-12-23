@@ -41,6 +41,7 @@ test('backing out of the first set leaves no mark', async () => {
     await win.keyboard.press('Escape')
     await expect(win.getByTestId('move-total')).toHaveText('0')
     await win.keyboard.press('s')
+    await expect(win.getByText('Leaving now costs nothing.')).toBeVisible()
     await win.getByRole('button', { name: 'Skip set' }).click()
     await expect(win.getByText('No problem. Your first set is here whenever you want it.')).toBeVisible()
     expect(await win.evaluate(() => (window as unknown as { __readyup: { store: { getState(): { history: unknown[] } } } }).__readyup.store.getState().history)).toEqual([])

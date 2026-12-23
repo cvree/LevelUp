@@ -109,7 +109,7 @@ export interface ReadyUpApi {
   /** 2 s of band loudness (20 × 24 numbers), never audio. */
   soundPrintLearn(game: GameKey, sting: number[][]): Promise<SoundPrint[]>
   /** A set was finished (camera-counted or self-reported, not skipped). */
-  coachSetDone(): Promise<CoachView>
+  coachSetDone(skipped: boolean): Promise<CoachView>
   /** A ready check is under way, so the coach must not ring over it. */
   coachBusy(busy: boolean): void
   /** Auto-update (only after the user says yes; talks only to GitHub Releases). */
