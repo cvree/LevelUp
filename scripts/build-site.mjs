@@ -1,5 +1,5 @@
-// Puts the public site together in dist/site: the landing page (site/), plus the Rep Lab (web/) at /try/ with the
-// pose runtime it needs. Run by `npm run site` and the "Landing page" workflow.
+// Puts the public site together in dist/site: the home page and the Rep Lab at /try/ (web/), the pictures (site/)
+// and the pose runtime the Rep Lab needs. Run by `npm run site` and the "Landing page" workflow.
 import { cpSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'

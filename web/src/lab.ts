@@ -15,22 +15,24 @@ export interface Scenario {
   blurb: string
   /** Reps a fair judge would give. */
   fair: number
+  /** What the simple counter says. The home page shows it before you press anything. */
+  simple: number
   /** Said when the scenario ends. */
   lesson: string
 }
 
 export const SCENARIOS: readonly Scenario[] = [
-  { id: 'clean', preset: 'full_normal', exerciseId: 'push_up', title: 'Clean push-ups', blurb: 'Ten good ones.', fair: 10,
+  { id: 'clean', preset: 'full_normal', exerciseId: 'push_up', title: 'Clean push-ups', blurb: 'Ten good ones.', fair: 10, simple: 10,
     lesson: 'Ten good reps, ten counted. Both get this one right.' },
-  { id: 'half', preset: 'half_reps', exerciseId: 'push_up', title: 'Half reps', blurb: 'Only halfway down.', fair: 0,
+  { id: 'half', preset: 'half_reps', exerciseId: 'push_up', title: 'Half reps', blurb: 'Only halfway down.', fair: 0, simple: 0,
     lesson: 'Nothing counted, and each one got a reason you can act on.' },
-  { id: 'hips', preset: 'hips_sagging', exerciseId: 'push_up', title: 'Sagging hips', blurb: 'Arms work, body doesn\'t.', fair: 0,
+  { id: 'hips', preset: 'hips_sagging', exerciseId: 'push_up', title: 'Sagging hips', blurb: 'Arms work, body doesn\'t.', fair: 0, simple: 10,
     lesson: 'The elbows did everything right. LevelUp also checks the line from shoulder to ankle.' },
-  { id: 'curls', preset: 'arm_curls', exerciseId: 'push_up', title: 'Arm curls', blurb: 'Standing up, faking it.', fair: 0,
+  { id: 'curls', preset: 'arm_curls', exerciseId: 'push_up', title: 'Arm curls', blurb: 'Standing up, faking it.', fair: 0, simple: 5,
     lesson: 'Same elbow angles as a push-up, but you\'re standing. No reps for that.' },
-  { id: 'glitch', preset: 'glitchy', exerciseId: 'push_up', title: 'Glitchy tracking', blurb: 'Joints jump around.', fair: 10,
+  { id: 'glitch', preset: 'glitchy', exerciseId: 'push_up', title: 'Glitchy tracking', blurb: 'Joints jump around.', fair: 10, simple: 13,
     lesson: 'In 8% of frames a joint teleports. LevelUp throws those out, so one rep never counts twice.' },
-  { id: 'knees', preset: 'knee_push_ups', exerciseId: 'push_up', title: 'Knees down', blurb: 'Set to full push-ups, done on the knees.', fair: 0,
+  { id: 'knees', preset: 'knee_push_ups', exerciseId: 'push_up', title: 'Knees down', blurb: 'Set to full push-ups, done on the knees.', fair: 0, simple: 10,
     lesson: 'Great exercise, different exercise. LevelUp sees the bent knees and offers to switch.' }
 ]
 
@@ -98,14 +100,14 @@ export class Driver {
   }
 }
 
-/** Plays scenario frames in real time from a clock, whatever the screen's refresh rate. */
+/** Plays scenario frames from a clock, whatever the screen's refresh rate. Faster playback still counts every frame. */
 export class Player {
   private i = 0
-  constructor(private readonly frames: readonly PoseFrame[], private readonly startedAt: number) {}
+  constructor(private readonly frames: readonly PoseFrame[], private readonly startedAt: number, private readonly speed = 1) {}
   /** The frames due by `now`, restamped to the page's clock. */
   due(now: number): PoseFrame[] {
     const out: PoseFrame[] = []
-    for (let f = this.frames[this.i]; f && f.t <= now - this.startedAt; f = this.frames[++this.i]) out.push({ ...f, t: this.startedAt + f.t })
+    for (let f = this.frames[this.i]; f && f.t <= (now - this.startedAt) * this.speed; f = this.frames[++this.i]) out.push({ ...f, t: this.startedAt + f.t })
     return out
   }
   get done(): boolean {
@@ -125,9 +127,12 @@ export function bodyBox(frames: readonly PoseFrame[]): Box {
   return { x0: at('x', 0.01), y0: at('y', 0.01), x1: at('x', 0.99), y1: at('y', 0.99) }
 }
 
-/** The rectangle to draw the whole frame in so that `b` fills a w×h stage, clear of the count and the message line. */
-export function zoomTo(b: Box, w: number, h: number, frameAspect: number): { x: number; y: number; w: number; h: number } {
-  const area = { x: w * 0.15, y: h * 0.33, w: w * 0.78, h: h * 0.47 }
+/** The part of the Rep Lab's stage left free by the count and the message line. */
+const STAGE_AREA: Box = { x0: 0.15, y0: 0.33, x1: 0.93, y1: 0.8 }
+
+/** The rectangle to draw the whole frame in so that `b` fills the `inside` part of a w×h stage. */
+export function zoomTo(b: Box, w: number, h: number, frameAspect: number, inside: Box = STAGE_AREA): { x: number; y: number; w: number; h: number } {
+  const area = { x: w * inside.x0, y: h * inside.y0, w: w * (inside.x1 - inside.x0), h: h * (inside.y1 - inside.y0) }
   const bw = Math.max(0.05, b.x1 - b.x0) * frameAspect
   const bh = Math.max(0.05, b.y1 - b.y0)
   const fh = Math.min(area.w / bw, area.h / bh)

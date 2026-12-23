@@ -26,7 +26,8 @@ code, and what is still weak.
 
 Everything from the stabilizer down lives in `packages/`: plain TypeScript with no Electron, Node, DOM or React. ESLint,
 a compiler config without those types, and [a test](../test/boundaries.test.ts) all enforce it. That boundary pays off
-twice. The counting logic is tested without a camera, and the website runs the same code as the desktop app.
+twice. The counting logic is tested without a camera, and the website runs the same code as the desktop app. The
+[home page](https://cvree.github.io/LevelUp/) uses it for the push-ups at the top, the ranks and the fighter, and shows the real stream widget.
 
 ## Counting one rep once
 
@@ -65,8 +66,8 @@ with known rep counts, from public research datasets. Full details and before-an
   crash recovery, camera failures, and an accessibility audit of each screen.
 - **CI** runs them on Linux and Windows for every push, then builds the installers.
 
-What this can't show is how the pose model behaves on many different bodies, rooms and cameras. That needs people, and
-it hasn't been measured yet.
+The clips cover some bodies, rooms and cameras, not all of them, and the counting rules were tuned on the same clips. A
+fresh set of footage would be the fairer test.
 
 ## Privacy as something you can test
 
