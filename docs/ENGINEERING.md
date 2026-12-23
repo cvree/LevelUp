@@ -102,8 +102,8 @@ uses more than 5% CPU, if its window passes 220 MB, or if the pose model is load
 As of December 2026:
 
 - Angles are measured in the flat picture. Turn about 40° away from side-on and simulated push-ups start to be missed.
-  The model's 3D output may fix it. That's untested.
-- At 15 to 20 frames a second, with heavy glitching, a push-up can still occasionally count twice.
+  LevelUp tells you to turn your side to the camera, but doesn't count more from there. The model's 3D output may fix
+  it. That's untested.
 - Sit-ups are marked Beta.
 - The installer isn't code-signed, so Windows warns before running it.
 - Only one person is tracked, so a second person in view can confuse it.
