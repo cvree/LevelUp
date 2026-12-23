@@ -115,12 +115,12 @@ cv recorded a full set with the phone camera on the floor and asked for these as
 - [x] **Skips cost something, tiny sets earn little.** ([PR 26](https://github.com/cvree/LevelUp/pull/26), merged) A skipped set costs 15 SR and the win streak, plays no fanfare, and stays owed:
   the alarm rings again after the next game, still as a defeat set if you lost. Placements aren't used up by a skip. Sets under 8 reps
   earn their share of the SR, so a 1-rep routine can't farm the ladder.
-- [~] **Coach out loud.** The count and short fixes ("Lower.", "Lock out.") are spoken with the PC's own voice, on by default, V to
+- [~] **Coach out loud.** ([PR 28](https://github.com/cvree/LevelUp/pull/28)) The count and short fixes ("Lower.", "Lock out.") are spoken with the PC's own voice, on by default, V to
   mute. On-device voices only; tones when there is none. The same correction isn't repeated within 4 s.
-- [~] **Blame the camera when it's the camera.** Turned about 40° or more from side-on, full push-ups look like half ones. LevelUp
+- [~] **Blame the camera when it's the camera.** ([PR 28](https://github.com/cvree/LevelUp/pull/28)) Turned about 40° or more from side-on, full push-ups look like half ones. LevelUp
   now says "turn your side to the camera" instead of "go lower", live and in setup. It doesn't count more from there: guessing depth
   would break honest counting. Next, with real footage: try the model's 3D joints.
-- [~] **No double counts on slow cameras.** Tests only ran at 30 fps; at 15 fps glitchy tracking could add a rep. A rep on a joint that
+- [~] **No double counts on slow cameras.** ([PR 28](https://github.com/cvree/LevelUp/pull/28)) Tests only ran at 30 fps; at 15 fps glitchy tracking could add a rep. A rep on a joint that
   jumped, or with no way up seen, is voided. 0 extra reps in 9,600 simulated glitchy sets from 12 to 30 fps.
 - [ ] `needs-cv` Record another set on the new build (push-ups, squats, sit-ups) so thresholds can be checked on a clean recording.
 - [ ] **Replay a recording in Diagnostics.** Load an exported pose log and run it through the counter, so a real set can
