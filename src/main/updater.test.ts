@@ -123,6 +123,17 @@ describe('auto-update', () => {
     expect(t.engine.check).not.toHaveBeenCalled()
   })
 
+  it('a check already under way when updates are switched off can\'t turn Settings back to "up to date"', () => {
+    const t = setup()
+    t.r.sync()
+    vi.advanceTimersByTime(10)
+    t.ev().checking()
+    t.setEnabled(false)
+    t.r.sync()
+    t.ev().none()
+    expect(t.r.view().status.kind).toBe('off')
+  })
+
   it('a failed check says what happened in plain words; no releases yet counts as up to date', () => {
     const t = setup()
     t.r.sync()

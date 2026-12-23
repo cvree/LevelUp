@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { syntheticSound } from '@readyup/sim'
-import { PRINT_FRAMES, bandsFromSpectrum, learnPrint, pickSting, printScore, soundsLikeEnd, type SoundPrint } from '../src/match-sound'
+import { PRINT_FRAMES, SOUND_BANDS, bandsFromSpectrum, learnPrint, loudnessDrop, pickSting, printScore, quietCue, soundsLikeEnd, type SoundPrint } from '../src/match-sound'
+import fixtures from './fixtures-ow2-loudness.json'
 
 const noise = (n: number, seed = 1): number[][] => syntheticSound('noise', n, seed)
 const sting = (kind: 'victory' | 'defeat', seed = 2, gain = 0): number[][] => syntheticSound(kind, PRINT_FRAMES, seed, gain)
@@ -53,5 +54,29 @@ describe('sound prints', () => {
     let p: SoundPrint[] = []
     for (let i = 0; i < 6; i++) p = learnPrint(p, syntheticSound(i % 2 ? 'gunfire' : 'noise', PRINT_FRAMES, 100 + i))
     expect(p.length).toBeLessThanOrEqual(4)
+  })
+})
+
+describe('the "game went quiet" cue (real Overwatch 2 clips)', () => {
+  // Mean band loudness, 10 a second, from three of cv's real victories (numbers only, no audio).
+  const clips = fixtures as Record<string, { wordAt: number; loudness: number[] }>
+  const at = (i: number): number => (2048 + i * 4410) / 44100
+
+  it('fires shortly before the VICTORY! word in every clip, in time for the screen check to look closely', () => {
+    for (const [name, c] of Object.entries(clips)) {
+      const frames = c.loudness.map((v) => new Array<number>(SOUND_BANDS).fill(v))
+      const fired: number[] = []
+      for (let i = 1; i <= frames.length; i++) if (quietCue(frames.slice(0, i))) fired.push(at(i - 1))
+      const first = fired.find((t) => t > c.wordAt - 4)
+      expect(first, name).toBeDefined()
+      expect(c.wordAt - first!, name).toBeGreaterThan(0.5)
+      expect(c.wordAt - first!, name).toBeLessThan(3.5)
+    }
+  })
+
+  it('is quiet over silence and steady noise', () => {
+    expect(quietCue(new Array(40).fill(0).map(() => new Array<number>(SOUND_BANDS).fill(-120)))).toBe(false)
+    expect(quietCue(new Array(40).fill(0).map(() => new Array<number>(SOUND_BANDS).fill(-50)))).toBe(false)
+    expect(loudnessDrop([])).toBe(0)
   })
 })

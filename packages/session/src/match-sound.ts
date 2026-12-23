@@ -123,3 +123,30 @@ export function soundsLikeEnd(recent: readonly SoundFrame[], prints: readonly So
   if (win.reduce((a, f) => a + loudness(f), 0) / win.length <= LOUD_FLOOR) return false
   return prints.some((p) => p.count >= PRINT_TRUSTED && printScore(p.frames, win) >= PRINT_MATCH)
 }
+
+/**
+ * The "game went quiet" cue (2026-12-23, from cv's real Overwatch 2 clips). When a match is won or lost, the fight's
+ * sound cuts out: in all three clips the biggest drop in loudness in the whole clip came 1.5 to 2.5 s before the
+ * VICTORY! word, 8 to 17 dB. That's the game's own sound stopping, not the music, so it works with music turned off.
+ * It isn't proof (dying or a quiet moment can do it too), so it only tells the screen check to look closely for a few
+ * seconds. It never ends a match by itself.
+ */
+export const CUE_DROP_DB = 6
+/** Loudness now: the last half second. Before: the 2.5 s before that. */
+const CUE_NOW = SOUND_HZ / 2
+const CUE_BEFORE = (SOUND_HZ * 5) / 2
+/** The fight before has to have been audible, not silence getting a little quieter. */
+const CUE_BEFORE_MIN = -85
+
+/** How many dB the last half second dropped below the 2.5 s before it (0 when there isn't enough sound yet). */
+export function loudnessDrop(recent: readonly SoundFrame[]): number {
+  if (recent.length < CUE_NOW + CUE_BEFORE) return 0
+  const tail = recent.slice(-(CUE_NOW + CUE_BEFORE))
+  const mean = (fs: readonly SoundFrame[]): number => fs.reduce((a, f) => a + loudness(f), 0) / fs.length
+  const before = mean(tail.slice(0, CUE_BEFORE))
+  if (before < CUE_BEFORE_MIN) return 0
+  return before - mean(tail.slice(CUE_BEFORE))
+}
+
+/** Whether the game just went quiet the way it does when a match ends. */
+export const quietCue = (recent: readonly SoundFrame[]): boolean => loudnessDrop(recent) >= CUE_DROP_DB
