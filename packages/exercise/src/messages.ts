@@ -16,6 +16,8 @@ export function messageFor(reason: ReasonCode, m: RepMetrics, ctx: MessageContex
       return 'Nice rep.'
     case 'not_deep_enough':
       return c.notDeepEnough(m.minAngle, ctx.th.bottom)
+    case 'camera_angle':
+      return 'The camera sees you at an angle, so it can\'t tell how low you went. Turn your side to it.'
     case 'no_lockout':
       return c.noLockout
     case 'too_fast':

@@ -110,6 +110,8 @@ export interface ProjectOptions {
   noisePx: number
   /** Far-side landmarks scattered randomly (simulates the model guessing hidden joints). */
   farGarbage: boolean
+  /** Camera turned this many degrees away from side-on (0 = side-on, 90 = facing you). Default 0. */
+  turnDeg?: number
   rand: () => number
   gauss: () => number
 }
@@ -117,6 +119,11 @@ export interface ProjectOptions {
 /** Projects a body pose into 33 MediaPipe-style normalized landmarks. */
 export function project(p: BodyPose, o: ProjectOptions): Landmark[] {
   const out: Landmark[] = new Array(LANDMARK_COUNT)
+  // Turning the camera shortens everything along the body and pulls the near and far sides apart.
+  const turn = rad(o.turnDeg ?? 0)
+  const mid = o.width / 2 / o.scale
+  const halfWidth: Partial<Record<keyof BodyPose, number>> = { shoulder: 0.19, elbow: 0.21, wrist: 0.21, hip: 0.12, knee: 0.12, ankle: 0.12, heel: 0.12, toe: 0.12 }
+  const seen = (v: V2, depth: number): V2 => (turn === 0 ? v : { x: mid + (v.x - mid) * Math.cos(turn) + depth * Math.sin(turn), y: v.y })
   const px = (v: V2, jitter = 0): { x: number; y: number } => ({
     x: o.originX + v.x * o.scale + o.gauss() * (o.noisePx + jitter),
     y: o.floorY - v.y * o.scale + o.gauss() * (o.noisePx + jitter)
@@ -140,12 +147,13 @@ export function project(p: BodyPose, o: ProjectOptions): Landmark[] {
     [LM.LEFT_FOOT_INDEX, LM.RIGHT_FOOT_INDEX, 'toe']
   ]
   for (const [l, r, key] of sideJoints) {
-    set(idx(near, l, r), p[key], o.nearVisibility, -0.1)
+    const half = halfWidth[key] ?? 0
+    set(idx(near, l, r), seen(p[key], -half), o.nearVisibility, -0.1)
     if (o.farGarbage) {
       const g: V2 = { x: p[key].x + (o.rand() - 0.5) * 0.6, y: p[key].y + (o.rand() - 0.5) * 0.6 }
       set(idx(far, l, r), g, o.farVisibility, 0.1)
     } else {
-      set(idx(far, l, r), add(p[key], farOffset), o.farVisibility, 0.1, 2)
+      set(idx(far, l, r), add(seen(p[key], half), farOffset), o.farVisibility, 0.1, 2)
     }
   }
   // Hands: small offsets from the wrist on both sides.

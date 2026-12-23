@@ -13,7 +13,9 @@ export const kneePushUp: ExerciseDefinition = {
   name: 'Knee push-ups',
   beta: false,
   view: 'side',
+  turnedRatio: 0.48,
   defaultThresholds: { ...PUSH_UP_THRESHOLDS, inclineMaxDeg: 40 },
+  cues: { deeper: 'Lower.', lockout: 'Lock out.' },
   copy: {
     unit: 'knee push-ups',
     primaryLabel: 'Elbow',
