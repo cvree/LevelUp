@@ -95,6 +95,7 @@ const api: ReadyUpApi = {
     return () => ipcRenderer.removeListener(IPC.coachLearnEvent, listener)
   },
   coachSoundEnd: (game) => ipcRenderer.invoke(IPC.coachSoundEnd, game),
+  coachSoundCue: (game) => ipcRenderer.send(IPC.coachSoundCue, game),
   soundPrints: (game) => ipcRenderer.invoke(IPC.soundPrints, game),
   soundPrintLearn: (game, sting) => ipcRenderer.invoke(IPC.soundPrintLearn, game, sting),
   coachSetDone: () => ipcRenderer.invoke(IPC.coachSetDone),

@@ -70,6 +70,12 @@ const ROW_FILL_MIN = 0.6
  * colour, so a red word is only held to its shape.
  */
 const CONTRAST_MIN = 50
+/**
+ * Gold is held to a higher bar: gunfire sparks and ability effects near the crosshair are gold too. In cv's real
+ * clips (2026-12-23) sparks read at 19-28% ink and 5-6 strokes; the real VICTORY! word at 32-48% ink and 10-12 strokes.
+ */
+const GOLD_DENSITY_MIN = 0.3
+const GOLD_STROKES_MIN = 6
 /** Everywhere outside the word, at most this share is in the colour (a full-screen red flash or gold tint is not a banner). */
 const OUTSIDE_MAX = 0.1
 
@@ -215,7 +221,7 @@ export function readEndScreen(f: Frame): EndScreenRead {
       const peak = Math.max(...rowInk)
       const rowFill = rowInk.filter((n) => n >= peak * 0.25).length / len
       const outside = (total[c] - inBox) / Math.max(1, w * h - wordW * len)
-      if (density < DENSITY_MIN || density > DENSITY_MAX || strokes < STROKES_MIN || rowFill < ROW_FILL_MIN || outside > OUTSIDE_MAX || (c === 'gold' && contrast < CONTRAST_MIN)) continue
+      if (density < DENSITY_MIN || density > DENSITY_MAX || strokes < STROKES_MIN || rowFill < ROW_FILL_MIN || outside > OUTSIDE_MAX || (c === 'gold' && (contrast < CONTRAST_MIN || density < GOLD_DENSITY_MIN || strokes < GOLD_STROKES_MIN))) continue
       const score = spread * rowFill * Math.min(1, strokes / 8)
       if (score > bestScore) {
         bestScore = score
@@ -230,6 +236,8 @@ export function readEndScreen(f: Frame): EndScreenRead {
 export const END_HITS = 2
 /** How far back those reads can be: the word stays up for a few seconds while it animates. */
 export const END_WINDOW_MS = 5_000
+/** Two reads agree only when the word sits at about the same height (share of the screen). */
+export const END_Y_DRIFT = 0.05
 /**
  * After a match end (from the screen, the sound, or your hotkey), or after the game opens, the next end can't count
  * for this long. No Overwatch 2 or Marvel Rivals match is shorter, so nothing mid-match can look like an end.
@@ -240,7 +248,7 @@ export const END_QUIET_MS = 4 * 60_000
 
 export interface EndWatch {
   /** The last few reads that saw a banner (misses are dropped; they only age the window). */
-  hits: Array<{ at: number; banner: Banner }>
+  hits: Array<{ at: number; banner: Banner; y?: number }>
   lastEndAt: number | null
   quietUntil: number | null
   /**
@@ -259,12 +267,14 @@ const armed = (s: EndWatch, now: number, rearmMs: number): boolean =>
  * Feeds one look at the screen. `ended` is true once, when a match end should count, with the banner most of those
  * reads saw. A read that disagrees (one gold frame among red ones) never decides the result on its own.
  */
-export function endWatchStep(s: EndWatch, banner: Banner | null, now: number, rearmMs = END_REARM_MS): { s: EndWatch; ended: boolean; banner: Banner | null } {
+export function endWatchStep(s: EndWatch, banner: Banner | null, now: number, rearmMs = END_REARM_MS, y?: number): { s: EndWatch; ended: boolean; banner: Banner | null } {
   if (!banner) return { s: { ...s, clear: true, hits: s.hits.filter((h) => now - h.at < END_WINDOW_MS) }, ended: false, banner: null }
   if (!s.clear) return { s, ended: false, banner: null }
-  const hits = [...s.hits.filter((h) => now - h.at < END_WINDOW_MS), { at: now, banner }].slice(-6)
-  const gold = hits.filter((h) => h.banner === 'gold').length
-  const red = hits.length - gold
+  const hits = [...s.hits.filter((h) => now - h.at < END_WINDOW_MS), { at: now, banner, y }].slice(-6)
+  // The result word holds still; sparks and effects jump around. Only hits at about the same height agree.
+  const agree = hits.filter((h) => y === undefined || h.y === undefined || Math.abs(h.y - y) <= END_Y_DRIFT)
+  const gold = agree.filter((h) => h.banner === 'gold').length
+  const red = agree.length - gold
   const top: Banner = red > gold ? 'red' : 'gold'
   if (Math.max(gold, red) >= END_HITS && armed(s, now, rearmMs)) return { s: { ...s, hits: [], lastEndAt: now, clear: false }, ended: true, banner: top }
   return { s: { ...s, hits }, ended: false, banner: null }

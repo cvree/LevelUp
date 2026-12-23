@@ -194,7 +194,15 @@ cv recorded a full set with the phone camera on the floor and asked for these as
   on Q; with no game open it just quits. The first work-loop set comes 60 minutes after the PC starts, then every 45. The
   alarm no longer offers "I won" (a self-claimed smaller set); "I lost" stays. `scripts/match-screen-check.mjs <clip>` runs
   the reader over a recording.
-- [ ] `needs-cv` **Tune match end on real games:** record a few Overwatch 2 / Marvel Rivals match endings (victory and defeat,
+- [~] **Match end v3: tuned on cv's real clips, sound-led and lighter.** (PR_LINK) cv (2026-12-23) sent three Overwatch 2
+  victories: "KEEP IN MIND some players will play with the in game music turned off. So it must be able to go solely off the
+  victory defeat" and "Consider only checking the screen when the audio q prompts it". The screen reader caught all three
+  VICTORY! words within 0.5 s and had one real false read (gold gunfire sparks), now blocked (gold needs 30% ink and 6
+  strokes; two reads must sit at the same height). Sound: in every clip the fight's sound cuts out 1.2 to 2.8 s before the
+  word (8 to 17 dB, the biggest drop in each clip), which happens with music off. That cue (`quietCue`) makes the screen check
+  look every 0.4 s for 6 s; otherwise it glances every 2.5 s (was every 1 s), so it still works with no game audio. The
+  cue never ends a match alone. Loudness numbers from the clips are a test fixture; no audio is in the repo.
+- [ ] `needs-cv` **Tune match end on real games:** record a few more Overwatch 2 / Marvel Rivals match endings (three victories received 12-23; still need defeats, and one with music off,
   the last ~20 s each, OBS or Win+Alt+R) and drop them in the project files; the agent runs the check script and tunes.
 - [~] **Rank-linked goals: "Gym rat to Grandmaster" (Overwatch).** ([PR 16](https://github.com/cvree/LevelUp/pull/16)) cv (2026-12-18): "is it okay to just
   do overwatch ranks for the rank linked goals". A season track with one rung per Overwatch tier (Bronze to Champion). Your

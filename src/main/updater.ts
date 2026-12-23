@@ -152,6 +152,8 @@ export class UpdateRunner {
   }
 
   private set(s: UpdateStatus): void {
+    // A check that was already under way when updates were switched off can still answer: Settings keeps saying off.
+    if (s.kind !== 'off' && this.d.supported && this.d.storeManaged !== true && !this.on()) s = { kind: 'off' }
     this.status = s
     this.d.onView(this.view())
   }

@@ -22,6 +22,7 @@ export type ScreenCase =
   | { kind: 'objective_text' }
   | { kind: 'big_red_wall' }
   | { kind: 'wood' }
+  | { kind: 'gold_sparks' }
 
 type Rgb = readonly [number, number, number]
 const GOLD: Rgb = [250, 196, 58]
@@ -165,6 +166,18 @@ export function screenCase(sc: ScreenCase, width = 256, height = 144, seed = 3):
           const g = rand() * 14
           put(x, y, seam ? [150 + g, 112 + g, 60] : [212 + g, 160 + g, 78 + g / 2])
         }
+      }
+      return c
+    }
+    case 'gold_sparks': {
+      // Gunfire and ability sparks round the crosshair: lots of short gold streaks in a band across the middle
+      // (seen in cv's real clips, 2026-12-23).
+      for (let k = 0; k < 70; k++) {
+        const x = Math.floor(width * (0.3 + rand() * 0.4))
+        const y = Math.floor(height * (0.42 + rand() * 0.14))
+        const len = 2 + Math.floor(rand() * height * 0.06)
+        const dx = rand() < 0.5 ? 1 : 0
+        for (let i = 0; i < len; i++) put(x + i * dx, y + i * (1 - dx), [255, 205 + rand() * 40, 60])
       }
       return c
     }
