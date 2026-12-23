@@ -64,6 +64,9 @@
 .rc-slot.is-locked .rc-v, .rc-slot.is-idle .rc-v { color: var(--mist); }
 .rc-slot.is-ready { background: var(--gold); }
 .rc-slot.is-ready .rc-k, .rc-slot.is-ready .rc-v { color: var(--gold-ink); }
+/* Narrow slots (Home, next to the fighter): the value shrinks to fit, and a long game name takes a second line. */
+.rc-large .rc-slot { container-type: inline-size; padding-inline: 18px 14px; }
+.rc-large .rc-v { font-size: clamp(16px, 12cqi, 24px); white-space: normal; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .rc-slim .rc-slot { padding: 8px 18px 8px 20px; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); gap: 3px; }
 .rc-slim .rc-k { font-size: 10px; }
 .rc-slim .rc-v { font-size: 13px; }

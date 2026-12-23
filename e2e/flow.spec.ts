@@ -19,7 +19,10 @@ test('first run → focus → task → move → ready → launch → history, us
     await expect(win.getByText('Added Overwatch 2.')).toBeVisible()
     await win.locator('body').click({ position: { x: 5, y: 300 } })
     await win.keyboard.press('Enter')
-    await expect(win.getByText('Your webcam counts your reps.')).toBeVisible()
+    // The last step offers a real set right away; "Not now" goes Home.
+    await expect(win.getByRole('button', { name: /Do 5 push-ups/ })).toBeFocused()
+    await win.keyboard.press('Shift+Tab')
+    await expect(win.getByRole('button', { name: 'Not now' })).toBeFocused()
     await win.keyboard.press('Enter')
 
     // Lobby: the cursor waits in the task field; Enter starts focus.

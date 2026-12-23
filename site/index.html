@@ -7,7 +7,7 @@
 <meta name="description" content="LevelUp is a Windows app that makes you earn your game: focus first, then do camera-counted reps, then play. A fighter that grows from real reps, a daily quota, stream alerts and share cards. Local by default.">
 <meta property="og:title" content="LevelUp: earn your game">
 <meta property="og:description" content="Focus. Move. Play. A ready check for real life, with a fighter built from real reps.">
-<meta property="og:image" content="social-card.png">
+<meta property="og:image" content="https://cvree.github.io/LevelUp/social-card.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0f0a">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
@@ -35,15 +35,15 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html { background: var(--wall); scroll-behavior: smooth; }
-body { margin: 0; color: var(--paper); font: 17px/1.6 var(--body); -webkit-font-smoothing: antialiased; overflow-x: hidden;
+html { background: var(--wall); scroll-behavior: smooth; overflow-x: clip; }
+body { margin: 0; color: var(--paper); font: 17px/1.6 var(--body); -webkit-font-smoothing: antialiased; overflow-x: clip;
   background:
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"),
     repeating-linear-gradient(0deg, transparent 0 69px, rgba(255,255,255,.022) 69px 71px),
     radial-gradient(1200px 700px at 80% -10%, color-mix(in srgb, var(--acid) 9%, transparent), transparent 70%),
     var(--wall); }
 a { color: var(--acid); }
-img { max-width: 100%; display: block; }
+img { max-width: 100%; height: auto; display: block; }
 .wrap { width: min(1180px, 100% - 48px); margin: 0 auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 4px; }
@@ -56,7 +56,7 @@ img { max-width: 100%; display: block; }
 .top nav { margin-left: auto; display: flex; gap: 22px; }
 .top nav a { color: var(--mist); text-decoration: none; font: 500 15px/1 var(--tech); text-transform: uppercase; letter-spacing: .06em; }
 .top nav a:hover { color: var(--paper); }
-@media (max-width: 860px) { .top nav { display: none; } }
+@media (max-width: 860px) { .top nav { display: none; } .top .btn { margin-left: auto; } .stage .pop { top: 36%; } }
 
 /* ---------- buttons ---------- */
 .btn { display: inline-flex; align-items: center; gap: 10px; padding: 13px 20px; border-radius: var(--r); border: 1px solid var(--line); background: var(--ink-2); color: var(--paper);
@@ -95,7 +95,7 @@ img { max-width: 100%; display: block; }
 .stage .hud { position: absolute; inset: 16px 16px auto; display: flex; justify-content: space-between; align-items: flex-start; font: 700 13px/1 var(--tech); text-transform: uppercase; letter-spacing: .14em; color: var(--mist); }
 .stage .count { font: 700 64px/1 var(--tech); color: var(--paper); text-shadow: 0 0 24px color-mix(in srgb, var(--cyan) 60%, transparent); letter-spacing: 0; }
 .stage .count small { font-size: 22px; color: var(--mist); }
-.stage .lv { color: var(--acid); text-align: right; }
+.stage .lv { color: var(--acid); text-align: right; white-space: nowrap; }
 .stage .lv b { display: block; font-size: 40px; letter-spacing: 0; color: var(--paper); margin-top: 6px; }
 .stage svg.fighter { position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%); height: 72%; overflow: visible; }
 .fighter .bones { fill: none; stroke: var(--acid); stroke-linecap: round; stroke-linejoin: round; stroke-width: 6; filter: drop-shadow(0 0 7px var(--acid)); }
@@ -103,7 +103,7 @@ img { max-width: 100%; display: block; }
 .fighter .m ellipse { fill: var(--cyan); filter: drop-shadow(0 0 8px var(--cyan)); }
 .fighter .m { transform-box: fill-box; transform-origin: center; }
 .stage .floor { position: absolute; left: 20%; right: 20%; bottom: 40px; height: 22px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--acid) 30%, transparent), transparent); }
-.stage .pop { position: absolute; left: 50%; top: 26%; transform: translate(-50%, -50%) rotate(-4deg); font: 400 64px/1 var(--street); color: var(--cyan); -webkit-text-stroke: 6px #050605; paint-order: stroke fill;
+.stage .pop { position: absolute; left: 50%; top: 26%; transform: translate(-50%, -50%) rotate(-4deg); font: 400 clamp(44px, 5vw, 64px)/1 var(--street); color: var(--cyan); -webkit-text-stroke: 6px #050605; paint-order: stroke fill;
   text-shadow: 4px 4px 0 hsl(180 80% 25%), 0 0 30px var(--cyan); opacity: 0; white-space: nowrap; pointer-events: none; }
 .stage .pop.show { animation: pop 1.6s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes pop { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-4deg) scale(1.4); } 12% { opacity: 1; transform: translate(-50%, -50%) rotate(-4deg) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
@@ -285,6 +285,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wr
   <div class="wrap">
     <a class="mark" href="#top">LEVEL<b>UP</b></a>
     <nav aria-label="Sections">
+      <a href="try/">Try it</a>
       <a href="#how">How</a>
       <a href="#fighter">Fighter</a>
       <a href="#stream">Stream</a>
@@ -302,18 +303,18 @@ footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wr
   <div class="overspray" aria-hidden="true"></div>
   <div class="wrap">
     <div>
-      <p class="kicker">For Windows · early preview</p>
+      <p class="kicker">For Windows · free</p>
       <h1 class="tag" aria-label="Earn your game">
         <span class="line" aria-hidden="true">EARN YOUR<i class="drip" style="--l:83%;--h:.18em;--d:.4s"></i></span>
         <span class="line" aria-hidden="true">GAME<i class="drip" style="--l:14%;--h:.34em;--d:.6s"></i><i class="drip" style="--l:47%;--h:.5em;--d:.9s"></i><i class="drip" style="--l:86%;--h:.26em;--d:1.2s"></i></span>
       </h1>
       <p class="lead">LevelUp stands between you and your game like a ready check. Focus first. Then move: your webcam counts real reps. Then the Launch button lights up. Every rep grows your fighter. Skip it and it goes soft.</p>
       <div class="ctas">
-        <a class="btn go" href="https://github.com/cvree/LevelUp" target="_blank" rel="noopener"><span>Get it on GitHub</span></a>
-        <a class="btn" href="#how"><span>See how it works</span></a>
+        <a class="btn go" href="try/"><span>Try it in your browser</span></a>
+        <a class="btn" href="https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe"><span>Download for Windows</span></a>
       </div>
       <div class="chips">
-        <span class="chip live">Free · first release soon</span>
+        <span class="chip live">Free</span>
         <span class="chip">Runs offline</span>
         <span class="chip">No account</span>
         <span class="chip">Camera stays on your PC</span>
@@ -335,6 +336,18 @@ footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wr
 
 <div class="ticker" aria-hidden="true"><div class="run" id="run"><span>FOCUS</span><span>MOVE</span><span>PLAY</span><span>NO SHORTCUTS</span><span>LEVEL UP</span><span>SMASHED</span><span>FOCUS</span><span>MOVE</span><span>PLAY</span><span>NO SHORTCUTS</span><span>LEVEL UP</span><span>SMASHED</span></div></div>
 
+<section class="band" id="try">
+  <div class="wrap split">
+    <div>
+      <p class="kicker">No install</p>
+      <h2 class="h2 rise">Try to <em>cheat</em> it.</h2>
+      <p class="sub rise">The app's real rep counter runs right here in your browser. Throw half reps, sagging hips and glitchy tracking at it, do a push-up with your mouse, or switch on your camera and let it count you.</p>
+      <a class="btn go rise" href="try/"><span>Open the Rep Lab</span></a>
+    </div>
+    <a class="shot rise" href="try/"><img src="shot-lab.jpg" alt="The Rep Lab: a skeleton doing standing arm curls. LevelUp counts 0, a simple counter counts 5." loading="lazy" width="1240" height="700"></a>
+  </div>
+</section>
+
 <section class="band" id="how">
   <div class="wrap">
     <p class="kicker">How it works</p>
@@ -342,7 +355,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wr
     <p class="sub rise">Every session is a ready check, like the one before a match. The next step is always the biggest thing on screen, and Enter always takes it.</p>
     <div class="three">
       <div class="step rise"><div><span class="n">1 · Focus</span><h3>Study first</h3><p>Name the task, start the timer. LevelUp measures the time honestly; pauses don't count.</p><div class="big">25:00</div></div></div>
-      <div class="step rise"><div><span class="n">2 · Move</span><h3>Earn it</h3><p>Push-ups, squats, sit-ups or a plank in front of your webcam. Half reps don't count, and each one tells you why.</p><div class="big">10<small> / 10</small></div></div></div>
+      <div class="step rise"><div><span class="n">2 · Move</span><h3>Earn it</h3><p>Push-ups, knee push-ups, squats or sit-ups in front of your webcam. Half reps don't count, and each one tells you why.</p><div class="big">10<small> / 10</small></div></div></div>
       <div class="step rise"><div><span class="n">3 · Play</span><h3>Game on</h3><p>Your game's shortcut unlocks: Steam, Battle.net, Epic or any .exe. One press of Enter.</p><div class="big">LAUNCH ▸</div></div></div>
     </div>
   </div>
@@ -353,7 +366,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wr
   <div class="wrap">
     <p class="kicker">Your fighter</p>
     <h2 class="h2 rise">Built from <em>real</em> reps.</h2>
-    <p class="sub rise">A stick-figure fighter that bulks up muscle by muscle from the reps your camera actually counted. Squats build legs, push-ups build arms and chest, planks build core. Miss your daily quota and it goes soft, and yes, you can lose levels.</p>
+    <p class="sub rise">A stick-figure fighter that bulks up muscle by muscle from the reps your camera actually counted. Squats build legs, push-ups build arms and chest, sit-ups build core. Miss your daily quota and it goes soft, and yes, you can lose levels.</p>
     <div class="evo">
       <figure class="rise"><svg class="fighter" data-g="0.04,0.03,0.03,0.02" viewBox="0 0 200 244" aria-hidden="true"></svg><figcaption><b>LV 1</b>Day one</figcaption></figure>
       <figure class="rise"><svg class="fighter" data-g="0.55,0.6,0.5,0.4" viewBox="0 0 200 244" aria-hidden="true"></svg><figcaption><b>LV 12</b>Six weeks of quotas</figcaption></figure>
@@ -371,7 +384,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wr
       <ul class="points rise">
         <li><b>Streak freezes</b> for the day life happens. Earn one by doing double.</li>
         <li><b>One evening nudge</b>, if you want it. Never more than one a day.</li>
-        <li><b>Honest counts.</b> Manual corrections are stored apart and never pad your quota.</li>
+        <li><b>Honest counts.</b> Only the camera counts. There's nowhere to type a rep in.</li>
       </ul>
     </div>
     <div class="quota-card rise" id="qcard">
@@ -420,11 +433,11 @@ footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wr
   <div class="wrap">
     <p class="kicker">From the current build</p>
     <h2 class="h2 rise">The real app, <em>not</em> a mockup.</h2>
-    <p class="sub rise">Captured from today's development build during automated tests, with simulated reps.</p>
+    <p class="sub rise">Captured from the app during automated tests, with a made-up history and simulated reps.</p>
     <div class="shots">
-      <figure class="tall rise"><div class="shot"><img src="shot-lobby.jpg" alt="LevelUp home screen: Next up: focus. A daily quota ring at 12 of 30 reps, a 40-day streak, the ready-check slots and a level 20 fighter card." loading="lazy" width="1280" height="800"></div><figcaption>Home: the next step is the biggest thing on screen.</figcaption></figure>
-      <figure class="rise"><div class="shot"><img src="shot-move.jpg" alt="Move screen: a glowing skeleton over the camera view counts push-ups, 1 of 10, with the elbow angle shown." loading="lazy" width="1280" height="800"></div><figcaption>Move: a glowing skeleton over your camera, and a reason for every rep that doesn't count.</figcaption></figure>
-      <figure class="rise"><div class="shot"><img src="shot-ready.jpg" alt="Ready screen: READY, a summary of the session and the fighter growing, with the Launch button." loading="lazy" width="1280" height="800"></div><figcaption>Ready: your fighter grows, then Launch.</figcaption></figure>
+      <figure class="tall rise"><div class="shot"><img src="shot-lobby.jpg" alt="LevelUp home screen: Next up: focus. A daily quota ring at 12 of 30 reps, a 41-day streak, the ready-check slots, and a level 14 fighter ranked Emerald 2 in the gym." loading="lazy" width="1440" height="900"></div><figcaption>Home: the next step is the biggest thing on screen.</figcaption></figure>
+      <figure class="rise"><div class="shot"><img src="shot-move.jpg" alt="Move screen: a glowing skeleton mid push-up, 6 of 10 counted, with the elbow angle shown." loading="lazy" width="1440" height="900"></div><figcaption>Move: a glowing skeleton over your camera, and a reason for every rep that doesn't count.</figcaption></figure>
+      <figure class="rise"><div class="shot"><img src="shot-ready.jpg" alt="Ready screen: READY, plus 32 SR, the fighter growing, and a Launch Overwatch 2 button." loading="lazy" width="1440" height="900"></div><figcaption>Ready: your fighter grows, then Launch.</figcaption></figure>
     </div>
   </div>
 </section>
@@ -438,7 +451,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wr
       <ul class="points rise">
         <li><b>Served from your own PC</b> on 127.0.0.1. No cloud, no account, no key.</li>
         <li><b>Off until you switch it on</b>, like every integration in LevelUp.</li>
-        <li><b>Featherweight.</b> Idle, the whole app sits under 1% CPU.</li>
+        <li><b>Featherweight.</b> An automated test fails the build if the idle app grows past its CPU and memory budget.</li>
       </ul>
     </div>
     <div class="rise">
@@ -466,17 +479,17 @@ footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wr
   <div class="wrap split">
     <div>
       <p class="kicker">Flex check · opt-in</p>
-      <h2 class="h2 rise">Two minutes. <em>No</em> posing.</h2>
-      <p class="sub rise">Once a day, at a surprise time, LevelUp pings you for one honest body photo. Over weeks it becomes your before-and-after, next to your fighter's level on each day. It's off until you turn it on.</p>
+      <h2 class="h2 rise">One shot. <em>No</em> filter.</h2>
+      <p class="sub rise">Once a day, just before or after a set, LevelUp asks for one honest shot: face, bicep, front, side, back or legs. Over weeks it becomes your before-and-after, next to your fighter's level on each day. It's off until you turn it on.</p>
       <ul class="points rise">
         <li><b>Encrypted on your PC</b> with a key Windows protects for your account. The files aren't even viewable as pictures.</li>
         <li><b>Never uploaded.</b> There's no server to upload to.</li>
-        <li><b>Delete one or all</b> in one click.</li>
+        <li><b>Delete any photo</b> from the timeline, or all of them in Settings.</li>
       </ul>
     </div>
     <div class="phone rise" role="img" aria-label="Illustration: a flex check notification with a 1:42 countdown and a lock, reading: encrypted on this PC.">
       <div class="scr">
-        <div class="when"><span>Flex check</span><span>Today, surprise time</span></div>
+        <div class="when"><span>Flex check</span><span>Today: bicep</span></div>
         <div class="ping">FLEX CHECK</div>
         <div class="clock">1:42</div>
         <div class="lock"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="21" width="30" height="21" rx="4"/><path d="M15 21v-6a9 9 0 0 1 18 0v6"/><circle cx="24" cy="31" r="3"/></svg>Encrypted on this PC</div>
@@ -489,10 +502,10 @@ footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wr
   <div class="wrap">
     <p class="kicker">Local by default</p>
     <h2 class="h2 rise">Your camera <em>stays</em> home.</h2>
-    <p class="sub rise">Pose tracking runs on your computer. Video is never written to disk and never leaves your PC. Every integration is off until you switch it on, and says exactly what it sends.</p>
+    <p class="sub rise">Pose tracking runs on your computer. Video is never written to disk and never leaves your PC. Every integration is off until you switch it on, and says exactly what it sends. The one thing on by default is a check for new versions on GitHub.</p>
     <div class="vault">
       <div class="rise"><h3>Camera</h3><p>Frames are analysed in memory and thrown away. No recordings, no uploads, no cloud model.</p></div>
-      <div class="rise"><h3>Integrations</h3><p>Stream widget on 127.0.0.1, Discord through the app on your PC. Text only, never video.</p></div>
+      <div class="rise"><h3>Integrations</h3><p>Stream widget on 127.0.0.1, Discord through the app on your PC, Twitch challenges if you sign in. Text only, never video.</p></div>
       <div class="rise"><h3>Your data</h3><p>History is a JSON file you can export or delete in one go. No account, no telemetry.</p></div>
     </div>
   </div>
@@ -500,13 +513,13 @@ footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wr
 
 <section class="band" id="next">
   <div class="wrap">
-    <p class="kicker">Coming next</p>
+    <p class="kicker">Also in the app</p>
     <h2 class="h2 rise">Stakes, with a <em>grin</em>.</h2>
     <div class="next">
-      <div class="hot rise"><b>Skip it, lag it</b><p>Opt in, and skipping your set caps your game to 15–30 FPS until you do it. Your normal frame rate comes right back.</p></div>
-      <div class="rise"><b>Leagues</b><p>A Discord bot for weekly rep leagues and head-to-head battles with friends.</p></div>
-      <div class="rise"><b>Twitch</b><p>Chat challenges, channel-point dares and a rep goal on stream.</p></div>
-      <div class="rise"><b>Any camera</b><p>Your laptop, a second webcam, your phone, even a tiny ESP32 camera.</p></div>
+      <div class="hot rise"><b>Skip it, lag it</b><p>Opt in, and Overwatch 2 stays capped at 15 to 30 FPS until you finish a set. Then your own limit comes back.</p></div>
+      <div class="rise"><b>Sets between games</b><p>An alarm after your matches, never during one. Lose and the set gets bigger.</p></div>
+      <div class="rise"><b>Chat dares you</b><p>Twitch viewers can send push-ups your way. You set the limits, and pause them any time.</p></div>
+      <div class="rise"><b>Phone as camera</b><p>Scan a code and your phone becomes the camera over your home Wi-Fi. No app to install.</p></div>
     </div>
   </div>
 </section>
@@ -515,10 +528,10 @@ footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wr
   <div class="wrap">
     <p class="kicker">Good to know</p>
     <h2 class="h2 rise">FAQ</h2>
-    <details><summary>Can I download it now?</summary><p>Not quite. LevelUp is in early preview and the first release is being prepared. The code is public on <a href="https://github.com/cvree/LevelUp" target="_blank" rel="noopener">GitHub</a>, and you can build it yourself today.</p></details>
-    <details><summary>Does it block my games?</summary><p>No. LevelUp opens your game's shortcut when you're ready. It never edits games or touches anti-cheat. The upcoming FPS cap is opt-in and uses your graphics driver's own frame limiter.</p></details>
+    <details><summary>Can I download it now?</summary><p>Yes. <a href="https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe">Download the Windows installer</a>. It isn't code-signed yet, so Windows asks first: More info, then Run anyway. No PC handy? <a href="try/">Try the counter in your browser</a>.</p></details>
+    <details><summary>Does it block my games?</summary><p>No. LevelUp opens your game's shortcut when you're ready, and you can always open the game yourself. It never touches a game's memory. If you switch on the FPS lock, it edits the frame-rate limit in Overwatch 2's own settings file and puts your value back.</p></details>
     <details><summary>What do I need?</summary><p>A Windows 10 or 11 PC and a webcam, built in or USB. A few steps of floor space in view of it.</p></details>
-    <details><summary>Can it be fooled?</summary><p>It's built to be honest with you, not to police you. Half reps don't count, and anything you correct by hand is kept apart from what the camera counted, so your numbers mean what they say.</p></details>
+    <details><summary>Can it be fooled?</summary><p><a href="try/">Have a go</a>. Half reps, sagging hips and arm curls get you nothing. A determined person can fool any webcam, but then the only one you're cheating is your fighter.</p></details>
     <details><summary>Is it really free?</summary><p>Yes. No account, no subscription, no ads.</p></details>
   </div>
 </section>
@@ -526,7 +539,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wr
 <section class="band cta-end">
   <div class="wrap">
     <h2 class="tag" aria-label="No shortcuts"><span class="line" aria-hidden="true">NO SHORTCUTS<i class="drip" style="--l:20%;--h:.4em;--d:.3s"></i><i class="drip" style="--l:66%;--h:.28em;--d:.7s"></i></span></h2>
-    <div class="ctas"><a class="btn go" href="https://github.com/cvree/LevelUp" target="_blank" rel="noopener"><span>Follow the build on GitHub</span></a></div>
+    <div class="ctas"><a class="btn go" href="https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe"><span>Download for Windows</span></a><a class="btn" href="https://github.com/cvree/LevelUp/blob/main/docs/ENGINEERING.md" target="_blank" rel="noopener"><span>How it's built</span></a></div>
   </div>
 </section>
 

@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'react'
-import { EXERCISE_LIST } from '@readyup/exercise'
+import { EXERCISE_LIST, exerciseById } from '@readyup/exercise'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { Kbd, ReadyCheck, Stepper, useKeys } from '../ui/kit'
 import { GamesEditor } from './Games'
 
-const STEPS = ['Welcome', 'Your routine', 'Your games', 'Camera'] as const
+const STEPS = ['Welcome', 'Your routine', 'Your games', 'First set'] as const
 
 /** First run: under a minute, every step skippable. */
 export function Onboarding(): React.JSX.Element {
   const settings = useStore((s) => s.settings)
   const [step, setStep] = useState(0)
   const r = settings.routine
-  const next = (): void => (step < STEPS.length - 1 ? setStep(step + 1) : void C.finishOnboarding())
+  const lastStep = step === STEPS.length - 1
+  const next = (): void => (lastStep ? void C.startFirstSet() : setStep(step + 1))
+  const firstSet = `${C.FIRST_SET_REPS} ${exerciseById(r.exerciseId).copy.unit}`
   useKeys({ Enter: next })
   useEffect(() => {
     document.title = `${STEPS[step]} · LevelUp`
@@ -65,19 +67,17 @@ export function Onboarding(): React.JSX.Element {
         )}
         {step === 3 && (
           <section className="onb-card">
-            <p className="eyebrow">Camera</p>
-            <h1 className="h1">Your webcam counts your reps.</h1>
-            <p className="lead">The pose tracker runs on this computer. It looks at where your joints are and lets the picture go: nothing is saved or uploaded. Windows may ask for camera permission.</p>
-            <div className="row">
-              <button className="btn" onClick={async () => { await C.updateSettings({ onboarded: true }); C.go('setup', 'lobby') }}>Check my camera now</button>
-            </div>
-            <p className="fine">Or skip this: you'll check your camera before your first Move.</p>
+            <p className="eyebrow">First set</p>
+            <h1 className="display">Try it now.<br /><em>{firstSet}.</em></h1>
+            <p className="lead">Your webcam counts them and draws your bones over the picture. Every rep it counts puts muscle on your fighter.</p>
+            <p className="fine">The tracker runs on this computer and lets each picture go: nothing is saved or uploaded. Windows may ask for camera permission. No webcam? The next screen can use your phone.</p>
           </section>
         )}
       </main>
       <footer className="onb-foot">
         {step > 0 && <button className="btn ghost" onClick={() => setStep(step - 1)}>Back</button>}
-        <button id="onb-primary" className="btn primary big" onClick={next}>{step === 0 ? 'Get started' : step === STEPS.length - 1 ? 'Finish' : 'Continue'} <Kbd>Enter</Kbd></button>
+        {lastStep && <button className="btn" onClick={() => void C.finishOnboarding()}>Not now</button>}
+        <button id="onb-primary" className="btn primary big" onClick={next}>{step === 0 ? 'Get started' : lastStep ? `Do ${firstSet}` : 'Continue'} <Kbd>Enter</Kbd></button>
       </footer>
     </div>
   )

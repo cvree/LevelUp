@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Try to cheat it · LevelUp</title>
+<meta name="description" content="LevelUp's real rep counter, running in your browser. Watch it catch half reps and glitches, drive a push-up yourself, or let your camera count yours.">
+<meta property="og:title" content="Try to cheat LevelUp's rep counter">
+<meta property="og:description" content="The app's real counter, live in your browser. No install, no upload.">
+<meta property="og:image" content="https://cvree.github.io/LevelUp/social-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b140a">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self' blob: mediastream:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="../icon.png">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="../">LEVEL<b>UP</b></a>
+  <a class="btn small" href="https://github.com/cvree/LevelUp">Source on GitHub</a>
+</header>
+
+<main>
+  <div class="intro">
+    <h1 class="tag">TRY TO CHEAT IT</h1>
+    <p>This is the rep counter from the LevelUp desktop app, the same code, running in your browser. Pick a trick, do the push-ups yourself, or switch your camera on.</p>
+  </div>
+
+  <div class="lab">
+    <section class="stage-col" aria-label="Rep counter">
+      <div class="stage" id="stage" data-mode="sim">
+        <video id="video" playsinline muted hidden aria-label="Your camera"></video>
+        <canvas id="bones" role="img" aria-label="A glowing skeleton doing the movement being counted"></canvas>
+        <div class="hud" aria-hidden="true">
+          <span class="n" id="n">0</span>
+          <span class="of" id="of">counted</span>
+        </div>
+        <button class="btn small pause" id="pause" type="button">Pause</button>
+        <p class="say" id="say">Loading…</p>
+        <div class="card" id="card" hidden></div>
+      </div>
+      <div class="trace">
+        <canvas id="trace" role="img" aria-label="Elbow or knee angle over the last ten seconds, with the top and bottom lines a rep has to cross"></canvas>
+      </div>
+      <p class="sr-only" id="live" aria-live="polite"></p>
+    </section>
+
+    <section class="side" aria-label="What to count">
+      <dl class="score" id="score">
+        <div class="us"><dt>LevelUp</dt><dd id="s-us">0</dd></div>
+        <div><dt>Simple counter</dt><dd id="s-simple">0</dd></div>
+        <div><dt>Fair total</dt><dd id="s-fair">10</dd></div>
+      </dl>
+      <p class="lesson" id="lesson"></p>
+      <div class="tricks" id="tricks" role="group" aria-label="Tricks"></div>
+      <div class="yours">
+        <button class="btn" id="drive" type="button" aria-pressed="false">Do the push-ups yourself</button>
+        <button class="btn go" id="camera" type="button">Count me with my camera</button>
+        <label class="ex" id="ex-row" hidden>Exercise
+          <select id="exercise"></select>
+        </label>
+        <p class="fine">The camera picture is read in this tab and thrown away. It is never saved or uploaded. First use downloads the pose model, about 19 MB.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="how">
+    <div><h2>What you're watching</h2><p>Each frame is 33 body points. The counter steadies them, measures one joint angle, checks that your body is in position, and counts only a full top, bottom, top. Anything else gets a reason.</p></div>
+    <div><h2>The simple counter</h2><p>Bend past the bottom line, then straighten past the top line, and it's a rep. It uses the same two lines as LevelUp, with no steadying and no position checks. It's the counter you'd write first.</p></div>
+    <div><h2>Not a recording</h2><p>The skeleton is generated live by the same simulator that tests the app on every change. The camera uses Google's MediaPipe pose model, in its lighter version. <a href="https://github.com/cvree/LevelUp/blob/main/docs/ENGINEERING.md">How it's built</a>.</p></div>
+  </section>
+
+  <section class="get">
+    <h2>In the app, ten of those unlock your game.</h2>
+    <a class="btn go big" href="https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe">Download for Windows</a>
+    <p class="fine">Free. Windows 10 and 11. It isn't code-signed yet, so Windows asks first: More info, then Run anyway.</p>
+  </section>
+</main>
+
+<footer><a href="../">About LevelUp</a><a href="https://github.com/cvree/LevelUp/blob/main/docs/PRIVACY.md">Privacy</a><a href="https://github.com/cvree/LevelUp/blob/main/THIRD_PARTY_NOTICES.md">Licenses</a></footer>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
