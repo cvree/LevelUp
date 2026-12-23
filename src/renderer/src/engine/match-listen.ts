@@ -1,9 +1,11 @@
-import { PRINT_FRAMES, SOUND_HZ, bandsFromSpectrum, pickSting, soundsLikeEnd, type GameKey, type SoundFrame, type SoundPrint } from '@readyup/session'
+import { PRINT_FRAMES, SOUND_HZ, bandsFromSpectrum, pickSting, quietCue, soundsLikeEnd, type GameKey, type SoundFrame, type SoundPrint } from '@readyup/session'
 
 /** About 12 seconds of band loudness, in memory only. */
 const KEEP = 12 * SOUND_HZ
 /** After a match end is heard, the same sting can't be reported again for this long. */
 const HEARD_COOLDOWN_MS = 15_000
+/** A "the game went quiet" hint is passed on at most this often. */
+const CUE_COOLDOWN_MS = 8_000
 
 /**
  * Listens to the PC's own sound output for a game's end-of-match sting, while the set coach asks (Overwatch 2 or
@@ -18,6 +20,7 @@ export class MatchListener {
   private ctx: AudioContext | null = null
   private timer: number | null = null
   private heardAt = 0
+  private cuedAt = 0
   private starting = false
 
   constructor(private readonly api: typeof window.readyup, private readonly e2e: boolean) {
@@ -43,6 +46,11 @@ export class MatchListener {
     this.frames.push(frame)
     if (this.frames.length > KEEP) this.frames.splice(0, this.frames.length - KEEP)
     const now = Date.now()
+    // The fight's sound cut out (as at every match end, music on or off): ask the screen check to look closely.
+    if (now - this.cuedAt > CUE_COOLDOWN_MS && quietCue(this.frames)) {
+      this.cuedAt = now
+      this.api.coachSoundCue(this.game)
+    }
     if (now - this.heardAt > HEARD_COOLDOWN_MS && soundsLikeEnd(this.frames, this.prints)) {
       this.heardAt = now
       this.api.log('coach.sound_heard', {})

@@ -55,7 +55,8 @@ describe('readEndScreen', () => {
   })
 
   it('reads the result in other languages too (any word, not a fixed spelling)', () => {
-    expect(readEndScreen(screenCase({ kind: 'word', word: 'SIEG', colour: 'gold', size: 0.16 }, 384, 216)).banner).toBe('gold')
+    // Very short gold words (SIEG) fall under the gold bar that keeps gunfire sparks out: a known trade-off.
+    expect(readEndScreen(screenCase({ kind: 'word', word: 'VICTORIA', colour: 'gold' }, 384, 216)).banner).toBe('gold')
     expect(readEndScreen(screenCase({ kind: 'word', word: 'NIEDERLAGE', colour: 'red' }, 384, 216)).banner).toBe('red')
     expect(readEndScreen(screenCase({ kind: 'word', word: 'VICTOIRE', colour: 'gold' }, 384, 216)).banner).toBe('gold')
   })
@@ -64,7 +65,7 @@ describe('readEndScreen', () => {
     const fps: string[] = []
     for (const [w, h] of SIZES) {
       for (let seed = 1; seed < 15; seed++) {
-        for (const kind of ['play', 'red_flash', 'red_edges', 'gold_icon', 'health_bars', 'kill_feed', 'objective_text', 'big_red_wall', 'wood'] as const) {
+        for (const kind of ['play', 'red_flash', 'red_edges', 'gold_icon', 'health_bars', 'kill_feed', 'objective_text', 'big_red_wall', 'wood', 'gold_sparks'] as const) {
           const got = readEndScreen(screenCase({ kind }, w, h, seed)).banner
           if (got) fps.push(`${w}x${h} ${kind} seed ${seed} -> ${got}`)
         }

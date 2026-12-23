@@ -506,6 +506,11 @@ function registerIpc(): void {
   handle(IPC.updateRestart, () => updater.restartNow())
   handle(IPC.coachSnooze, () => coach.input({ type: 'snooze' }))
   handle(IPC.coachSoundEnd, (_e, game) => coach.soundEnd(GameKeyArg.parse(game)))
+  ipcMain.on(IPC.coachSoundCue, (e, game) => {
+    if (!trustedSender(e)) return
+    const g = GameKeyArg.safeParse(game)
+    if (g.success) coach.soundCue(g.data)
+  })
   handle(IPC.soundPrints, (_e, game) => prints.get(GameKeyArg.parse(game)))
   handle(IPC.soundPrintLearn, (_e, game, sting) => {
     const p = prints.learn(GameKeyArg.parse(game), sting)

@@ -5,6 +5,11 @@ import {
 } from '@readyup/session'
 import type { CoachView } from '../shared/ipc'
 
+/** Screen check pace: a glance every 2.5 s, a close look every 0.4 s for 6 s after a hint. */
+export const SCREEN_GLANCE_MS = 2500
+export const SCREEN_BURST_MS = 400
+export const SCREEN_BURST_FOR_MS = 6000
+
 /** Global hotkey for "my match just ended", registered only while a game is running. */
 export const MATCH_OVER_HOTKEY = 'Control+Alt+M'
 
@@ -23,7 +28,7 @@ export interface CoachDeps {
   /** When the PC started (epoch ms): the first work-loop set comes an hour after it. */
   bootAt?: number
   /** Poll interval while a game runs / while none does. */
-  pollMs?: { game: number; idle: number; screen?: number }
+  pollMs?: { game: number; idle: number; screen?: number; burst?: number }
   /** Tests shorten the two minutes before another match end can count. */
   rearmMs?: number
 }
@@ -40,6 +45,8 @@ export class CoachRunner {
   private countdownFor: number | null = null
   private countdownTimer: NodeJS.Timeout | null = null
   private screenTimer: NodeJS.Timeout | null = null
+  /** Until when the screen check looks closely (after a hint: one banner read, or the game going quiet). */
+  private burstUntil = 0
   private looking = false
   private watch: EndWatch = newEndWatch()
   /** The last few reads, only for a log line when you press the hotkey and the screen check missed it. */
@@ -154,12 +161,40 @@ export class CoachRunner {
     if (want && !this.screenTimer) {
       // The game just opened (or the check was switched on): no match can be over yet.
       this.watch = endWatchNoted(this.watch, this.now())
-      this.screenTimer = setInterval(() => void this.look(), this.d.pollMs?.screen ?? 1000)
+      this.scheduleLook()
     }
     if (!want && this.screenTimer) {
-      clearInterval(this.screenTimer)
+      clearTimeout(this.screenTimer)
       this.screenTimer = null
       this.reads = []
+      this.burstUntil = 0
+    }
+  }
+
+  /**
+   * Light by default, close when it matters (cv, 2026-12-23: "only checking the screen when the audio prompts it"). The
+   * screen is glanced at every 2.5 s, which still catches the result word (it stays up about 3.5 s). A banner-coloured
+   * read, or the game's sound cutting out the way it does when a match ends, switches to a look every 0.4 s for 6 s to
+   * confirm. Without audio (muted, another output) the glance alone still finds the end.
+   */
+  private scheduleLook(): void {
+    const p = this.d.pollMs
+    const ms = this.now() < this.burstUntil ? (p?.burst ?? p?.screen ?? SCREEN_BURST_MS) : (p?.screen ?? SCREEN_GLANCE_MS)
+    this.screenTimer = setTimeout(() => {
+      void this.look().finally(() => { if (this.screenTimer) this.scheduleLook() })
+    }, ms)
+  }
+
+  /** The renderer heard the game go quiet: look closely for a few seconds. Never ends a match by itself. */
+  soundCue(game: GameKey): void {
+    if (this.s.game !== game || !this.screenOn()) return
+    const first = this.now() >= this.burstUntil
+    this.burstUntil = this.now() + SCREEN_BURST_FOR_MS
+    if (first) {
+      this.d.onEvent?.('coach.sound_cue', {})
+      // Look now rather than at the end of the current glance.
+      if (this.screenTimer) clearTimeout(this.screenTimer)
+      this.scheduleLook()
     }
   }
 
@@ -172,7 +207,8 @@ export class CoachRunner {
       const reads = frames.map(readEndScreen)
       const read = reads.find((r) => r.banner) ?? reads[0] ?? { banner: null, density: 0, bandRows: 0, spread: 0, strokes: 0, y: 0, contrast: 0 }
       this.reads = [...this.reads.slice(-5), read]
-      const r = endWatchStep(this.watch, read.banner, this.now(), this.d.rearmMs)
+      if (read.banner) this.burstUntil = Math.max(this.burstUntil, this.now() + SCREEN_BURST_FOR_MS)
+      const r = endWatchStep(this.watch, read.banner, this.now(), this.d.rearmMs, read.banner ? read.y : undefined)
       this.watch = r.s
       if (r.ended) {
         this.d.onEvent?.('coach.match_screen_end', { banner: r.banner, density: +read.density.toFixed(3), strokes: read.strokes, y: +read.y.toFixed(2) })

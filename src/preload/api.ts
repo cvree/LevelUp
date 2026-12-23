@@ -103,6 +103,8 @@ export interface ReadyUpApi {
   onCoachLearn(cb: (game: GameKey) => void): () => void
   /** A learned end-of-match sound was heard. */
   coachSoundEnd(game: GameKey): Promise<CoachView>
+  /** The game's sound just cut out the way it does at a match end: the screen check looks closely. Sends nothing else. */
+  coachSoundCue(game: GameKey): void
   soundPrints(game: GameKey): Promise<SoundPrint[]>
   /** 2 s of band loudness (20 × 24 numbers), never audio. */
   soundPrintLearn(game: GameKey, sting: number[][]): Promise<SoundPrint[]>
