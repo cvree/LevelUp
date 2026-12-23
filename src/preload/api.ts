@@ -110,6 +110,8 @@ export interface ReadyUpApi {
   soundPrintLearn(game: GameKey, sting: number[][]): Promise<SoundPrint[]>
   /** A set was finished (camera-counted or self-reported, not skipped). */
   coachSetDone(skipped: boolean): Promise<CoachView>
+  /** The finish moment is over: LevelUp minimizes, so the game (or your work) comes back. */
+  coachBack(): Promise<void>
   /** A ready check is under way, so the coach must not ring over it. */
   coachBusy(busy: boolean): void
   /** Auto-update (only after the user says yes; talks only to GitHub Releases). */

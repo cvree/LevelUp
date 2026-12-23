@@ -1,6 +1,7 @@
 import {
   formatRank, newRankGear, seasonTrack, answerTask, isSkipped, skipSet, coachSet, isQuickSet, quickSet, routineForChallenge, setAnswersChallenge, elapsedMs, endFocus, flexDueAt, flexPlan, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
   type ActiveSession, type CoachSet, type OwRole, type OwTier, type RankChange, type SeasonTrack, type FlexPlan, type MatchResult, type FlexSlot, type TaskResult,
+  NO_RUN, cleanStep, owedWithChallenge, type Routine,
   PLACEMENT_MATCHES, gymRank, gymMoment, type GymRank
 } from '@readyup/session'
 import { EXERCISE_NAMES, exerciseById } from '@readyup/exercise'
@@ -210,7 +211,7 @@ function reportBusy(a: ActiveSession | null): void {
 }
 
 /** Screens the alarm may take over. Never Focus, a set, camera setup or onboarding. */
-const ALARM_OK: ReadonlySet<Screen> = new Set(['lobby', 'history', 'settings', 'ready', 'flex', 'diagnostics'])
+const ALARM_OK: ReadonlySet<Screen> = new Set(['lobby', 'history', 'settings', 'ready', 'setdone', 'flex', 'diagnostics'])
 
 let listener: MatchListener | null = null
 function onCoach(v: CoachView): void {
@@ -255,15 +256,58 @@ export function coachSetFor(settings: Settings, coach: CoachView | null, said?: 
   return coachSet(results, settings.coach.resultReps, settings.routine.reps)
 }
 
+/**
+ * The set the alarm asks for, with a waiting viewer challenge folded in: chat's exercise, and the higher of the two
+ * counts, so chat can raise what you owe and never lower it.
+ */
+export function owedSet(s = get(), said?: MatchResult): { plan: CoachSet; routine: Routine; viewer: string | null } {
+  const plan = coachSetFor(s.settings, s.coach, said)
+  const head = s.settings.challenges.enabled ? s.challenges?.state.queue[0] : undefined
+  return { plan, routine: owedWithChallenge({ ...s.settings.routine, reps: plan.reps }, head), viewer: head?.viewer ?? null }
+}
+
+/** What the alarm pulled you away from, so the finish can hand you back to it. */
+let cameFrom: string | null = null
+
+/** The set Home offers: the one you owe if an alarm is snoozed, otherwise your routine's (chat can raise either). */
+export function homeSet(s = get()): Routine {
+  if (s.coach && s.coach.owedSince !== null) return owedSet(s).routine
+  return owedWithChallenge(s.settings.routine, s.settings.challenges.enabled ? s.challenges?.state.queue[0] : undefined)
+}
+
+/** A set you start yourself from Home. No focus block, no alarm needed. It can't stand in for a bigger one you owe. */
+export async function startJustASet(): Promise<void> {
+  const { active, coach } = get()
+  if (active) return
+  if (coach && coach.owedSince !== null) return startCoachSet()
+  cameFrom = coach?.mode === 'game' ? coach.game : null
+  await beginSet(quickSet(homeSet(), 'Just a set', now(), uid()))
+}
+
+/** The finish moment is over: LevelUp steps aside and your game (or your work) comes back. */
+export async function backFromSet(): Promise<void> {
+  const back = get().finished?.backTo ?? null
+  set({ finished: null })
+  go('lobby')
+  if (back) await api().coachBack()
+}
+
+/** Stay in LevelUp after the finish moment. */
+export function stayAfterSet(): void {
+  set({ finished: null })
+  go('lobby')
+}
+
 /** The alarm's main action: a set on its own, straight to Move (camera setup first if it's due). */
 export async function startCoachSet(said?: 'loss'): Promise<void> {
-  const { settings, coach, active } = get()
+  const { coach, active } = get()
   if (active && active.phase === 'ready') await api().clearActiveSession()
   const label = coach?.reason === 'work' ? 'Work-loop set' : coach?.game ? `Set after ${coach.game}` : 'Set between games'
-  const plan = coachSetFor(settings, coach, said)
+  const { plan, routine } = owedSet(get(), said)
+  cameFrom = coach?.reason === 'work' ? 'work' : coach?.mode === 'game' ? coach.game : null
   const match = plan.verdict ? { at: now(), result: plan.verdict, note: said ? 'you said' : 'end screen' } : undefined
-  const s = quickSet({ ...settings.routine, reps: plan.reps }, label, now(), uid(), match)
-  api().log('coach.set_started', { reason: coach?.reason ?? null, verdict: plan.verdict, said: said ?? null, reps: plan.reps })
+  const s = quickSet(routine, label, now(), uid(), match)
+  api().log('coach.set_started', { reason: coach?.reason ?? null, verdict: plan.verdict, said: said ?? null, reps: routine.reps })
   await beginSet(s)
 }
 
@@ -409,7 +453,7 @@ let readyTimer: number | null = null
 function onTally(t: TallyView): void {
   const a = get().active
   if (!a || a.phase !== 'move' || get().screen !== 'move') return
-  const move = { ...a.move, cameraCounted: t.cameraCounted }
+  const move = { ...a.move, cameraCounted: t.cameraCounted, clean: t.lastEvent ? cleanStep(a.move.clean ?? NO_RUN, t.lastEvent) : a.move.clean ?? NO_RUN }
   const next = { ...a, move }
   void persist(next)
   if (moveComplete(move) && readyTimer === null) {
@@ -424,7 +468,7 @@ function onTally(t: TallyView): void {
 export async function switchExercise(id: string): Promise<void> {
   const a = get().active
   if (!a || a.phase !== 'move') return
-  const next: ActiveSession = { ...a, move: { ...a.move, exerciseId: id, cameraCounted: 0, corrections: [] } }
+  const next: ActiveSession = { ...a, move: { ...a.move, exerciseId: id, cameraCounted: 0, corrections: [], clean: NO_RUN } }
   engine.setExercise(id)
   await persist(next)
 }
@@ -462,7 +506,9 @@ async function goReady(): Promise<void> {
   set({ history })
   const srNote = gymNews(gymBefore, gym())
   const head = get().challenges?.state.queue[0]
+  let viewer: string | null = null
   if (head && ready.move.override === null && setAnswersChallenge(ready.move, head)) {
+    viewer = head.viewer
     set({ challenges: await api().challengeComplete(head.id) })
     toast(`Challenge done: ${head.reps} ${exerciseById(head.exerciseId).name.toLowerCase()} for ${head.viewer}.`)
   }
@@ -473,20 +519,20 @@ async function goReady(): Promise<void> {
   if (!skipped) celebrate()
   if (isQuickSet(ready)) {
     await persist(null)
+    const first = ready.task === FIRST_SET
+    if (!skipped && !first) set({ finished: { id: ready.id, backTo: cameFrom, viewer } })
+    const next: Screen = skipped || first ? 'lobby' : 'setdone'
     // Today's flex check may come right after the last rep.
-    if (flexInterrupt('after', 'lobby', null)) return
-    go('lobby')
+    if (flexInterrupt('after', next, null)) return
+    go(next)
+    if (next === 'setdone') return
     if (skipped) {
       toast(`Set skipped.${srNote}${get().coach?.mode === 'game' ? ' The alarm is back after your next game.' : ''}`)
       return
     }
     const reps = `${ready.move.cameraCounted} ${exerciseById(ready.move.exerciseId).copy.unit}`
-    if (history.length === 1) {
-      moment('First set', reps, null)
-      toast(`${reps}, camera-counted. Your fighter just grew its first muscle.${srNote}`)
-      return
-    }
-    toast(`Set done: ${reps}, camera-counted.${srNote} Back to it.`)
+    if (history.length === 1) moment('First set', reps, null)
+    toast(`${reps}, camera-counted.${history.length === 1 ? ' Your fighter just grew its first muscle.' : ''}${srNote}`)
     return
   }
   // Today's flex check may come right after the last rep, before the Ready moment.
@@ -573,5 +619,5 @@ export function exerciseLabel(id: string): string {
 
 const exported = {
   startFocus, togglePause, completeFocus, answer, setupPassed, switchExercise, skip, launch, notNow, continueActive, discardActive,
-  logMatch, updateSettings, finishOnboarding, go, now, startCoachSet, snoozeAlarm, stillInMatch
+  logMatch, updateSettings, finishOnboarding, go, now, startCoachSet, startJustASet, backFromSet, stayAfterSet, snoozeAlarm, stillInMatch
 }

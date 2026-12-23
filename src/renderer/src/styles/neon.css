@@ -73,3 +73,46 @@ input, select, textarea { border-radius: var(--radius); }
 @keyframes alarm-pulse { 50% { text-shadow: 0 0 60px color-mix(in srgb, var(--ember) 45%, transparent); } }
 .coach-line { margin: 0; font-family: var(--mono); font-size: 13px; letter-spacing: .04em; color: var(--mist); }
 .coach-line b { color: var(--hype); font-weight: 500; }
+
+/* Hands-free alarm: you, next to what you owe. The camera is where your eyes go once you're down there. */
+.alarm-main { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.alarm.with-cam { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 36px; align-items: center; max-width: none; padding-top: 2vh; }
+.alarm.with-cam .alarm-word { font-size: clamp(56px, min(7.4vw, 16vh), 120px); }
+.alarm-cam { display: flex; flex-direction: column; gap: 14px; }
+.alarm-cam .camview { height: min(56vh, 560px); }
+.alarm-cam .say { margin: 0; min-height: 2.6em; }
+.page:has(> .alarm.with-cam) { max-width: 1560px; }
+@media (max-width: 980px) { .alarm.with-cam { grid-template-columns: 1fr; } }
+
+/* Clean streak on the camera: hype cyan, it only exists while it's earned. */
+.hud-clean { align-self: flex-start; padding: 7px 12px; font: 700 18px/1 var(--display); letter-spacing: .04em; text-transform: uppercase; color: var(--hype); border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink) 84%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hype) 45%, transparent), 0 0 20px -6px var(--hype); animation: clean-pop 320ms cubic-bezier(.2,.9,.3,1.2); }
+@keyframes clean-pop { from { transform: translateX(-6px) scale(1.12); } }
+.camview.expanded .hud-clean { font-size: 28px; }
+/* One rep to go: the ring turns to hype. */
+.cam-hud[data-last="true"] .hud-arc { stroke: var(--hype); filter: drop-shadow(0 0 8px var(--hype)); }
+.cam-hud[data-last="true"] .hud-count { box-shadow: 0 0 60px -6px var(--hype); }
+
+/* Set done: the word lands, the reps follow, then the button fills as your game comes back. */
+.setdone { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 48px; align-items: center; }
+.setdone-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.setdone .fighter { width: clamp(170px, 20vw, 250px); height: auto; }
+@media (max-width: 860px) { .setdone { grid-template-columns: 1fr; } }
+.setdone .setword { font-size: clamp(64px, min(9.4vw, 20vh), 132px); }
+.setdone.animate .setword { animation: set-land 520ms cubic-bezier(.2,1.2,.3,1) both; }
+@keyframes set-land { 0% { transform: translateY(10px) scale(1.08); opacity: 0; text-shadow: 0 0 90px var(--gold); } 100% { transform: none; opacity: 1; } }
+.setdone-reps { display: flex; align-items: baseline; flex-wrap: wrap; gap: 14px; margin: 0; font: 700 24px/1.1 var(--display); text-transform: uppercase; }
+.setdone-reps b { font-size: 44px; color: var(--gold); text-shadow: var(--glow-strong); }
+.setdone-streak { font: 500 14px/1.3 var(--mono); text-transform: none; color: var(--mist); }
+.chip-hype { padding: 6px 12px; font: 700 15px/1 var(--display); letter-spacing: .08em; color: var(--ink); background: var(--hype); box-shadow: 0 0 22px -2px var(--hype); clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
+.setdone.animate .setdone-reps { animation: fade 260ms 260ms both; }
+.setdone .rank-gain { margin-top: 0; }
+.offer { display: flex; flex-direction: column; gap: 12px; max-width: 640px; padding: 14px 16px; }
+.offer p { margin: 0; }
+.back-btn { position: relative; overflow: hidden; }
+.back-btn > span { position: relative; }
+.back-n { font-variant-numeric: tabular-nums; }
+.back-fill { position: absolute; inset: 0; transform-origin: 0 50%; background: color-mix(in srgb, var(--paper) 45%, transparent); animation: back-fill linear both; }
+@keyframes back-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+:root[data-motion="reduced"] .hud-clean { animation: none; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .hud-clean { animation: none; } }

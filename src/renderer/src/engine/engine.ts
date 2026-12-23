@@ -32,6 +32,8 @@ const ANALYSIS_WIDTH = 640
 const LUMA_INTERVAL_MS = 600
 const SLOW_FPS = 15
 const SLOW_FPS_AFTER_MS = 6000
+/** One camera screen handing over to the next (alarm or setup to the set) keeps the stream, so no rep is lost to a restart. */
+const HANDOVER_MS = 300
 
 function toFrame(r: PoseResult): PoseFrame {
   let landmarks: Landmark[] | null = null
@@ -77,6 +79,7 @@ export class Engine {
   private liveSince = 0
   private autoLiteDone = false
   private cameraWanted = false
+  private stopTimer: number | null = null
   private infoLoaded = false
 
   constructor() {
@@ -151,6 +154,8 @@ export class Engine {
   async attach(video: HTMLVideoElement): Promise<void> {
     this.video = video
     this.cameraWanted = true
+    if (this.stopTimer !== null) window.clearTimeout(this.stopTimer)
+    this.stopTimer = null
     if (!this.camera) this.camera = new CameraService(video, (s) => this.onCamera(s), (devices) => useApp.setState({ devices }), () => this.phoneLink?.stream ?? null)
     else this.camera.setVideo(video)
     this.warmModel()
@@ -167,12 +172,16 @@ export class Engine {
     this.loopToken++
     this.video = null
     this.interrupt()
-    this.camera?.stop()
-    this.stopSim()
-    if (this.source === 'sim') {
-      this.source = 'live'
-      useApp.setState({ source: 'live' })
-    }
+    // Stop at once, unless another camera screen takes over in the same breath.
+    this.stopTimer = window.setTimeout(() => {
+      this.stopTimer = null
+      this.camera?.stop()
+      this.stopSim()
+      if (this.source === 'sim') {
+        this.source = 'live'
+        useApp.setState({ source: 'live' })
+      }
+    }, HANDOVER_MS)
   }
 
   private async startPreferredCamera(): Promise<void> {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { EXERCISE_LIST, HoldToStart, exerciseById, setupReady } from '@readyup/exercise'
-import { SR, moveTotal } from '@readyup/session'
+import { SR, cleanStreak, isQuickSet, moveTotal } from '@readyup/session'
 import { CameraService, cameraDisplayName } from '../camera/CameraService'
 import { engine, type FrameView } from '../engine/engine'
 import { useApp } from '../engine/store'
@@ -20,17 +20,23 @@ export interface CameraHud {
   target: number
   unit: string
   hint: string
+  /** Clean reps in a row, carried over from earlier sets. */
+  clean: number
 }
 
 const PHONE_ID = CameraService.PHONE_ID
 const FLASH_MS = 650
 const HANDS_FREE_MS = 2000
+/** A clean streak shows from here: two in a row isn't a streak. */
+const CLEAN_FROM = 3
 
 /**
  * Live camera with the skeleton overlay, a status line and quick controls (switch camera, mirror,
  * fill the window). The camera runs only while this is on screen.
  */
-export function CameraView({ ghost, onSkip, hud, frameOk, overlay, debug = false }: {
+export function CameraView({ ghost, onSkip, hud, frameOk, overlay, debug = false, bare = false }: {
+  /** Just the picture and the bones: no controls and no keys (the alarm has its own). */
+  bare?: boolean
   ghost?: string
   /** Developer view: also draws joints predicted outside the picture. */
   debug?: boolean
@@ -140,7 +146,7 @@ export function CameraView({ ghost, onSkip, hud, frameOk, overlay, debug = false
   const phoneConnected = useApp((s) => s.phoneConnected)
   // The phone is one key away from every camera screen: switch to it when it's streaming, otherwise show the code.
   const usePhone = (): void => (phoneConnected ? void engine.selectCamera(PHONE_ID) : setPhoneHelp(true))
-  useKeys({
+  useKeys(bare ? {} : {
     ...(live && !onPhone ? { p: usePhone, P: usePhone } : {}),
     f: toggleExpanded, F: toggleExpanded,
     ...(live ? { m: toggleMirror, M: toggleMirror } : {}),
@@ -156,7 +162,7 @@ export function CameraView({ ghost, onSkip, hud, frameOk, overlay, debug = false
       {frameOk !== undefined && <div className="cam-frame" data-ok={frameOk} aria-hidden="true"><i /><i /><i /><i /></div>}
       <div className="cam-top">
         {live ? <CameraStatus /> : <span className="tag sim-tag">Simulated input</span>}
-        <div className="cam-tools" role="group" aria-label="Camera controls">
+        {!bare && <div className="cam-tools" role="group" aria-label="Camera controls">
           {canSwitch && (
             <button className="camtool" onClick={switchCamera} aria-label="Switch camera" title="Switch camera (C)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v10H4z" /><path d="M9.5 12.5a2.5 2.5 0 0 1 4.6-1.3M14.5 13.5a2.5 2.5 0 0 1-4.6 1.3" /><path d="M14.3 9.6v1.8h-1.8M9.7 16.4v-1.8h1.8" /></svg>
@@ -177,7 +183,7 @@ export function CameraView({ ghost, onSkip, hud, frameOk, overlay, debug = false
               ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
               : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>}
           </button>
-        </div>
+        </div>}
       </div>
       {hud && <Hud hud={hud} showHint={expanded} />}
       {overlay}
@@ -213,13 +219,14 @@ function Hud({ hud, showHint }: { hud: CameraHud; showHint: boolean }): React.JS
   const len = 2 * Math.PI * r
   const done = Math.max(0, Math.min(1, hud.target ? hud.count / hud.target : 0))
   return (
-    <div className="cam-hud" aria-hidden="true">
+    <div className="cam-hud" data-last={hud.target - hud.count === 1 && hud.target > 2} aria-hidden="true">
       <div className="hud-count">
         <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r={r} className="hud-track" /><circle cx="50" cy="50" r={r} className="hud-arc" strokeDasharray={len} strokeDashoffset={len * (1 - done)} transform="rotate(-90 50 50)" /></svg>
         <span className="hud-n" key={hud.count}>{hud.count}</span>
       </div>
       <div className="hud-text">
         <span className="hud-of">of {hud.target} {hud.unit}</span>
+        {hud.clean >= CLEAN_FROM && <span className="hud-clean" key={hud.clean} data-testid="hud-clean">{hud.clean} clean</span>}
         {showHint && <span className="hud-hint">{hud.hint}</span>}
       </div>
     </div>
@@ -398,6 +405,7 @@ export function CameraSetup(): React.JSX.Element {
 export function Move(): React.JSX.Element {
   const settings = useStore((s) => s.settings)
   const active = useStore((s) => s.active)
+  const history = useStore((s) => s.history)
   const snap = useApp((s) => s.snapshot)
   const hint = useApp((s) => s.hint)
   const th = useApp((s) => s.thresholds)
@@ -418,12 +426,13 @@ export function Move(): React.JSX.Element {
   const top = snap?.top ?? th.top
   const depth = primary === null ? 0 : Math.max(0, Math.min(1, (top - primary) / (top - th.bottom)))
   const recent = lastEvent && Date.now() - lastEvent.t < 4000 && lastEvent.outcome !== 'counted' ? lastEvent.message : null
+  const clean = cleanStreak(history, active.move.clean).now
   const say = camera.status === 'live' || useApp.getState().source === 'sim' ? (recent ?? hint) : 'Waiting for the camera.'
 
   return (
-    <Shell title={`${total} of ${active.move.target} ${def.copy.unit}`} bar={<ReadyCheck {...slotsFor(settings, active, C.now())} size="slim" />}>
+    <Shell title={`${total} of ${active.move.target} ${def.copy.unit}`} {...(isQuickSet(active) ? {} : { bar: <ReadyCheck {...slotsFor(settings, active, C.now())} size="slim" /> })}>
       <section className="move">
-        <div className="move-cam"><CameraView onSkip={() => setSkipOpen(true)} hud={{ count: total, target: active.move.target, unit: def.copy.unit, hint: say }} /></div>
+        <div className="move-cam"><CameraView onSkip={() => setSkipOpen(true)} hud={{ count: total, target: active.move.target, unit: def.copy.unit, hint: say, clean }} /></div>
         <aside className="move-side" aria-label="Count">
           <div className="move-ex">
             <label className="field inline">

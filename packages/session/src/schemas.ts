@@ -43,13 +43,19 @@ export const OverrideSchema = z.object({
 })
 export type MoveOverride = z.infer<typeof OverrideSchema>
 
+/** Rep quality over one set: form misses after the first counted rep, clean reps before the first miss and since the last one, longest clean run. */
+export const CleanRunSchema = z.object({ missed: z.number().int().min(0), head: z.number().int().min(0), tail: z.number().int().min(0), best: z.number().int().min(0) })
+export type CleanRun = z.infer<typeof CleanRunSchema>
+
 export const MoveSchema = z.object({
   exerciseId: z.string().max(40),
   target: z.number().int().min(1),
   cameraCounted: z.number().int().min(0),
   corrections: z.array(CorrectionSchema).max(1000),
   override: OverrideSchema.nullable(),
-  completedAt: z.number().nullable()
+  completedAt: z.number().nullable(),
+  /** Added later, so optional: older records load unchanged. */
+  clean: CleanRunSchema.optional()
 })
 export type MoveRecord = z.infer<typeof MoveSchema>
 

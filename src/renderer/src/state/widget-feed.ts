@@ -1,6 +1,7 @@
 import { exerciseById } from '@readyup/exercise'
-import { fighterState, formatGymRank, gymRank, moveTotal, progressState, rankValue, remainingMs } from '@readyup/session'
+import { MAX_SNOOZES, cleanStreak, fighterState, formatGymRank, isFlawless, isQuickSet, isSkipped, localDayKey, gymRank, moveTotal, progressState, rankValue, remainingMs } from '@readyup/session'
 import type { WidgetState } from '../../../shared/ipc'
+import { owedSet } from './controller'
 import { useStore } from './store'
 
 /**
@@ -37,7 +38,8 @@ export function startWidgetFeed(now: () => number): void {
 }
 
 export function widgetState(t: number): WidgetState {
-  const { settings, history, active, challenges } = useStore.getState()
+  const { settings, history, active, challenges, coach } = useStore.getState()
+  const last = history.reduce<(typeof history)[number] | null>((a, r) => (!a || r.completedAt > a.completedAt ? r : a), null)
   const head = settings.challenges.enabled ? challenges?.state.queue[0] : undefined
   const p = progressState(history, t, settings.dailyQuota)
   const missed = new Set(p.days.filter((d) => d.missed && !d.frozen).map((d) => d.key))
@@ -48,7 +50,8 @@ export function widgetState(t: number): WidgetState {
   // While a set is under way, today's quota includes the reps counted so far.
   const live = active && active.phase === 'move' ? active.move.cameraCounted : 0
   return {
-    phase: active ? active.phase : 'idle',
+    // A set between games has no Play step, so it never says READY: it ends as PAID.
+    phase: active ? (active.phase === 'ready' && isQuickSet(active) ? 'move' : active.phase) : 'idle',
     focusRemainingMs: active ? remainingMs(active.focus, t) : null,
     focusTotalMs: active ? active.focus.targetMs : null,
     count: active ? moveTotal(active.move) : 0,
@@ -65,6 +68,16 @@ export function widgetState(t: number): WidgetState {
     challenge: head
       ? { id: head.id.slice(0, 80), viewer: head.viewer.slice(0, 40), reps: head.reps, exercise: exerciseById(head.exerciseId).name.slice(0, 40), waiting: (challenges?.state.queue.length ?? 1) - 1 }
       : null,
-    gymRank: g.placed ? { name: formatGymRank(g), step: rankValue(g), sr: g.sr } : null
+    gymRank: g.placed ? { name: formatGymRank(g), step: rankValue(g), sr: g.sr } : null,
+    owed: coach?.enabled && coach.owedSince !== null && !active ? owedView(coach.owedSince, MAX_SNOOZES - coach.snoozesLeft) : null,
+    lastSet: last && last.status === 'ready' && localDayKey(last.completedAt) === localDayKey(t)
+      ? { id: last.id, reps: last.move.cameraCounted, skipped: isSkipped(last.move), flawless: isFlawless(last.move), sr: g.events.find((e) => e.sessionId === last.id)?.delta ?? 0 }
+      : null,
+    clean: cleanStreak(history, active?.phase === 'move' ? active.move.clean : undefined).now
   }
+}
+
+function owedView(since: number, snoozes: number): WidgetState['owed'] {
+  const { plan, routine } = owedSet()
+  return { reps: routine.reps, unit: exerciseById(routine.exerciseId).copy.unit.slice(0, 40), since, snoozes, lost: plan.verdict === 'loss' }
 }

@@ -36,6 +36,11 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
 .top { display: flex; align-items: baseline; gap: 14px; }
 .brand { font-size: 18px; letter-spacing: .05em; } .brand b { color: var(--accent); text-shadow: 0 0 14px var(--accent); }
 .phase { font-size: 34px; line-height: 1; white-space: nowrap; }
+/* The debt, in public: what the streamer owes chat, and for how long. */
+.phase.owed { color: var(--ember); text-shadow: 0 0 24px var(--ember); }
+.card.owing { border-color: color-mix(in srgb, var(--ember) 60%, var(--line)); box-shadow: 0 0 44px -10px var(--ember); }
+.card.owing .ring .arc { stroke: var(--ember); filter: drop-shadow(0 0 7px var(--ember)); }
+.quota.owed { color: var(--ember); } .quota.clean { color: var(--hype); }
 .phase.ready { color: var(--accent); text-shadow: 0 0 24px var(--accent); }
 .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .slot { padding: 7px 12px; background: color-mix(in srgb, var(--accent) 6%, var(--ink-2)); clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
@@ -100,7 +105,7 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
   fighter.appendChild(bones);
   var $ = function (id) { return document.getElementById(id); };
   var C = 2 * Math.PI * 44; $('arc').setAttribute('stroke-dasharray', C); $('arc').setAttribute('stroke-dashoffset', C);
-  var last = null;
+  var last = null, owedTimer = null;
   function clock(ms) { var s = Math.max(0, Math.round(ms / 1000)); var m = Math.floor(s / 60); s = s % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
   // Street layer: the word is spray-painted, the number stays in the clean display font (Sedgwick's digits read badly).
   function alertNow(text, cls, num) {
@@ -111,11 +116,14 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
     var counting = s.phase === 'move' || s.phase === 'ready';
     $('n').textContent = counting ? s.count : (s.phase === 'focus' ? clock(s.focusRemainingMs || 0) : '0');
     $('n').style.fontSize = counting ? '' : (s.phase === 'focus' ? '46px' : '');
-    $('of').textContent = counting ? 'OF ' + s.target + ' ' + s.unit : (s.phase === 'focus' ? 'FOCUS LEFT' : 'READY CHECK');
+    var owed = !counting && s.phase !== 'focus' ? s.owed : null;
+    if (owed) $('n').textContent = owed.reps;
+    $('card').className = 'card' + (owed ? ' owing' : '');
+    $('of').textContent = owed ? 'OWED' : counting ? 'OF ' + s.target : (s.phase === 'focus' ? 'FOCUS LEFT' : 'READY CHECK');
     var done = counting && s.target ? Math.min(1, s.count / s.target) : (s.phase === 'focus' && s.focusTotalMs ? 1 - (s.focusRemainingMs || 0) / s.focusTotalMs : 0);
-    $('arc').setAttribute('stroke-dashoffset', C * (1 - done));
+    $('arc').setAttribute('stroke-dashoffset', C * (1 - (owed ? 1 : done)));
     var phaseText = { idle: 'WAITING', focus: 'FOCUS', review: 'FOCUS DONE', move: 'MOVE · ' + s.exercise, ready: 'READY.' }[s.phase] || '';
-    $('phase').textContent = phaseText; $('phase').className = 'phase' + (s.phase === 'ready' ? ' ready' : '');
+    $('phase').textContent = owed ? (owed.lost ? 'TILT TAX' : 'SET OWED') : phaseText; $('phase').className = 'phase' + (owed ? ' owed' : s.phase === 'ready' ? ' ready' : '');
     var order = ['focus', 'review', 'move', 'ready'], at = order.indexOf(s.phase);
     $('sf').className = 'slot f' + (s.phase === 'focus' ? ' on' : at > 0 ? ' done' : '');
     $('sm').className = 'slot m' + (s.phase === 'move' ? ' on' : at > 2 ? ' done' : '');
@@ -123,7 +131,13 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
     $('lv').textContent = 'LV ' + s.level + (s.gymRank ? ' · ' + s.gymRank.name.toUpperCase() : '');
     $('xp').style.width = Math.round(100 * s.xpIntoLevel / Math.max(1, s.xpForNextLevel)) + '%';
     $('sn').textContent = s.streak; $('streak').className = 'streak' + (s.streak > 0 ? ' lit' : '');
-    if (s.challenge) {
+    clearInterval(owedTimer); owedTimer = null;
+    if (owed) {
+      var tick = function () { $('quota').textContent = owed.reps + ' ' + owed.unit + ' · WAITING ' + clock(Date.now() - owed.since) + (owed.snoozes ? ' · SNOOZED ×' + owed.snoozes : ''); };
+      tick(); owedTimer = setInterval(tick, 1000); $('quota').className = 'quota owed';
+    } else if (s.phase === 'move' && s.clean >= 3) {
+      $('quota').textContent = s.clean + ' CLEAN IN A ROW'; $('quota').className = 'quota clean';
+    } else if (s.challenge) {
       // Viewer names are plain text (textContent), never markup.
       $('quota').textContent = 'CHALLENGE · ' + s.challenge.viewer.toUpperCase() + ' · ' + s.challenge.reps + ' ' + s.challenge.exercise.toUpperCase() + (s.challenge.waiting ? ' · +' + s.challenge.waiting : '');
       $('quota').className = 'quota chal';
@@ -137,10 +151,13 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
     });
     if (last) {
       if (counting && s.count > last.count) { var n = $('n'); n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
-      if (s.gymRank && last.gymRank && s.gymRank.step > last.gymRank.step) alertNow('RANK UP', 'hype', s.gymRank.name.toUpperCase());
+      var set = s.lastSet && (!last.lastSet || last.lastSet.id !== s.lastSet.id) ? s.lastSet : null;
+      if (set && set.skipped) alertNow('DODGED', 'down', set.sr + ' SR');
+      else if (s.gymRank && last.gymRank && s.gymRank.step > last.gymRank.step) alertNow('RANK UP', 'hype', s.gymRank.name.toUpperCase());
       else if (s.gymRank && !last.gymRank) alertNow('PLACED', 'hype', s.gymRank.name.toUpperCase());
       else if (s.level > last.level) alertNow('LEVEL UP', 'hype', 'LV ' + s.level);
       else if (s.level < last.level) alertNow('LEVEL DOWN', 'down', 'LV ' + s.level);
+      else if (set && last.phase === 'move') alertNow(set.flawless ? 'FLAWLESS' : 'PAID', set.flawless ? 'hype' : '', set.reps + (set.sr > 0 ? ' · +' + set.sr + ' SR' : ''));
       else if (s.quotaReps >= s.quota && last.quotaReps < last.quota) alertNow('SMASHED', '', s.quotaReps + ' REPS');
       else if (s.phase === 'ready' && last.phase !== 'ready') alertNow('READY', '');
       else if (s.challenge && (!last.challenge || last.challenge.id !== s.challenge.id)) alertNow('CHALLENGED', 'hype', s.challenge.reps + '');

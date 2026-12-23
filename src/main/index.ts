@@ -145,7 +145,7 @@ function onCoachView(v: CoachView, startedRinging: boolean, startedCountdown: bo
     const secs = Math.round((v.ringsAt - Date.now()) / 1000)
     log.add({ type: 'coach.countdown', data: { seconds: secs } })
     if (Notification.isSupported() && !E2E) {
-      const n = new Notification({ title: 'GG', body: `LevelUp opens in ${secs} s for your set. Still playing? Tap "Still in a match" there.`, silent: true })
+      const n = new Notification({ title: 'GG', body: `Queue up now, then do your set while you wait. LevelUp opens in ${secs} s. Still playing? Tap "Still in a match" there.`, silent: true })
       n.on('click', focusMain)
       n.show()
     }
@@ -534,9 +534,14 @@ function registerIpc(): void {
     const wasGame = coach.view().mode === 'game'
     const v = coach.input({ type: z.boolean().parse(skipped) ? 'set_skipped' : 'set_done' })
     log.add({ type: 'coach.set_done', data: { mode: v.mode, skipped } })
-    // Back to your game: get out of the way.
-    if (wasGame && !E2E) mainWindow?.minimize()
+    // Skipped: straight back to the game. A finished set shows its moment first, then asks for coachBack.
+    if (skipped && wasGame && !E2E) mainWindow?.minimize()
     return v
+  })
+  // The finish moment is over: out of the way, so whatever you were doing before the alarm comes back.
+  handle(IPC.coachBack, () => {
+    log.add({ type: 'coach.back', data: {} })
+    if (!E2E) mainWindow?.minimize()
   })
   ipcMain.on(IPC.coachBusy, (e, busy) => {
     if (trustedSender(e)) coach.input({ type: 'busy', busy: busy === true })

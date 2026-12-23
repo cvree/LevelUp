@@ -1,24 +1,33 @@
 /** Sounds are synthesized so no audio file ships. Off by default. */
 let ctx: AudioContext | null = null
 
+/** Major pentatonic over two octaves: any two neighbours sound right together, whatever the size of the set. */
+const LADDER = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093]
+
+/** The note for rep `n` of `target`: every set climbs the same ladder and its last rep lands on the top. */
+export function repNote(n: number, target: number): number {
+  const k = target <= 1 ? 1 : Math.max(0, Math.min(1, (n - 1) / (target - 1)))
+  return LADDER[Math.round(k * (LADDER.length - 1))]!
+}
+
 /**
- * A short tick for each counted rep, so you can keep your eyes off the screen. The last rep of the
- * set is a higher note.
+ * A short note for each counted rep, so you can keep your eyes off the screen. The set climbs a scale and the last rep
+ * finishes it. Softer under the voice, which says the number.
  */
-export function playRepTick(last = false): void {
+export function playRepTick(n: number, target: number, soft = false): void {
   try {
     ctx ??= new AudioContext()
     const now = ctx.currentTime
     const osc = ctx.createOscillator()
     const g = ctx.createGain()
     osc.type = 'triangle'
-    osc.frequency.value = last ? 1046.5 : 659.25
+    osc.frequency.value = repNote(n, target)
     g.gain.setValueAtTime(0, now)
-    g.gain.linearRampToValueAtTime(0.16, now + 0.008)
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.16)
+    g.gain.linearRampToValueAtTime(soft ? 0.07 : 0.16, now + 0.008)
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.28)
     osc.connect(g).connect(ctx.destination)
     osc.start(now)
-    osc.stop(now + 0.18)
+    osc.stop(now + 0.3)
   } catch {
     /* sound is optional */
   }

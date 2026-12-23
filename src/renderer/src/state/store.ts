@@ -3,7 +3,16 @@ import type { ActiveSession, FlexSlot, SessionRecord } from '@readyup/session'
 import { DEFAULT_SETTINGS, type ChallengeView, type CoachView, type RankView, type RuntimeConfig, type Settings, type UpdateView } from '@shared/ipc'
 
 export type Screen =
-  | 'boot' | 'onboarding' | 'lobby' | 'focus' | 'review' | 'setup' | 'move' | 'ready' | 'history' | 'settings' | 'diagnostics' | 'flex' | 'alarm' | 'season'
+  | 'boot' | 'onboarding' | 'lobby' | 'focus' | 'review' | 'setup' | 'move' | 'ready' | 'history' | 'settings' | 'diagnostics' | 'flex' | 'alarm' | 'season' | 'setdone'
+
+/** A finished set between games: what the finish moment shows, and where it hands you back to. */
+export interface FinishedSet {
+  id: string
+  /** The game or "work" that was interrupted, or null when you started the set yourself. */
+  backTo: string | null
+  /** The viewer whose challenge this set answered. */
+  viewer: string | null
+}
 
 export interface AppStore {
   screen: Screen
@@ -33,6 +42,8 @@ export interface AppStore {
   rank: RankView | null
   /** The rank-up or new-gear moment to play once (full motion), or null. */
   rankMoment: { tag: string; title: string; gear: string | null; key: number } | null
+  /** The set that just finished, while its moment is on screen. */
+  finished: FinishedSet | null
   /** Quit was asked for while this game is open: the guard asks first. */
   quitGuard: string | null
 }
@@ -55,5 +66,6 @@ export const useStore = create<AppStore>(() => ({
   update: null,
   rank: null,
   rankMoment: null,
+  finished: null,
   quitGuard: null
 }))

@@ -135,9 +135,10 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
     $('of').textContent = counting ? 'OF ' + s.target + ' ' + s.unit : (s.phase === 'focus' ? 'FOCUS LEFT' : 'REPS TODAY');
     var done = counting && s.target ? Math.min(1, s.count / s.target) : (s.phase === 'focus' && s.focusTotalMs ? 1 - (s.focusRemainingMs || 0) / s.focusTotalMs : Math.min(1, s.quotaReps / Math.max(1, s.quota)));
     arc(C * (1 - done));
-    $('phase').textContent = { idle: 'READY CHECK WAITING', focus: 'FOCUS', review: 'FOCUS DONE', move: 'MOVE · ' + s.exercise, ready: 'READY.' }[s.phase] || '';
+    var owed = !counting && s.phase !== 'focus' ? s.owed : null;
+    $('phase').textContent = owed ? 'SET OWED: ' + owed.reps + ' ' + owed.unit : { idle: 'READY CHECK WAITING', focus: 'FOCUS', review: 'FOCUS DONE', move: 'MOVE · ' + s.exercise, ready: 'READY.' }[s.phase] || '';
     $('phase').className = 'phase' + (s.phase === 'ready' ? ' ready' : '');
-    $('hint').textContent = HINT[s.phase] || '';
+    $('hint').textContent = owed ? 'Your PC is ringing. Get in front of the camera.' : HINT[s.phase] || '';
     var order = ['focus', 'review', 'move', 'ready'], at = order.indexOf(s.phase);
     $('sf').className = 'slot f' + (s.phase === 'focus' ? ' on' : at > 0 ? ' done' : '');
     $('sm').className = 'slot m' + (s.phase === 'move' ? ' on' : at > 2 ? ' done' : '');
