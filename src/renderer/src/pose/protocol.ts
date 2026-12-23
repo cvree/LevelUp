@@ -17,6 +17,8 @@ export type FromWorker =
       height: number
       /** 33 × (x, y, z, visibility), or null when no person was found. */
       landmarks: Float32Array | null
+      /** The same joints in 3D, metres from the hips: 33 × (x, y, z), or null. */
+      world: Float32Array | null
       inferenceMs: number
     }
   | { type: 'frame_error'; message: string }

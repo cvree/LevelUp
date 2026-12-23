@@ -41,7 +41,9 @@ function toFrame(r: PoseResult): PoseFrame {
       landmarks[i] = { x: r.landmarks[i * 4]!, y: r.landmarks[i * 4 + 1]!, z: r.landmarks[i * 4 + 2]!, visibility: r.landmarks[i * 4 + 3]! }
     }
   }
-  return { t: r.t, width: r.width, height: r.height, landmarks }
+  const w = r.world
+  const world = w && landmarks ? landmarks.map((l, i) => ({ x: w[i * 3]!, y: w[i * 3 + 1]!, z: w[i * 3 + 2]!, visibility: l.visibility })) : null
+  return { t: r.t, width: r.width, height: r.height, landmarks, world }
 }
 
 /**

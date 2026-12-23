@@ -57,7 +57,10 @@ ctx.onmessage = async (e: MessageEvent<ToWorker>) => {
           landmarks![i * 4 + 3] = l.visibility ?? 0
         })
       }
-      post({ type: 'result', t: msg.t, width: bitmap.width, height: bitmap.height, landmarks, inferenceMs }, landmarks ? [landmarks.buffer] : [])
+      const pose3d = res.worldLandmarks[0]
+      const world = landmarks && pose3d?.length === 33 ? Float32Array.from(pose3d.flatMap((l) => [l.x, l.y, l.z])) : null
+      const buffers = [landmarks, world].flatMap((a) => (a ? [a.buffer] : []))
+      post({ type: 'result', t: msg.t, width: bitmap.width, height: bitmap.height, landmarks, world, inferenceMs }, buffers)
     } catch (err) {
       post({ type: 'frame_error', message: err instanceof Error ? err.message : String(err) })
     } finally {

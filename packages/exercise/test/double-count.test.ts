@@ -99,10 +99,6 @@ describe('your own lockout (low cameras)', () => {
     expect(nonCounts(r)).toEqual([])
   })
 
-  it('the old fixed 150° top would have counted none of them', () => {
-    expect(runPreset('floor_camera', {}, { topFloor: 150 }).count).toBe(0)
-  })
-
   it('never learns a top below 135°: bent-arm "push-ups" from a 125° plank never count', () => {
     const p = presetById('floor_camera')!
     const frames = generate([
@@ -114,15 +110,6 @@ describe('your own lockout (low cameras)', () => {
 
   it('half reps that never straighten the arms stay refused even after a straight plank', () => {
     expect(runPreset('no_lockout').count).toBe(0)
-  })
-
-  it('the top it uses is exposed on every snapshot, and never above the set threshold', () => {
-    const c = new RepCounter(pushUp)
-    const tops = presetFrames('floor_camera').map((f) => c.update(f).top)
-    expect(tops[0]).toBe(150)
-    expect(Math.min(...tops)).toBeGreaterThanOrEqual(135)
-    expect(tops[tops.length - 1]).toBeLessThan(142)
-    expect(Math.max(...tops)).toBeLessThanOrEqual(150)
   })
 })
 

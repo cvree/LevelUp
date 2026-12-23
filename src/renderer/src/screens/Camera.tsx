@@ -414,7 +414,6 @@ export function Move(): React.JSX.Element {
   const def = exerciseById(active.move.exerciseId)
   const total = moveTotal(active.move)
   const primary = snap?.signals.primary ?? null
-  // The top line can follow your own straight arms on a low camera (see RepCounter.effectiveTop).
   const top = snap?.top ?? th.top
   const depth = primary === null ? 0 : Math.max(0, Math.min(1, (top - primary) / (top - th.bottom)))
   const recent = lastEvent && Date.now() - lastEvent.t < 4000 && lastEvent.outcome !== 'counted' ? lastEvent.message : null

@@ -1,6 +1,8 @@
-import { LANDMARK_NAMES, type Landmark, type PoseFrame } from '@readyup/pose-types'
+import { LANDMARK_NAMES, type Landmark, type PoseFrame, type Side } from '@readyup/pose-types'
 import { messageFor } from './messages'
 import { EXERCISE_NAMES } from './names'
+import { angle3Deg } from './geometry'
+import { LiftTracker } from './lift'
 import { OneEuroFilter } from './one-euro'
 import { SideSelector, meanVisibility, turnRatio } from './side'
 import { PoseStabilizer } from './stabilize'
@@ -40,13 +42,6 @@ const MID_REP: ReadonlySet<Phase> = new Set(['descending', 'bottom', 'ascending'
  */
 export const DWELL_FRAMES = 2
 
-/** A hold counts as "still" while the angle stays within this band (degrees)... */
-const STILL_BAND_DEG = 6
-/** ...for at least this long (ms). Used to learn what straight arms look like from this camera. */
-const STILL_MS = 400
-/** How far under your own straight-arm angle the top line sits (degrees). */
-const LOCKOUT_MARGIN_DEG = 5
-
 /** How long the camera angle is averaged over before it counts as turned (ms). */
 const TURN_SETTLE_MS = 800
 
@@ -82,16 +77,14 @@ export class RepCounter {
   private ascendMax = -Infinity
   private shadow: Shadow = freshShadow(0)
   private readonly stabilizer = new PoseStabilizer()
+  private readonly lift: LiftTracker | null
   /** Frames in a row at or past the line the current phase is waiting for. */
   private dwell = 0
-  /** The current still stretch, for learning the person's own lockout. */
-  private still: { since: number; anchor: number; max: number } | null = null
-  /** The last few still holds at the top (degrees), newest last. */
-  private plateaus: number[] = []
 
   constructor(private readonly def: ExerciseDefinition, thresholds?: Partial<Thresholds>) {
     this.th = { ...def.defaultThresholds, ...thresholds }
     this.sides = new SideSelector((side) => def.requiredJoints(side))
+    this.lift = def.lift ? new LiftTracker(def.lift) : null
   }
 
   get thresholds(): Thresholds {
@@ -110,22 +103,6 @@ export class RepCounter {
     this.th = { ...this.def.defaultThresholds }
   }
 
-  /**
-   * The angle that counts as the top right now. Usually `th.top`. When the exercise allows it
-   * (`topFloor` below `top`), it follows the straightest still hold the person has shown this set,
-   * because a camera low on the floor or off to one side makes straight arms read 135–145°. It never
-   * drops below `topFloor`, and it is learned only from still holds in position, so pumping half reps
-   * can't teach it anything.
-   */
-  get effectiveTop(): number {
-    const th = this.th
-    if (th.topFloor >= th.top) return th.top
-    const seen = [...this.plateaus, ...(this.still && this.still.anchor >= th.topFloor && this.lastT - this.still.since >= STILL_MS ? [this.still.max] : [])]
-    if (seen.length === 0) return th.top
-    return Math.max(th.topFloor, Math.min(th.top, Math.max(...seen) - LOCKOUT_MARGIN_DEG))
-  }
-
-  private lastT = 0
   /** Smoothed `turnRatio`, over about a second. */
   private turn: { v: number; t: number; since: number } | null = null
 
@@ -159,9 +136,8 @@ export class RepCounter {
     this.shadow = freshShadow(0)
     this.stabilizer.reset()
     this.dwell = 0
-    this.still = null
-    this.plateaus = []
     this.turn = null
+    this.lift?.reset()
   }
 
   /**
@@ -174,7 +150,7 @@ export class RepCounter {
     if (this.phase !== 'waiting') this.toWaiting(t)
     this.filter.reset()
     this.stabilizer.reset()
-    this.still = null
+    this.lift?.reset()
     this.lostSince = null
     this.gateFailSince = null
     return events[0] ?? null
@@ -183,7 +159,6 @@ export class RepCounter {
   update(input: PoseFrame): CounterSnapshot {
     const events: RepEvent[] = []
     const t = input.t
-    this.lastT = t
 
     // Everything below reads the steadied pose, never the raw one (see PoseStabilizer).
     const st = this.stabilizer.update(input)
@@ -211,11 +186,11 @@ export class RepCounter {
       if (this.phase === 'waiting') this.filter.reset()
     }
 
-    const raw = this.def.primary(frame, side)
-    const s = this.filter.filter(raw, t)
     this.trackTurn(turnRatio(frame, side), t)
     const gates = this.def.gates(frame, side, this.th)
     const failing = gates.find((g) => !g.pass)
+    const raw = this.lift ? this.withLift(this.lift, frame, side, failing === undefined) : this.def.primary(frame, side)
+    const s = this.filter.filter(raw, t)
     const vis = meanVisibility(frame, required)
 
     let gatesOk = true
@@ -225,7 +200,6 @@ export class RepCounter {
     } else {
       this.gateFailSince = null
     }
-    this.learnLockout(s, t, failing === undefined)
 
     if (this.attempt) {
       this.attempt.min = Math.min(this.attempt.min, s)
@@ -249,29 +223,15 @@ export class RepCounter {
     return this.snapshot(t, 'ok', [], signals, gates, events, frame.landmarks)
   }
 
-  /** Remembers still holds near the top, in position, so the top line can match this camera's view of straight arms. */
-  private learnLockout(s: number, t: number, inPosition: boolean): void {
-    const th = this.th
-    if (th.topFloor >= th.top) return
-    const settled = (): void => {
-      const c = this.still
-      if (c && c.anchor >= th.topFloor && t - c.since >= STILL_MS) {
-        this.plateaus.push(c.max)
-        if (this.plateaus.length > 3) this.plateaus.shift()
-      }
-    }
-    if (!inPosition) {
-      settled()
-      this.still = null
-      return
-    }
-    const c = this.still
-    if (c && Math.abs(s - c.anchor) <= STILL_BAND_DEG) {
-      c.max = Math.max(c.max, s)
-      return
-    }
-    settled()
-    this.still = { since: t, anchor: s, max: s }
+  /**
+   * The joint as seen flat and in 3D, combined with how low the body is. From the front a bent knee can look almost
+   * straight in the flat picture, and from a low camera straight arms look bent; 3D and height don't share those errors.
+   */
+  private withLift(lift: LiftTracker, frame: PoseFrame, side: Side, inPosition: boolean): number {
+    const flat = this.def.primary(frame, side)
+    const [a, b, c] = this.def.primaryJoints(side).map((i) => frame.world?.[i])
+    const deep = a && b && c ? angle3Deg(a, b, c) : flat
+    return lift.update(frame, side, flat, deep, inPosition)
   }
 
   /** True once the condition has held for DWELL_FRAMES frames in a row. */
@@ -286,7 +246,7 @@ export class RepCounter {
    */
   private step(s: number, raw: number, t: number, side: CounterSnapshot['side'], vis: number, events: RepEvent[], failingNow: boolean): void {
     const th = this.th
-    const top = this.effectiveTop
+    const top = th.top
     switch (this.phase) {
       case 'waiting':
         if (this.held(s >= top && !failingNow)) {
@@ -373,7 +333,7 @@ export class RepCounter {
     const sh = this.shadow
     sh.min = Math.min(sh.min, s)
     sh.max = Math.max(sh.max, s)
-    if (s >= this.effectiveTop) {
+    if (s >= this.th.top) {
       if (sh.sawBottom) {
         this.emit(events, 'rejected', failing.reason, t, {
           minAngle: sh.min, maxAngle: sh.max, durationMs: t - sh.start, side, meanVisibility: vis
@@ -465,6 +425,6 @@ export class RepCounter {
     t: number, tracking: CounterSnapshot['tracking'], missingJoints: string[], signals: Signals, gates: GateResult[], events: RepEvent[],
     pose: Landmark[] | null
   ): CounterSnapshot {
-    return { t, phase: this.phase, side: this.sides.side, turned: this.turned, tracking, missingJoints, signals, gates, count: this.count, events, pose, top: this.effectiveTop }
+    return { t, phase: this.phase, side: this.sides.side, turned: this.turned, tracking, missingJoints, signals, gates, count: this.count, events, pose, top: this.th.top }
   }
 }

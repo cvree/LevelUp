@@ -8,7 +8,7 @@ export interface OneEuroParams {
   dCutoff: number
 }
 
-export const DEFAULT_ONE_EURO: OneEuroParams = { minCutoff: 1.5, beta: 0.04, dCutoff: 1.0 }
+export const DEFAULT_ONE_EURO: OneEuroParams = { minCutoff: 3, beta: 0.1, dCutoff: 1.0 }
 
 function alpha(cutoff: number, dtSec: number): number {
   const tau = 1 / (2 * Math.PI * cutoff)

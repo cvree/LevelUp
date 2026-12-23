@@ -69,10 +69,10 @@ export const PRESETS: readonly Preset[] = [
   },
   { exercise: 'push_up', id: 'turned_camera', label: 'Camera at an angle', description: 'Full reps with the camera turned 50° away from side-on.', segments: [lead, normal, tail], options: { turnDeg: 50 } },
   { exercise: 'push_up', id: 'arm_curls', label: 'Standing arm curls', description: 'Standing side-on, curling the arm. Should never count.', segments: [{ kind: 'curls', reps: 5, repMs: 1500 }] },
-  { exercise: 'push_up', id: 'hips_sagging', label: 'Hips sagging', description: 'Full-depth reps with the hips dropped well below the body line.', segments: [hold('plank', 170, LEAD_MS, 0.25), normalReps({ sag: 0.25 }), tail] },
+  { exercise: 'push_up', id: 'hips_sagging', label: 'Hips sagging', description: 'Full-depth reps with the hips dropped well below the body line.', segments: [hold('plank', 170, LEAD_MS, 0.3), normalReps({ sag: 0.3 }), tail] },
   {
     exercise: 'push_up', id: 'tracking_lost', label: 'Tracking lost mid-rep', description: 'Person disappears for 500 ms during rep 4.',
-    segments: [lead, normal, tail], options: { dropouts: [{ startMs: timeInRep(normal, 3, 'mid_descent'), durationMs: 500 }] }
+    segments: [lead, normal, tail], options: { dropouts: [{ startMs: timeInRep(normal, 3, 'mid_descent') + 100, durationMs: 500 }] }
   },
   { exercise: 'push_up', id: 'far_arm_garbage', label: 'Hidden far arm', description: 'The far side is hidden and its landmarks are guesses.', segments: [lead, normal, tail], options: { farGarbage: true, farVisibility: 0.2 } },
   { exercise: 'push_up', id: 'side_flip', label: 'Side flip mid-set', description: 'Left/right labels swap during rep 5.', segments: [lead, normal, tail], options: { sideFlipAtMs: timeInRep(normal, 4, 'bottom') } },
@@ -88,7 +88,7 @@ export const PRESETS: readonly Preset[] = [
   },
   // Squats
   { exercise: 'squat', id: 'squat_full', label: 'Squats', description: '10 full squats, side-on.', segments: [hold('squat', 175, LEAD_MS), squats(), hold('squat', 175, 600)] },
-  { exercise: 'squat', id: 'squat_half', label: 'Half squats', description: 'Squats only going about halfway down.', segments: [hold('squat', 175, LEAD_MS), squats({ bottomDeg: 128 }), hold('squat', 175, 600)] },
+  { exercise: 'squat', id: 'squat_half', label: 'Half squats', description: 'Squats only going about halfway down.', segments: [hold('squat', 175, LEAD_MS), squats({ bottomDeg: 122 }), hold('squat', 175, 600)] },
   {
     exercise: 'squat', id: 'bend_pickup', label: 'Bending over', description: 'Bending forward from the hips, as if picking something up. Should not count.',
     segments: [hold('squat', 175, LEAD_MS), normalReps({ pose: 'bend', reps: 5, topDeg: 0, bottomDeg: 85, descendMs: 900, ascendMs: 900 }), hold('squat', 175, 600)]

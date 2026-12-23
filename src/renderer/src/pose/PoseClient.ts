@@ -7,6 +7,7 @@ export interface PoseResult {
   width: number
   height: number
   landmarks: Float32Array | null
+  world: Float32Array | null
   inferenceMs: number
 }
 
@@ -167,7 +168,7 @@ export class PoseClient {
           }
         }
       }
-      this.onResult({ t: m.t, width: m.width, height: m.height, landmarks: m.landmarks, inferenceMs: m.inferenceMs })
+      this.onResult({ t: m.t, width: m.width, height: m.height, landmarks: m.landmarks, world: m.world, inferenceMs: m.inferenceMs })
     } else if (m.type === 'frame_error') {
       this.busy = false
       this.frameErrors++

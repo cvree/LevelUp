@@ -18,38 +18,35 @@ function run(exercise: string, preset: string, turnDeg: number): { count: number
 }
 
 describe('camera angle', () => {
-  it.each([['push_up', 'full_normal'], ['squat', 'squat_full'], ['knee_push_up', 'knee_push_ups']])('%s: 30° off side-on still counts everything', (ex, preset) => {
-    const r = run(ex, preset, 30)
+  const FULL = [['push_up', 'full_normal'], ['knee_push_up', 'knee_push_ups'], ['squat', 'squat_full'], ['sit_up', 'situp_full']] as const
+  it.each(FULL.flatMap(([ex, preset]) => [0, 30, 50, 70].map((deg) => [ex, deg, preset] as const)))('%s: %i° off side-on counts every rep', (ex, deg, preset) => {
+    const r = run(ex, preset, deg)
     expect(r.count).toBe(10)
-    expect(r.turned).toBe(false)
+    expect(r.events.filter((e) => e.outcome !== 'counted')).toEqual([])
   })
 
-  it.each([['push_up', 'full_normal'], ['squat', 'squat_full']])('%s: 50° off blames the camera, not the person', (ex, preset) => {
-    const r = run(ex, preset, 50)
+  it.each([['push_up', 'half_reps'], ['squat', 'squat_half'], ['knee_push_up', 'knee_half'], ['sit_up', 'situp_crunch']])('%s: half reps never count from any angle', (ex, preset) => {
+    for (const deg of [0, 30, 50, 70]) expect(run(ex, preset, deg).count).toBe(0)
+  })
+
+  it('facing the camera, a shallow push-up blames the view as well as the depth', () => {
+    const r = run('push_up', 'half_reps', 80)
     expect(r.turned).toBe(true)
-    expect(r.events).toHaveLength(10)
     expect(new Set(r.events.map((e) => e.reason))).toEqual(new Set(['camera_angle']))
-    expect(r.events[0]!.message).toMatch(/Turn your side to it/)
   })
 
   it('side-on half reps still say go lower', () => {
     expect(new Set(run('push_up', 'half_reps', 0).events.map((e) => e.reason))).toEqual(new Set(['not_deep_enough']))
   })
 
-  it('sit-ups read fine from an angle, so nobody is told to turn', () => {
-    const r = run('sit_up', 'situp_full', 50)
-    expect(r.count).toBe(10)
-    expect(r.turned).toBe(false)
-  })
-
-  it('setup advises before it blocks', () => {
+  it('setup never blocks an angle the counter can handle', () => {
     const at = (turnDeg: number): ReturnType<typeof setupChecks>[number] => {
       const frame = generate(presetById('full_normal')!.segments, { turnDeg, noisePx: 0 })[5]!
       return setupChecks({ frame, def: exerciseById('push_up'), luma: 120, minVisibility: 0.6 }).find((c) => c.id === 'angle')!
     }
     expect(at(0)).toMatchObject({ pass: true, hint: 'Side-on, good' })
-    expect(at(43)).toMatchObject({ pass: true, advice: true })
-    expect(at(55).pass).toBe(false)
+    expect(at(43).pass).toBe(true)
+    expect(at(80)).toMatchObject({ pass: true, advice: true })
   })
 })
 
