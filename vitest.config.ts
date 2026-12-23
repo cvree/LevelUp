@@ -12,7 +12,7 @@ export default defineConfig({
     }
   },
   test: {
-    include: ['packages/*/test/**/*.test.ts', 'src/**/*.test.ts', 'test/**/*.test.ts'],
+    include: ['packages/*/test/**/*.test.ts', 'src/**/*.test.ts', 'test/**/*.test.ts', 'web/test/**/*.test.ts'],
     environment: 'node'
   }
 })
