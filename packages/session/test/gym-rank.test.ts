@@ -83,6 +83,29 @@ describe('ranked matches', () => {
     expect(g.events.at(-1)!.kind).toBe('unranked')
   })
 
+  it('a skipped set costs SR and the streak, more than trying and falling short', () => {
+    const set = placed()
+    const skip = rec(0, 0)
+    skip.move.override = { at: skip.completedAt, reason: 'other', choice: 'skip', selfReported: null, note: 'skipped' }
+    const before = gymRank(set, NOW, 1000)
+    const g = gymRank([...set, skip], NOW, 1000)
+    expect(g.sr - before.sr).toBe(SR.skippedSet)
+    expect(g.events.at(-1)!.kind).toBe('loss')
+    expect(g.winStreak).toBe(0)
+    expect(SR.skippedSet).toBeLessThan(SR.shortSet)
+    // During placements it costs the same and doesn't use up a placement.
+    const p = gymRank([skip], NOW, 1000)
+    expect(p.placementsLeft).toBe(PLACEMENT_MATCHES)
+    expect(p.sr).toBe(PLACEMENT_START_SR + SR.skippedSet)
+  })
+
+  it('tiny sets earn their share: ten 1-rep sets are nowhere near ten full ones', () => {
+    const of = (reps: number): number => gymRank(Array.from({ length: 10 }, () => rec(0, reps, { target: reps })), NOW, 1000).sr - PLACEMENT_START_SR
+    expect(of(1)).toBeLessThan(of(15) / 5)
+    expect(of(8)).toBe(of(15))
+    expect(gymRank([rec(0, 1, { target: 1 })], NOW, 1000).events[0]!.parts[0]!.label).toBe('Small set')
+  })
+
   it('the set after a lost match earns the tilt bonus', () => {
     const g = gymRank([...placed(), rec(0, 10, { lost: true })], NOW, 1000)
     expect(g.events.at(-1)!.parts.some((p) => p.label === 'Tilt into gains')).toBe(true)

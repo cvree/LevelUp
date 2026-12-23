@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { FLEX_DELETE_ALL_PHRASE, type ChallengeView, type FpsLockView, type PhoneStatus, type TwitchStatusView } from '@shared/ipc'
 import { EXERCISE_LIST, exerciseById } from '@readyup/exercise'
-import { OW_ROLES, OW_TIERS, ROLE_NAME, TIER_NAME, parseBattleTag } from '@readyup/session'
+import { RANKED_SET_REPS, OW_ROLES, OW_TIERS, ROLE_NAME, TIER_NAME, parseBattleTag } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { playFanfare, playReadyChord, startAlarm } from '../state/sound'
@@ -37,6 +37,7 @@ export function Settings(): React.JSX.Element {
               </select>
             </label>
           </div>
+          {r.reps < RANKED_SET_REPS && <p className="fine" data-testid="small-set-note">Sets under {RANKED_SET_REPS} reps still count, but earn less SR.</p>}
           <p className="fine">The daily quota counts camera-counted reps from every set that day. Miss it and your streak breaks, you lose some XP and your fighter goes a little soft. Double it to earn a streak freeze.</p>
           <div className="nudge-row">
             <label className="check">

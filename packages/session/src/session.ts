@@ -26,7 +26,7 @@ export function moveTotal(m: MoveRecord): number {
   return m.cameraCounted
 }
 
-/** A set is done when the camera has counted the target, or when it was skipped (0 reps, unranked). */
+/** A set is done when the camera has counted the target, or when it was skipped (0 reps). */
 export function moveComplete(m: MoveRecord): boolean {
   return m.override !== null || m.cameraCounted >= m.target
 }
@@ -44,11 +44,16 @@ export function applyOverride(s: ActiveSession, o: MoveOverride): ActiveSession 
 }
 
 /**
- * Skips the set: no reps are claimed, it is unranked, and with the FPS lock on the game opens capped.
+ * Skips the set: no reps are claimed, it costs gym SR, and with the FPS lock on the game opens capped.
  * This is the only way past Move without the camera. Nobody types a count.
  */
 export function skipSet(s: ActiveSession, at: number): ActiveSession {
   return applyOverride(s, { at, reason: 'other', choice: 'skip', selfReported: null, note: 'skipped' })
+}
+
+/** Skipped on purpose (as opposed to an override from an older version). */
+export function isSkipped(m: MoveRecord): boolean {
+  return m.override?.note === 'skipped'
 }
 
 export function markReady(s: ActiveSession, now: number): ActiveSession {

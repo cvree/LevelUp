@@ -1,13 +1,14 @@
 import { progressState } from './progress'
 import { OW_TIERS, TIER_NAME, rankValue, type OwTier } from './rank'
 import type { SessionRecord } from './schemas'
+import { isSkipped } from './session'
 import { localDayKey } from './stats'
 
 /**
  * Gym rank: LevelUp's own ranked ladder, on the same tiers as Overwatch (Bronze 5 to Champion 1). Every ready check is a
  * ranked match that wins or loses Gym SR; a missed day costs SR too. Derived from history every time, so nothing new is
- * stored and nothing can drift. Honest like everything else: only camera-counted reps move it, and an override is
- * played unranked.
+ * stored and nothing can drift. Honest like everything else: only camera-counted reps earn it. Skipping a set
+ * costs SR, and a set under `RANKED_SET_REPS` earns less. Hand overrides from older versions play unranked.
  */
 
 export const DIVISION_SR = 100
@@ -18,6 +19,9 @@ export const PLACEMENT_MATCHES = 5
 /** Placements start you hidden at Silver 5 and count double, so five good sets land you somewhere that feels earned. */
 export const PLACEMENT_START_SR = 500
 export const PLACEMENT_MULTIPLIER = 2
+
+/** A set this size or bigger earns full SR. Smaller ones earn their share, so a 1-rep routine can't farm the ladder. */
+export const RANKED_SET_REPS = 8
 
 export const SR = {
   /** A full set (camera reps = target). Scales with how much of the set the camera counted, up to 1.5x. */
@@ -30,6 +34,8 @@ export const SR = {
   quota: 8,
   /** Under half the set, or the ready check ended early. */
   shortSet: -12,
+  /** Skipped: a little more than trying and falling short, so trying is always the better call. */
+  skippedSet: -15,
   missedDay: -25
 } as const
 
@@ -104,6 +110,7 @@ export function gymRank(records: readonly SessionRecord[], now: number, quota: n
     const placement = played < PLACEMENT_MATCHES
     const parts: GymEvent['parts'] = []
     let kind: GymEventKind
+    const skipped = e.record !== null && isSkipped(e.record.move)
     if (!e.record) {
       kind = 'decay'
       parts.push({ label: 'Missed day', sr: SR.missedDay })
@@ -113,35 +120,42 @@ export function gymRank(records: readonly SessionRecord[], now: number, quota: n
       const key = localDayKey(r.completedAt)
       const before = repsByDay.get(key) ?? 0
       repsByDay.set(key, before + r.move.cameraCounted)
-      if (r.move.override) {
+      if (r.move.override && !skipped) {
         events.push({ at: e.at, kind: 'unranked', parts: [{ label: 'Override: unranked', sr: 0 }], delta: 0, srBefore: sr, srAfter: sr, placement, sessionId: r.id, shielded: false })
         continue
       }
       const ratio = r.move.cameraCounted / Math.max(1, r.move.target)
-      if (r.status === 'ended_early' || ratio < 0.5) {
+      if (skipped) {
+        kind = 'loss'
+        parts.push({ label: 'Skipped set', sr: SR.skippedSet })
+        winStreak = 0
+      } else if (r.status === 'ended_early' || ratio < 0.5) {
         kind = 'loss'
         parts.push({ label: r.status === 'ended_early' ? 'Ended early' : 'Short set', sr: SR.shortSet })
         winStreak = 0
       } else {
         kind = 'win'
-        const set = Math.round(SR.fullSet * Math.min(1, ratio))
-        parts.push({ label: ratio >= 1 ? 'Full set' : `${Math.round(ratio * 100)}% of the set`, sr: set })
-        const extra = Math.round(SR.fullSet * (Math.min(1.5, ratio) - 1))
+        const size = Math.min(1, r.move.target / RANKED_SET_REPS)
+        const set = Math.round(SR.fullSet * size * Math.min(1, ratio))
+        parts.push({ label: size < 1 ? 'Small set' : ratio >= 1 ? 'Full set' : `${Math.round(ratio * 100)}% of the set`, sr: set })
+        const extra = Math.round(SR.fullSet * size * (Math.min(1.5, ratio) - 1))
         if (extra > 0) parts.push({ label: 'Extra reps', sr: extra })
         const f = r.focus
         if (f.targetMs > 0 && !f.endedEarly && f.measuredMs >= f.targetMs * 0.95) parts.push({ label: 'Full focus', sr: SR.fullFocus })
-        if (winStreak > 0) parts.push({ label: `${winStreak + 1} in a row`, sr: Math.min(winStreak, SR.streakMaxWins) * SR.streakPerWin })
-        if (r.matches.some((m) => m.result === 'loss')) parts.push({ label: 'Tilt into gains', sr: SR.tilt })
+        if (winStreak > 0) parts.push({ label: `${winStreak + 1} in a row`, sr: Math.round(Math.min(winStreak, SR.streakMaxWins) * SR.streakPerWin * size) })
+        if (r.matches.some((m) => m.result === 'loss')) parts.push({ label: 'Tilt into gains', sr: Math.round(SR.tilt * size) })
         if (before < quota && before + r.move.cameraCounted >= quota) parts.push({ label: 'Daily quota', sr: SR.quota })
         winStreak++
       }
-      played++
+      // A skip is not a placement match: it costs SR, and the placement is still there to play.
+      if (!skipped) played++
     }
-    let delta = parts.reduce((s, p) => s + p.sr, 0) * (placement && kind !== 'decay' ? PLACEMENT_MULTIPLIER : 1)
+    let delta = parts.reduce((s, p) => s + p.sr, 0) * (placement && kind !== 'decay' && !skipped ? PLACEMENT_MULTIPLIER : 1)
     let shielded = false
     const floor = Math.floor(sr / DIVISION_SR) * DIVISION_SR
     if (!placement && delta < 0 && sr + delta < floor && floor > 0) {
-      if (shield) {
+      // Protection is for bad days, not for skipping.
+      if (shield && !skipped) {
         shield = false
         shielded = true
         parts.push({ label: 'Demotion protection', sr: floor - (sr + delta) })
@@ -152,7 +166,7 @@ export function gymRank(records: readonly SessionRecord[], now: number, quota: n
     const srBefore = sr
     sr = Math.max(0, sr + delta)
     if (!placement || played >= PLACEMENT_MATCHES) peakSr = Math.max(peakSr, sr)
-    events.push({ at: e.at, kind, parts, delta: sr - srBefore, srBefore, srAfter: sr, placement, sessionId: e.record?.id ?? null, shielded })
+    events.push({ at: e.at, kind, parts, delta: sr - srBefore, srBefore, srAfter: sr, placement: placement && !skipped, sessionId: e.record?.id ?? null, shielded })
   }
 
   const placed = played >= PLACEMENT_MATCHES
