@@ -525,10 +525,10 @@ function registerIpc(): void {
     if (!E2E) mainWindow?.minimize()
     return v
   })
-  handle(IPC.coachSetDone, () => {
+  handle(IPC.coachSetDone, (_e, skipped) => {
     const wasGame = coach.view().mode === 'game'
-    const v = coach.input({ type: 'set_done' })
-    log.add({ type: 'coach.set_done', data: { mode: v.mode } })
+    const v = coach.input({ type: z.boolean().parse(skipped) ? 'set_skipped' : 'set_done' })
+    log.add({ type: 'coach.set_done', data: { mode: v.mode, skipped } })
     // Back to your game: get out of the way.
     if (wasGame && !E2E) mainWindow?.minimize()
     return v

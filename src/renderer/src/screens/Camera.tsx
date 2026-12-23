@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { EXERCISE_LIST, HoldToStart, exerciseById, setupReady } from '@readyup/exercise'
-import { moveTotal } from '@readyup/session'
+import { SR, moveTotal } from '@readyup/session'
 import { CameraService, cameraDisplayName } from '../camera/CameraService'
 import { engine, type FrameView } from '../engine/engine'
 import { useApp } from '../engine/store'
@@ -456,11 +456,12 @@ export function Move(): React.JSX.Element {
 
 /**
  * The only way past Move without the camera. Nothing to type and no reason to pick: no reps are claimed,
- * the set is unranked, and with the FPS lock on the game opens capped. cv (2026-12-21): "remove any ability
+ * it costs gym SR, and with the FPS lock on the game opens capped. cv (2026-12-21): "remove any ability
  * to override ... self input not allowed."
  */
 function SkipSheet({ open, onClose }: { open: boolean; onClose: () => void }): React.JSX.Element {
   const fps = useStore((s) => s.settings.fpsLock?.overwatch ?? false)
+  const inGame = useStore((s) => s.coach?.enabled === true && s.coach.mode === 'game')
   return (
     <Sheet
       open={open}
@@ -474,7 +475,7 @@ function SkipSheet({ open, onClose }: { open: boolean; onClose: () => void }): R
         }}>Skip set</button>
       </>}
     >
-      <p>Only the camera counts reps, so a skipped set counts zero. It goes in your history as skipped and plays unranked.{fps ? ' Your game opens capped until you finish a set.' : ''}</p>
+      <p>Only the camera counts reps, so a skipped set counts zero. It costs {-SR.skippedSet} SR and ends your win streak.{inGame ? ' The alarm comes back after your next game.' : ''}{fps ? ' Your game opens capped until you finish a set.' : ''}</p>
       <p className="fine">Camera trouble? Camera setup can switch to your phone over Wi-Fi.</p>
     </Sheet>
   )

@@ -29,7 +29,8 @@ test('only the camera counts: no way to type or nudge a count, and a skipped set
     await expect(win.getByRole('button', { name: 'Keep going' })).toBeVisible()
     await win.getByRole('button', { name: 'Skip set' }).click()
     await expect(win.locator('.readyword')).toBeVisible()
-    await expect(win.locator('.ready')).toContainText('Set skipped: 0 push-ups, unranked')
+    await expect(win.locator('.ready')).toContainText('Set skipped: 0 push-ups')
+    await expect(win.getByTestId('sr-gain')).toHaveText('−15 SR')
   } finally {
     await app.close()
   }

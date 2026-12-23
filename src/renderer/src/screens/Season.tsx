@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
 import {
-  PLACEMENT_MATCHES, SR, formatGymRank, gymLine, rivalryLine, type GymEvent,
+  PLACEMENT_MATCHES, RANKED_SET_REPS, SR, formatGymRank, gymLine, rivalryLine, type GymEvent,
   OW_ROLES, OW_TIERS, ROLE_NAME, TIER_NAME, fighterState, formatRank, latestByRole, progressState, seasonReadings, trackLine,
   type OwRole, type OwTier, type RankReading, type Rung
 } from '@readyup/session'
@@ -124,7 +124,7 @@ function GymPanel({ unit, ow }: { unit: string; ow: RankReading | null }): React
           {recent.map((e) => <GymMatch key={`${e.at}-${e.kind}`} e={e} />)}
         </ol>
       )}
-      <p className="fine">Every ready check is a ranked match. Only camera-counted reps move your SR; a skipped set plays unranked. A missed day costs {-SR.missedDay} SR, and a streak freeze covers it.</p>
+      <p className="fine">Every ready check is a ranked match. Only camera-counted reps move your SR; sets under {RANKED_SET_REPS} reps earn less, and a skipped set costs {-SR.skippedSet}. A missed day costs {-SR.missedDay} SR, and a streak freeze covers it.</p>
     </section>
   )
 }

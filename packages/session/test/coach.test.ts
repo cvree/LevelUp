@@ -78,6 +78,24 @@ describe('set coach', () => {
     expect(isRinging(s, 55 * MIN)).toBe(true)
   })
 
+  it('a skipped set stops the alarm, and the next finished game rings again, still as a defeat set', () => {
+    for (const rules of [R, { ...R, everyGames: 3 }, { ...R, ringOn: 'loss' as const }]) {
+      let s = run([tick(0, 'overwatch2'), { type: 'match_over', now: 10 * MIN, result: 'win' }, { type: 'match_over', now: 20 * MIN, result: 'win' }, { type: 'match_over', now: 30 * MIN, result: 'loss' }], rules)
+      expect(isRinging(s, 30 * MIN)).toBe(true)
+      s = run([{ type: 'set_skipped', now: 31 * MIN }], rules, s)
+      expect(isRinging(s, 32 * MIN)).toBe(false)
+      s = run([{ type: 'match_over', now: 45 * MIN, result: 'win' }], rules, s)
+      expect(isRinging(s, 45 * MIN)).toBe(true)
+      expect(coachSet(s.results, DEFAULT_RESULT_REPS, 10).verdict).toBe('loss')
+    }
+  })
+
+  it('a skipped work-loop set restarts the loop', () => {
+    const s = run([tick(45 * MIN), { type: 'set_skipped', now: 46 * MIN }])
+    expect(s.due).toBeNull()
+    expect(nextWorkAlarm(s, R)).toBe(91 * MIN)
+  })
+
   it('switched off: never due', () => {
     const s = run([tick(500 * MIN)], { ...R, enabled: false })
     expect(s.due).toBeNull()
