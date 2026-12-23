@@ -32,7 +32,9 @@ export const pushUp: ExerciseDefinition = {
   name: 'Push-ups',
   beta: false,
   view: 'side',
+  turnedRatio: 0.48,
   defaultThresholds: PUSH_UP_THRESHOLDS,
+  cues: { deeper: 'Lower.', lockout: 'Lock out.' },
   copy: {
     unit: 'push-ups',
     primaryLabel: 'Elbow',

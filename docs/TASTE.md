@@ -44,7 +44,8 @@ down"), Discord embeds. **Never on core app screens.**
 
 - Completion moment ≤ 1.1 s full motion, ≤ 0.4 s reduced motion, identical information in both.
 - Reduced motion follows Windows' setting and an in-app toggle. It is a designed version, not "animations off".
-- Sound off by default. When on: crisp, short, musical; never alarm-like.
+- During a set the count and corrections are spoken, on by default (V switches it off): two or three words, always the next
+  thing to do. You can't read a screen from a push-up. Other sounds are off by default: crisp, short, musical.
 
 ## Words
 

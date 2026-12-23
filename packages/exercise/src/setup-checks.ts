@@ -1,5 +1,5 @@
 import { LM, SIDE_JOINTS, type PoseFrame, type Side } from '@readyup/pose-types'
-import { meanVisibility } from './side'
+import { meanVisibility, turnRatio } from './side'
 import type { ExerciseDefinition } from './types'
 
 export type SetupCheckId = 'in_frame' | 'head' | 'distance' | 'angle' | 'lighting'
@@ -106,19 +106,14 @@ export function setupChecks(input: SetupInput): SetupCheck[] {
       : { id: 'distance', label: 'Distance', pass: true, hint: `You fill about ${Math.round(span * 100)}% of the picture` }
 
   // Side-on check: in a side view both shoulders overlap horizontally.
-  const ls = lms[LM.LEFT_SHOULDER]
-  const rs = lms[LM.RIGHT_SHOULDER]
-  const j = SIDE_JOINTS[side]
-  const sh = lms[j.shoulder]
-  const hp = lms[j.hip]
   let angle: SetupCheck = { id: 'angle', label: 'Angle', pass: true, hint: 'Good angle' }
-  if (ls && rs && sh && hp) {
-    const shoulderSep = Math.abs(ls.x - rs.x) * frame.width
-    const torso = Math.hypot((sh.x - hp.x) * frame.width, (sh.y - hp.y) * frame.height)
-    const ratio = torso > 0 ? shoulderSep / torso : 0
+  const ratio = turnRatio(frame, side)
+  if (ratio !== null) {
     const limit = def.view === 'side' ? 0.6 : 0.9
     if (ratio > limit) {
       angle = { id: 'angle', label: 'Angle', pass: false, hint: def.view === 'side' ? 'Turn so your side faces the camera.' : 'Turn a little so the camera sees you from the side or at an angle.' }
+    } else if (def.turnedRatio !== null && ratio > def.turnedRatio) {
+      angle = { id: 'angle', label: 'Angle', pass: true, advice: true, hint: 'A bit turned. Full reps can look shallow from here, so show more of your side.' }
     } else {
       angle = { id: 'angle', label: 'Angle', pass: true, hint: def.view === 'side' ? 'Side-on, good' : 'Good angle' }
     }

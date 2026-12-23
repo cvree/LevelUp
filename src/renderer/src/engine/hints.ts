@@ -10,5 +10,6 @@ export function liveHint(s: CounterSnapshot | null, def: ExerciseDefinition, th:
   if (failing && (s.phase === 'waiting' || s.phase === 'top')) {
     return messageFor(failing.reason, { minAngle: NaN, maxAngle: NaN, durationMs: 0, side: s.side, meanVisibility: 0 }, { def, th, ...(failing.suggest && EXERCISE_NAMES[failing.suggest] ? { suggestName: EXERCISE_NAMES[failing.suggest] } : {}) })
   }
+  if (s.turned && (s.phase === 'waiting' || s.phase === 'top')) return 'Turn your side to the camera. From this angle it can\'t tell how low you go.'
   return def.copy.phase[s.phase]
 }

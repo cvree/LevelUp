@@ -128,7 +128,9 @@ export const SettingsSchema = SettingsV3Schema.extend({
   /** Phone view on your home Wi-Fi (text only, paired by QR code). Off by default. Added inside v4 with a default. */
   phoneView: PhoneViewSchema.default({ enabled: false, port: 47821 }),
   /** Phone camera over your home Wi-Fi (WebRTC, paired by the same QR code, HTTPS on its own port). Off until asked for. Added inside v4 with a default. */
-  phoneCamera: PhoneViewSchema.default({ enabled: false, port: 47822 })
+  phoneCamera: PhoneViewSchema.default({ enabled: false, port: 47822 }),
+  /** Count reps and call out fixes with this PC's own voice during a set. On by default. Added inside v4 with a default. */
+  voice: z.boolean().default(true)
 })
 export type Settings = z.infer<typeof SettingsSchema>
 
@@ -147,7 +149,8 @@ export const DEFAULT_SETTINGS: Settings = {
   autoUpdate: true,
   owRank: { ...DEFAULT_OW_RANK },
   phoneView: { enabled: false, port: 47821 },
-  phoneCamera: { enabled: false, port: 47822 }
+  phoneCamera: { enabled: false, port: 47822 },
+  voice: true
 }
 
 /** Upgrades older settings files without losing choices. */
@@ -155,9 +158,9 @@ export function migrateSettings(raw: unknown): Settings | null {
   const v4 = SettingsSchema.safeParse(raw)
   if (v4.success) return v4.data
   const v3 = SettingsV3Schema.safeParse(raw)
-  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true, owRank: { ...DEFAULT_OW_RANK }, phoneView: { ...DEFAULT_SETTINGS.phoneView }, phoneCamera: { ...DEFAULT_SETTINGS.phoneCamera } }
+  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true, owRank: { ...DEFAULT_OW_RANK }, phoneView: { ...DEFAULT_SETTINGS.phoneView }, phoneCamera: { ...DEFAULT_SETTINGS.phoneCamera }, voice: true }
   const v2 = SettingsV2Schema.safeParse(raw)
-  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true, owRank: { ...DEFAULT_OW_RANK }, phoneView: { ...DEFAULT_SETTINGS.phoneView }, phoneCamera: { ...DEFAULT_SETTINGS.phoneCamera } }
+  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true, owRank: { ...DEFAULT_OW_RANK }, phoneView: { ...DEFAULT_SETTINGS.phoneView }, phoneCamera: { ...DEFAULT_SETTINGS.phoneCamera }, voice: true }
   const v1 = SettingsV1Schema.safeParse(raw)
   if (v1.success) return { ...DEFAULT_SETTINGS, camera: v1.data.camera, mirror: v1.data.mirror }
   return null
@@ -166,7 +169,7 @@ export function migrateSettings(raw: unknown): Settings | null {
 // Fields with a .default() must not fill in their default when a patch leaves them out (that would silently switch
 // them off on every unrelated change), so the patch uses the plain schemas.
 export const SettingsPatchSchema = SettingsSchema.omit({ version: true })
-  .extend({ challenges: ChallengeRulesSchema, fpsLock: FpsLockSchema, autoStart: z.boolean(), gamesScanned: z.boolean(), coach: CoachSchema, autoUpdate: z.boolean(), owRank: OwRankSchema, phoneView: PhoneViewSchema, phoneCamera: PhoneViewSchema })
+  .extend({ challenges: ChallengeRulesSchema, fpsLock: FpsLockSchema, autoStart: z.boolean(), gamesScanned: z.boolean(), coach: CoachSchema, autoUpdate: z.boolean(), owRank: OwRankSchema, phoneView: PhoneViewSchema, phoneCamera: PhoneViewSchema, voice: z.boolean() })
   .partial()
   .strict()
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>

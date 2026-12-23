@@ -67,6 +67,7 @@ export const PRESETS: readonly Preset[] = [
     exercise: 'push_up', id: 'glitchy', label: 'Glitchy tracking', description: 'Full reps while joints jump across the picture for a frame, 8% of frames.',
     segments: [lead, normal, tail], options: { glitchRate: 0.08 }
   },
+  { exercise: 'push_up', id: 'turned_camera', label: 'Camera at an angle', description: 'Full reps with the camera turned 50° away from side-on.', segments: [lead, normal, tail], options: { turnDeg: 50 } },
   { exercise: 'push_up', id: 'arm_curls', label: 'Standing arm curls', description: 'Standing side-on, curling the arm. Should never count.', segments: [{ kind: 'curls', reps: 5, repMs: 1500 }] },
   { exercise: 'push_up', id: 'hips_sagging', label: 'Hips sagging', description: 'Full-depth reps with the hips dropped well below the body line.', segments: [hold('plank', 170, LEAD_MS, 0.25), normalReps({ sag: 0.25 }), tail] },
   {

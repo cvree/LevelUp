@@ -1,4 +1,4 @@
-import type { PoseFrame, Side } from '@readyup/pose-types'
+import { LM, SIDE_JOINTS, type PoseFrame, type Side } from '@readyup/pose-types'
 
 /** Mean visibility of the given joints, or 0 when there are no landmarks. */
 export function meanVisibility(frame: PoseFrame, joints: readonly number[]): number {
@@ -7,6 +7,20 @@ export function meanVisibility(frame: PoseFrame, joints: readonly number[]): num
   let sum = 0
   for (const j of joints) sum += lms[j]?.visibility ?? 0
   return sum / joints.length
+}
+
+/**
+ * How far the camera is from side-on: the gap between the shoulders compared with the length of the torso, as
+ * they look in the picture. Near 0 side-on; it grows as you turn toward the camera. Null when it can't tell.
+ */
+export function turnRatio(frame: PoseFrame, side: Side): number | null {
+  const lms = frame.landmarks
+  if (!lms) return null
+  const j = SIDE_JOINTS[side]
+  const [ls, rs, sh, hp] = [lms[LM.LEFT_SHOULDER], lms[LM.RIGHT_SHOULDER], lms[j.shoulder], lms[j.hip]]
+  if (!ls || !rs || !sh || !hp) return null
+  const torso = Math.hypot((sh.x - hp.x) * frame.width, (sh.y - hp.y) * frame.height)
+  return torso > 0 ? (Math.abs(ls.x - rs.x) * frame.width) / torso : null
 }
 
 export interface SideSelectorOptions {

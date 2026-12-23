@@ -4,7 +4,8 @@ import { EXERCISE_LIST, exerciseById } from '@readyup/exercise'
 import { RANKED_SET_REPS, OW_ROLES, OW_TIERS, ROLE_NAME, TIER_NAME, parseBattleTag } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
-import { playFanfare, playReadyChord, startAlarm } from '../state/sound'
+import { playFanfare, playReadyChord, playRepTick, startAlarm } from '../state/sound'
+import { speak } from '../state/voice'
 import { Sheet, Shell, Stepper, useKeys } from '../ui/kit'
 import { PhoneHelp, QrCode } from './PhoneCamera'
 import { GamesEditor } from './Games'
@@ -91,6 +92,10 @@ export function Settings(): React.JSX.Element {
               <label key={v} className="radio"><input type="radio" name="motion" checked={settings.motion === v} onChange={() => void C.updateSettings({ motion: v })} /> {label}</label>
             ))}
           </fieldset>
+          <div className="row tight">
+            <label className="check"><input type="checkbox" checked={settings.voice} onChange={(e) => void C.updateSettings({ voice: e.target.checked })} data-testid="settings-voice" /> Count reps out loud and say what to fix, with this PC's own voice</label>
+            <button className="btn small ghost" onClick={() => { if (!speak('7. Lower.')) playRepTick() }}>Preview voice</button>
+          </div>
           <div className="row tight">
             <label className="check"><input type="checkbox" checked={settings.sound} onChange={(e) => void C.updateSettings({ sound: e.target.checked })} /> Play sounds: a tick for each counted rep and a chord when you're ready</label>
             <button className="btn small ghost" onClick={() => playReadyChord()}>Preview sound</button>

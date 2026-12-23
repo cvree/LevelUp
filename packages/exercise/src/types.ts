@@ -7,6 +7,7 @@ export type RepOutcome = 'counted' | 'rejected' | 'voided'
 export type ReasonCode =
   | 'counted'
   | 'not_deep_enough'
+  | 'camera_angle'
   | 'no_lockout'
   | 'too_fast'
   | 'too_slow'
@@ -100,6 +101,8 @@ export interface CounterSnapshot {
   t: number
   phase: Phase
   side: Side | null
+  /** The camera is too far from side-on to judge depth (steady for about a second, not one odd frame). */
+  turned: boolean
   tracking: 'ok' | 'holding' | 'lost' | 'no_person'
   /** Required joints currently below the visibility threshold. */
   missingJoints: string[]
@@ -136,7 +139,14 @@ export interface ExerciseDefinition {
   beta: boolean
   /** Camera placement the exercise needs. */
   view: 'side' | 'side_or_angle'
+  /**
+   * `turnRatio` past which bent joints look so straight that depth can't be judged, and a full rep looks like a half
+   * one. Null when the exercise reads fine from an angle. It only changes the advice, never the count.
+   */
+  turnedRatio: number | null
   copy: ExerciseCopy
+  /** Said out loud mid-set: two or three words each. */
+  cues: { deeper: string; lockout: string }
   defaultThresholds: Thresholds
   /** Joints (indices) that must be visible on the chosen side. */
   requiredJoints(side: Side): readonly number[]

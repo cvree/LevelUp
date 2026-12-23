@@ -32,7 +32,9 @@ export const sitUp: ExerciseDefinition = {
   name: 'Sit-ups',
   beta: true,
   view: 'side',
+  turnedRatio: null,
   defaultThresholds: SIT_UP_THRESHOLDS,
+  cues: { deeper: 'All the way up.', lockout: 'Lie all the way back.' },
   copy: {
     unit: 'sit-ups',
     primaryLabel: 'Hip',

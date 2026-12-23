@@ -24,6 +24,20 @@ export function playRepTick(last = false): void {
   }
 }
 
+/** A low, soft double note for a rep that didn't count: clearly not the tick, but not a buzzer. */
+export function playRepMiss(): void {
+  try {
+    const c = audio()
+    const out = c.createGain()
+    out.gain.value = 0.16
+    out.connect(c.destination)
+    tone(c, out, 'sine', 247, c.currentTime + 0.01, 0.1, 0.8)
+    tone(c, out, 'sine', 196, c.currentTime + 0.12, 0.14, 0.8)
+  } catch {
+    /* sound is optional */
+  }
+}
+
 /** A soft three-note chord for the ready moment. */
 export function playReadyChord(): void {
   try {
