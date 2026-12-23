@@ -32,24 +32,6 @@ const unit = (a: V2): V2 => {
 const lerp = (a: V2, b: V2, k: number): V2 => add(a, mul(sub(b, a), k))
 const rad = (deg: number): number => (deg * Math.PI) / 180
 
-/**
- * Elbow position for a two-segment arm from shoulder S to wrist W with interior elbow angle.
- * `bendSign` picks which side of the S→W line the elbow sits on.
- */
-function solveElbow(S: V2, W: V2, bendSign: 1 | -1): V2 {
-  const d = Math.max(1e-6, len(sub(W, S)))
-  const a = (UPPER_ARM * UPPER_ARM - FOREARM * FOREARM + d * d) / (2 * d)
-  const h = Math.sqrt(Math.max(0, UPPER_ARM * UPPER_ARM - a * a))
-  const u = unit(sub(W, S))
-  const n = { x: -u.y * bendSign, y: u.x * bendSign }
-  return add(add(S, mul(u, a)), mul(n, h))
-}
-
-/** Shoulder-to-wrist distance for an interior elbow angle (law of cosines). */
-function reach(elbowDeg: number): number {
-  return Math.sqrt(UPPER_ARM ** 2 + FOREARM ** 2 - 2 * UPPER_ARM * FOREARM * Math.cos(rad(elbowDeg)))
-}
-
 export interface PlankOptions {
   elbowDeg: number
   /** Hip drop below the shoulder–ankle line, metres (negative = piked). */
@@ -61,8 +43,10 @@ export interface PlankOptions {
 /** Side-view push-up (or knee push-up). Head to the left, feet to the right. */
 export function plankPose(o: PlankOptions): BodyPose {
   const wrist: V2 = { x: 0.6, y: 0.02 }
-  const shoulder: V2 = { x: wrist.x - 0.03, y: wrist.y + reach(o.elbowDeg) }
-  const elbow = solveElbow(shoulder, wrist, 1)
+  // Forearms stay upright and the upper arm folds back over them, as people really do it: at 90° the shoulders are
+  // level with the elbows, about half their height at the top. (Checked against clips of real push-ups.)
+  const elbow: V2 = { x: wrist.x, y: wrist.y + FOREARM }
+  const shoulder: V2 = { x: elbow.x - UPPER_ARM * Math.sin(rad(o.elbowDeg)), y: elbow.y - UPPER_ARM * Math.cos(rad(o.elbowDeg)) }
   let hip: V2, knee: V2, ankle: V2
   if (!o.knees) {
     ankle = { x: shoulder.x + 1.38, y: 0.09 }
@@ -116,13 +100,49 @@ export interface ProjectOptions {
   gauss: () => number
 }
 
+/** Left joint, right joint, body point. */
+const SIDE_KEYS: ReadonlyArray<readonly [number, number, keyof BodyPose]> = [
+  [LM.LEFT_SHOULDER, LM.RIGHT_SHOULDER, 'shoulder'],
+  [LM.LEFT_ELBOW, LM.RIGHT_ELBOW, 'elbow'],
+  [LM.LEFT_WRIST, LM.RIGHT_WRIST, 'wrist'],
+  [LM.LEFT_HIP, LM.RIGHT_HIP, 'hip'],
+  [LM.LEFT_KNEE, LM.RIGHT_KNEE, 'knee'],
+  [LM.LEFT_ANKLE, LM.RIGHT_ANKLE, 'ankle'],
+  [LM.LEFT_HEEL, LM.RIGHT_HEEL, 'heel'],
+  [LM.LEFT_FOOT_INDEX, LM.RIGHT_FOOT_INDEX, 'toe']
+]
+
+/** How far each joint sits from the middle of the body, metres. */
+const HALF_WIDTH: Partial<Record<keyof BodyPose, number>> = { shoulder: 0.19, elbow: 0.21, wrist: 0.21, hip: 0.12, knee: 0.12, ankle: 0.12, heel: 0.12, toe: 0.12 }
+
+/** Rough noise of the model's 3D joints, metres. */
+const WORLD_NOISE_M = 0.012
+
+/** The pose model's 3D output for the same body: metres from the hips, seen by a camera turned `turnDeg`. */
+export function projectWorld(p: BodyPose, o: Pick<ProjectOptions, 'nearSide' | 'turnDeg' | 'gauss'>, image: readonly Landmark[]): Landmark[] {
+  const turn = rad(o.turnDeg ?? 0)
+  const out: Landmark[] = image.map((l) => ({ x: 0, y: 0, z: 0, visibility: l.visibility }))
+  for (const [l, r, key] of SIDE_KEYS) {
+    for (const [i, isLeft] of [[l, true], [r, false]] as const) {
+      const depth = (HALF_WIDTH[key] ?? 0) * (isLeft === (o.nearSide === 'left') ? -1 : 1)
+      const x = p[key].x - p.hip.x
+      out[i] = {
+        x: x * Math.cos(turn) + depth * Math.sin(turn) + o.gauss() * WORLD_NOISE_M,
+        y: p.hip.y - p[key].y + o.gauss() * WORLD_NOISE_M,
+        z: depth * Math.cos(turn) - x * Math.sin(turn) + o.gauss() * WORLD_NOISE_M,
+        visibility: image[i]!.visibility
+      }
+    }
+  }
+  return out
+}
+
 /** Projects a body pose into 33 MediaPipe-style normalized landmarks. */
 export function project(p: BodyPose, o: ProjectOptions): Landmark[] {
   const out: Landmark[] = new Array(LANDMARK_COUNT)
   // Turning the camera shortens everything along the body and pulls the near and far sides apart.
   const turn = rad(o.turnDeg ?? 0)
   const mid = o.width / 2 / o.scale
-  const halfWidth: Partial<Record<keyof BodyPose, number>> = { shoulder: 0.19, elbow: 0.21, wrist: 0.21, hip: 0.12, knee: 0.12, ankle: 0.12, heel: 0.12, toe: 0.12 }
   const seen = (v: V2, depth: number): V2 => (turn === 0 ? v : { x: mid + (v.x - mid) * Math.cos(turn) + depth * Math.sin(turn), y: v.y })
   const px = (v: V2, jitter = 0): { x: number; y: number } => ({
     x: o.originX + v.x * o.scale + o.gauss() * (o.noisePx + jitter),
@@ -136,18 +156,8 @@ export function project(p: BodyPose, o: ProjectOptions): Landmark[] {
   const far: Side = near === 'left' ? 'right' : 'left'
   const idx = (side: Side, left: number, right: number): number => (side === 'left' ? left : right)
   const farOffset: V2 = { x: 0.015, y: 0.02 }
-  const sideJoints: Array<[number, number, keyof BodyPose]> = [
-    [LM.LEFT_SHOULDER, LM.RIGHT_SHOULDER, 'shoulder'],
-    [LM.LEFT_ELBOW, LM.RIGHT_ELBOW, 'elbow'],
-    [LM.LEFT_WRIST, LM.RIGHT_WRIST, 'wrist'],
-    [LM.LEFT_HIP, LM.RIGHT_HIP, 'hip'],
-    [LM.LEFT_KNEE, LM.RIGHT_KNEE, 'knee'],
-    [LM.LEFT_ANKLE, LM.RIGHT_ANKLE, 'ankle'],
-    [LM.LEFT_HEEL, LM.RIGHT_HEEL, 'heel'],
-    [LM.LEFT_FOOT_INDEX, LM.RIGHT_FOOT_INDEX, 'toe']
-  ]
-  for (const [l, r, key] of sideJoints) {
-    const half = halfWidth[key] ?? 0
+  for (const [l, r, key] of SIDE_KEYS) {
+    const half = HALF_WIDTH[key] ?? 0
     set(idx(near, l, r), seen(p[key], -half), o.nearVisibility, -0.1)
     if (o.farGarbage) {
       const g: V2 = { x: p[key].x + (o.rand() - 0.5) * 0.6, y: p[key].y + (o.rand() - 0.5) * 0.6 }
@@ -188,7 +198,7 @@ const rot = (v: V2, deg: number): V2 => {
 export function squatPose(kneeDeg: number): BodyPose {
   const ankle: V2 = { x: 1.2, y: 0.08 }
   const flex = 180 - kneeDeg
-  const shinTilt = rad(flex * 0.45)
+  const shinTilt = rad(flex * 0.3)
   const knee: V2 = { x: ankle.x - 0.45 * Math.sin(shinTilt), y: ankle.y + 0.45 * Math.cos(shinTilt) }
   const toAnkle = unit(sub(ankle, knee))
   const hip = add(knee, mul(rot(toAnkle, kneeDeg), 0.45))

@@ -128,6 +128,15 @@ cv recorded a full set with the phone camera on the floor and asked for these as
   would break honest counting. Next, with real footage: try the model's 3D joints.
 - [~] **No double counts on slow cameras.** ([PR 28](https://github.com/cvree/LevelUp/pull/28)) Tests only ran at 30 fps; at 15 fps glitchy tracking could add a rep. A rep on a joint that
   jumped, or with no way up seen, is voided. 0 extra reps in 9,600 simulated glitchy sets from 12 to 30 fps.
+- [~] **Tuned on real people, and any camera angle.** ([PR 29](https://github.com/cvree/LevelUp/pull/29)) Checked against 130 clips of real people with known rep
+  counts instead of simulated ones. Depth now comes from the joint in the picture, the joint in the model's 3D pose, and how far
+  your body dropped compared with your own top (`packages/exercise/src/lift.ts`), so a turned or low camera no longer hides a
+  full rep. Body position is judged in 3D. Sit-ups read the tilt of the back. Bones follow about twice as closely. Replaces the
+  "still plank" top line from PR 24. Known gap: very fast half lockouts don't count.
+- [~] **Stay with the right person.** ([PR 29](https://github.com/cvree/LevelUp/pull/29)) The pose model follows one person and often picks a bystander. `PersonLock` hides the
+  person being followed for a few frames before the set to see whether somebody else is in position, then hides everything outside
+  the space you move in. Squats: anybody standing is "in position", so it follows the first person and checks again if they never
+  start a rep. Still open: a second person exercising right beside you, or holding your feet.
 - [ ] `needs-cv` Record another set on the new build (push-ups, squats, sit-ups) so thresholds can be checked on a clean recording.
 - [ ] **Replay a recording in Diagnostics.** Load an exported pose log and run it through the counter, so a real set can
   become a regression test without storing video.

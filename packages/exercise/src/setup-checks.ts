@@ -109,13 +109,13 @@ export function setupChecks(input: SetupInput): SetupCheck[] {
   let angle: SetupCheck = { id: 'angle', label: 'Angle', pass: true, hint: 'Good angle' }
   const ratio = turnRatio(frame, side)
   if (ratio !== null) {
-    const limit = def.view === 'side' ? 0.6 : 0.9
-    if (ratio > limit) {
+    // Exercises that also read depth from height count from any side, so the angle is only ever advice for them.
+    if (!def.lift && ratio > (def.view === 'side' ? 0.6 : 0.9)) {
       angle = { id: 'angle', label: 'Angle', pass: false, hint: def.view === 'side' ? 'Turn so your side faces the camera.' : 'Turn a little so the camera sees you from the side or at an angle.' }
     } else if (def.turnedRatio !== null && ratio > def.turnedRatio) {
-      angle = { id: 'angle', label: 'Angle', pass: true, advice: true, hint: 'A bit turned. Full reps can look shallow from here, so show more of your side.' }
+      angle = { id: 'angle', label: 'Angle', pass: true, advice: true, hint: 'You face the camera. Counting works, and a side view is even steadier.' }
     } else {
-      angle = { id: 'angle', label: 'Angle', pass: true, hint: def.view === 'side' ? 'Side-on, good' : 'Good angle' }
+      angle = { id: 'angle', label: 'Angle', pass: true, hint: def.view === 'side' && ratio <= 0.6 ? 'Side-on, good' : 'Good angle' }
     }
   }
   return [inFrame, head, distance, angle, lighting]

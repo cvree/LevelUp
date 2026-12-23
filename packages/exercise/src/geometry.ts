@@ -49,3 +49,24 @@ export function offsetBelowLine(a: Point, b: Point, p: Point): number {
   }
   return 0
 }
+
+export interface Point3 extends Point {
+  z: number
+}
+
+/** Interior angle ABC in 3D, in degrees, in [0, 180]. */
+export function angle3Deg(a: Point3, b: Point3, c: Point3): number {
+  const u = [a.x - b.x, a.y - b.y, a.z - b.z] as const
+  const v = [c.x - b.x, c.y - b.y, c.z - b.z] as const
+  const n = Math.hypot(...u) * Math.hypot(...v)
+  if (n === 0) return 180
+  const cos = (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / n
+  return (Math.acos(Math.min(1, Math.max(-1, cos))) * 180) / Math.PI
+}
+
+/** Inclination of a→b from the floor in 3D, in [0, 90]. 0 = lying flat, 90 = upright, whichever way the camera looks. */
+export function inclination3Deg(a: Point3, b: Point3): number {
+  const flat = Math.hypot(b.x - a.x, b.z - a.z)
+  const up = Math.abs(b.y - a.y)
+  return flat === 0 && up === 0 ? 0 : (Math.atan2(up, flat) * 180) / Math.PI
+}

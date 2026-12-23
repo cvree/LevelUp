@@ -1,7 +1,7 @@
 import { SIDE_JOINTS } from '@readyup/pose-types'
-import { angleDeg, inclinationDeg, offsetBelowLine } from './geometry'
-import { sidePoints } from './points'
-import { PUSH_UP_THRESHOLDS } from './pushup'
+import { angle3Deg, angleDeg, inclination3Deg, inclinationDeg, offsetBelowLine } from './geometry'
+import { bodyPoints, sidePoints } from './points'
+import { PUSH_UP_LIFT, PUSH_UP_THRESHOLDS } from './pushup'
 import type { ExerciseDefinition, GateResult } from './types'
 
 /**
@@ -13,8 +13,9 @@ export const kneePushUp: ExerciseDefinition = {
   name: 'Knee push-ups',
   beta: false,
   view: 'side',
-  turnedRatio: 0.48,
-  defaultThresholds: { ...PUSH_UP_THRESHOLDS, inclineMaxDeg: 40 },
+  turnedRatio: 1,
+  // Here kneeStraightMin is the most the knee may open: with the shins on the floor it reads up to about 150°.
+  defaultThresholds: { ...PUSH_UP_THRESHOLDS, inclineMaxDeg: 40, kneeStraightMin: 153 },
   cues: { deeper: 'Lower.', lockout: 'Lock out.' },
   copy: {
     unit: 'knee push-ups',
@@ -48,21 +49,25 @@ export const kneePushUp: ExerciseDefinition = {
     return angleDeg(p.shoulder, p.elbow, p.wrist)
   },
 
+  lift: PUSH_UP_LIFT,
+
   extraSignals(frame, side) {
     const p = sidePoints(frame, side)
     return { bodyIncline: inclinationDeg(p.shoulder, p.knee), bodyLine: angleDeg(p.shoulder, p.hip, p.knee), knee: angleDeg(p.hip, p.knee, p.ankle) }
   },
 
   gates(frame, side, th): GateResult[] {
-    const p = sidePoints(frame, side)
-    const body = inclinationDeg(p.shoulder, p.knee)
+    const flat = sidePoints(frame, side)
+    const wristDrop = flat.wrist.y - flat.shoulder.y
+    const p = bodyPoints(frame, side)
+    const body = inclination3Deg(p.shoulder, p.knee)
     const horizontal = body <= th.inclineMaxDeg
-    const knee = angleDeg(p.hip, p.knee, p.ankle)
-    const bodyLine = angleDeg(p.shoulder, p.hip, p.knee)
+    const knee = angle3Deg(p.hip, p.knee, p.ankle)
+    const bodyLine = angle3Deg(p.shoulder, p.hip, p.knee)
     const hipOffset = offsetBelowLine(p.shoulder, p.knee, p.hip)
     return [
       { id: 'body_horizontal', label: 'Body near horizontal', pass: horizontal, value: body, threshold: th.inclineMaxDeg, unit: '°', reason: 'not_in_position' },
-      { id: 'hands_below_shoulders', label: 'Hands below shoulders', pass: p.wrist.y > p.shoulder.y, value: p.wrist.y - p.shoulder.y, threshold: 0, unit: '', reason: 'not_in_position' },
+      { id: 'hands_below_shoulders', label: 'Hands below shoulders', pass: wristDrop > 0, value: wristDrop, threshold: 0, unit: '', reason: 'not_in_position' },
       {
         id: 'knees_down', label: 'Knees bent and down', pass: knee < th.kneeStraightMin, value: knee, threshold: th.kneeStraightMin, unit: '°',
         reason: horizontal ? 'other_exercise' : 'not_in_position', ...(horizontal ? { suggest: 'push_up' } : {})

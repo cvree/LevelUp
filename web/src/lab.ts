@@ -30,8 +30,8 @@ export const SCENARIOS: readonly Scenario[] = [
     lesson: 'Same elbow angles as a push-up, but you\'re standing. No reps for that.' },
   { id: 'glitch', preset: 'glitchy', exerciseId: 'push_up', title: 'Glitchy tracking', blurb: 'Joints jump around.', fair: 10,
     lesson: 'In 8% of frames a joint teleports. LevelUp throws those out, so one rep never counts twice.' },
-  { id: 'floor', preset: 'floor_camera', exerciseId: 'push_up', title: 'Phone on the floor', blurb: 'A bad camera angle.', fair: 10,
-    lesson: 'From down there, straight arms look bent. LevelUp learns what straight looks like from your own plank.' }
+  { id: 'knees', preset: 'knee_push_ups', exerciseId: 'push_up', title: 'Knees down', blurb: 'Set to full push-ups, done on the knees.', fair: 0,
+    lesson: 'Great exercise, different exercise. LevelUp sees the bent knees and offers to switch.' }
 ]
 
 /**

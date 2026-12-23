@@ -1,5 +1,5 @@
 import type { PoseFrame, Side } from '@readyup/pose-types'
-import { bendPose, plankPose, project, situpPose, squatPose, standingCurlPose, type BodyPose } from './body'
+import { bendPose, plankPose, project, projectWorld, situpPose, squatPose, standingCurlPose, type BodyPose } from './body'
 import { gaussian, mulberry32 } from './rng'
 
 /** One stretch of movement. Each produces a pose for every moment of its duration. */
@@ -132,6 +132,9 @@ export function generate(segments: Segment[], options: Partial<ScenarioOptions> 
   const o = { ...DEFAULT_SCENARIO_OPTIONS, ...options }
   const rand = mulberry32(o.seed)
   const gauss = (): number => gaussian(rand)
+  // Its own stream, so adding 3D joints leaves every seed's picture unchanged.
+  const worldRand = mulberry32(o.seed + 1)
+  const worldGauss = (): number => gaussian(worldRand)
   const frames: PoseFrame[] = []
   const dt = 1000 / o.fps
   let offset = 0
@@ -155,7 +158,8 @@ export function generate(segments: Segment[], options: Partial<ScenarioOptions> 
         const j = GLITCH_JOINTS[Math.floor(rand() * GLITCH_JOINTS.length)]!
         landmarks[j] = { x: 0.05 + rand() * 0.9, y: 0.05 + rand() * 0.9, z: 0, visibility: 0.95 }
       }
-      frames.push({ t: Math.round(t * 1000) / 1000, width: o.width, height: o.height, landmarks })
+      const world = body && landmarks ? projectWorld(body, { nearSide: near, turnDeg: o.turnDeg, gauss: worldGauss }, landmarks) : null
+      frames.push({ t: Math.round(t * 1000) / 1000, width: o.width, height: o.height, landmarks, world })
     }
     offset += dur
   }

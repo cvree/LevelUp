@@ -155,7 +155,6 @@ export function ExercisePanel(): React.JSX.Element {
       <KV items={[
         [`${def.copy.primaryLabel} (smoothed)`, snap?.signals.primary != null ? `${Math.round(snap.signals.primary)}°` : null],
         [`${def.copy.primaryLabel} (raw)`, snap?.signals.primaryRaw != null ? `${Math.round(snap.signals.primaryRaw)}°` : null],
-        ['Top line in use', snap ? `${Math.round(snap.top)}°${snap.top < th.top ? ' (from your still plank)' : ''}` : null],
         ['Side used', snap?.side ?? null],
         ['Tracking', snap?.tracking ?? null],
         ...Object.entries(extra).map(([k, v]): [string, string] => [k.replace(/([A-Z])/g, ' $1').toLowerCase(), `${Math.round(v)}°`])

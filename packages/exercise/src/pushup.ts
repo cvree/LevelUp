@@ -1,38 +1,50 @@
 import { SIDE_JOINTS } from '@readyup/pose-types'
-import { angleDeg, inclinationDeg, offsetBelowLine } from './geometry'
-import { sidePoints } from './points'
+import { angle3Deg, angleDeg, inclination3Deg, inclinationDeg, offsetBelowLine } from './geometry'
+import type { LiftDefinition } from './lift'
+import { bodyPoints, sidePoints } from './points'
 import type { ExerciseDefinition, GateResult, Thresholds } from './types'
 
 export const PUSH_UP_THRESHOLDS: Thresholds = {
-  top: 150,
-  /**
-   * cv's floor-level phone camera (2026-12-21 recording) reads locked-out arms at 136–146°, so the top
-   * follows a still plank down to here, never lower. See RepCounter.effectiveTop.
-   */
-  topFloor: 135,
+  /** Arms straight enough. Read from the elbow and from how high the shoulders are, see PUSH_UP_LIFT. */
+  top: 142,
   bottom: 100,
   minVisibility: 0.6,
-  bodyLineMin: 150,
+  bodyLineMin: 145,
   inclineMaxDeg: 35,
-  /** Straight legs. From a low camera at the head end, straight legs read 140–160°. */
-  kneeStraightMin: 140,
+  /** Straight legs, in 3D. Real push-ups sit at 154° or more, knee push-ups around 138°. */
+  kneeStraightMin: 146,
   /** A full push-up takes at least this long, top to top. Faster is a bounce, a glitch or a double count. */
   minRepMs: 400,
   maxRepMs: 10_000,
   toleranceMs: 300,
-  noiseDipDeg: 20,
+  noiseDipDeg: 14,
   hysteresisDeg: 10
 }
 
+/** Shoulders above hands, both arms when both are seen. The curve is measured on side-on clips of real push-ups. */
+export const PUSH_UP_LIFT: LiftDefinition = {
+  height(frame, side) {
+    const p = sidePoints(frame, side)
+    return p.wrist.y - p.shoulder.y
+  },
+  curve: [[0.2, 60], [0.35, 71], [0.45, 76], [0.55, 90], [0.65, 106], [0.75, 121], [0.85, 140], [0.95, 163], [1, 172]],
+  weight: 0.7,
+  straightDeg: 140,
+  relearnDeg: 158
+}
+
 /** Below this knee angle, with the knee down at or below the hips, the movement is a knee push-up. */
-const KNEE_PUSH_UP_MAX_DEG = 120
+const KNEE_PUSH_UP_MAX_DEG = 140
+/** Legs hidden behind the body (camera in front) are a guess, so they get this much more room (degrees). */
+const HIDDEN_LEGS_SLACK_DEG = 16
+const LEGS_SEEN_VISIBILITY = 0.5
 
 export const pushUp: ExerciseDefinition = {
   id: 'push_up',
   name: 'Push-ups',
   beta: false,
   view: 'side',
-  turnedRatio: 0.48,
+  turnedRatio: 1,
   defaultThresholds: PUSH_UP_THRESHOLDS,
   cues: { deeper: 'Lower.', lockout: 'Lock out.' },
   copy: {
@@ -52,7 +64,8 @@ export const pushUp: ExerciseDefinition = {
 
   requiredJoints(side) {
     const j = SIDE_JOINTS[side]
-    return [j.shoulder, j.elbow, j.wrist, j.hip, j.knee, j.ankle]
+    // Not the legs: from the front they hide behind you, and the 3D pose still knows whether they are straight.
+    return [j.shoulder, j.elbow, j.wrist, j.hip]
   },
 
   primaryJoints(side) {
@@ -65,6 +78,8 @@ export const pushUp: ExerciseDefinition = {
     return angleDeg(p.shoulder, p.elbow, p.wrist)
   },
 
+  lift: PUSH_UP_LIFT,
+
   extraSignals(frame, side) {
     const p = sidePoints(frame, side)
     return {
@@ -75,14 +90,17 @@ export const pushUp: ExerciseDefinition = {
   },
 
   gates(frame, side, th): GateResult[] {
-    const p = sidePoints(frame, side)
+    const flat = sidePoints(frame, side)
+    const p = bodyPoints(frame, side)
     // Whole-body inclination (shoulder→ankle) is unaffected by sagging or piked hips.
-    const body = inclinationDeg(p.shoulder, p.ankle)
+    const body = inclination3Deg(p.shoulder, p.ankle)
     const horizontal = body <= th.inclineMaxDeg
-    const wristDrop = p.wrist.y - p.shoulder.y
-    const knee = angleDeg(p.hip, p.knee, p.ankle)
-    const bodyLine = angleDeg(p.shoulder, p.hip, p.ankle)
+    const wristDrop = flat.wrist.y - flat.shoulder.y
+    const knee = angle3Deg(p.hip, p.knee, p.ankle)
+    const bodyLine = angle3Deg(p.shoulder, p.hip, p.ankle)
     const hipOffset = offsetBelowLine(p.shoulder, p.ankle, p.hip)
+    const legsSeen = (frame.landmarks?.[SIDE_JOINTS[side].knee]?.visibility ?? 0) >= LEGS_SEEN_VISIBILITY
+    const kneeMin = th.kneeStraightMin - (legsSeen ? 0 : HIDDEN_LEGS_SLACK_DEG)
     const kneeDown = horizontal && knee < KNEE_PUSH_UP_MAX_DEG && p.knee.y >= p.hip.y
     return [
       { id: 'body_horizontal', label: 'Body near horizontal', pass: horizontal, value: body, threshold: th.inclineMaxDeg, unit: '°', reason: 'not_in_position' },
@@ -90,7 +108,7 @@ export const pushUp: ExerciseDefinition = {
       {
         // Only call it a knee push-up when the knee is clearly bent and down; a slightly soft knee or a
         // wobbly far leg is just "straighten your legs".
-        id: 'legs_straight', label: 'Legs straight', pass: knee >= th.kneeStraightMin, value: knee, threshold: th.kneeStraightMin, unit: '°',
+        id: 'legs_straight', label: 'Legs straight', pass: knee >= kneeMin, value: knee, threshold: kneeMin, unit: '°',
         reason: kneeDown ? 'other_exercise' : 'not_in_position', ...(kneeDown ? { suggest: 'knee_push_up' } : {})
       },
       {

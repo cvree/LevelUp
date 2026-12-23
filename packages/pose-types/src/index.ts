@@ -19,6 +19,11 @@ export interface PoseFrame {
   height: number
   /** 33 landmarks, or null when no person was detected in this frame. */
   landmarks: Landmark[] | null
+  /**
+   * The same joints in 3D: metres, centred between the hips, x right, y down, z away from the camera. The model's
+   * estimate, so distances are rough, but which way the body and limbs point holds from any camera angle.
+   */
+  world?: Landmark[] | null
 }
 
 export type Side = 'left' | 'right'

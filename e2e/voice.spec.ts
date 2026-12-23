@@ -33,11 +33,10 @@ test('the set is coached out loud: corrections, then the count, with an on-devic
 
     await sim(win, 'half_reps')
     await expect.poll(() => said(win), { timeout: 15_000 }).toEqual(['PC: Lower.'])
-    // The camera is turned: it says so, on screen and out loud, instead of asking for more depth.
+    // The camera is turned 50 degrees away from side-on: full reps still count, and nobody is told to move the camera.
     await sim(win, 'turned_camera')
-    await expect(win.getByTestId('move-hint')).toContainText('Turn your side to', { timeout: 15_000 })
-    await expect.poll(() => said(win), { timeout: 15_000 }).toContain('PC: Turn your side to the camera.')
-    await expect(win.getByTestId('move-total')).toHaveText('0')
+    await expect.poll(async () => Number(await win.getByTestId('move-total').textContent()), { timeout: 20_000 }).toBeGreaterThan(1)
+    expect(await said(win)).not.toContain('PC: Turn your side to the camera.')
     await win.screenshot({ path: 'test-results/move-turned.png' })
 
     await sim(win, 'full_normal')

@@ -18,10 +18,10 @@ describe('camera setup checks', () => {
     expect(c.in_frame!.hint).toMatch(/Step into view/)
   })
   it('names body parts the tracker cannot see, and blocks', () => {
-    const lms = frame.landmarks!.map((l, i) => ([27, 28, 29, 30, 31, 32].includes(i) ? { ...l, visibility: 0.2 } : l))
+    const lms = frame.landmarks!.map((l, i) => ([15, 16, 17, 18, 19, 20, 21, 22].includes(i) ? { ...l, visibility: 0.2 } : l))
     const checks = setupChecks({ frame: { ...frame, landmarks: lms }, def: pushUp, luma: 120, minVisibility: 0.6 })
     expect(byId(checks).in_frame!.pass).toBe(false)
-    expect(byId(checks).in_frame!.hint).toMatch(/I can't see your feet\. Tilt the camera down/)
+    expect(byId(checks).in_frame!.hint).toMatch(/I can't see your hands\. Tilt the camera down/)
     expect(setupReady(checks)).toBe(false)
   })
   it('is never stricter than the counter: hands just past the edge are advice, not a block', () => {
@@ -44,11 +44,11 @@ describe('camera setup checks', () => {
     expect(byId(setupChecks({ frame: shrink(0.4), def: pushUp, luma: 120, minVisibility: 0.6 })).distance!.hint).toMatch(/Moving a little closer/)
     expect(byId(setupChecks({ frame: shrink(2.6), def: pushUp, luma: 120, minVisibility: 0.6 })).distance!.advice).toBe(true)
   })
-  it('asks for a side-on view when the shoulders are far apart (facing the camera)', () => {
+  it('advises a side-on view when facing the camera, but never blocks a set that would count', () => {
     const lms = frame.landmarks!.map((l, i) => (i === 12 ? { ...l, x: l.x + 0.35 } : l))
     const c = byId(setupChecks({ frame: { ...frame, landmarks: lms }, def: pushUp, luma: 120, minVisibility: 0.6 }))
-    expect(c.angle!.pass).toBe(false)
-    expect(c.angle!.hint).toBe('Turn so your side faces the camera.')
+    expect(c.angle).toMatchObject({ pass: true, advice: true })
+    expect(c.angle!.hint).toMatch(/side view is even steadier/)
   })
   it('asks for the head to be in view', () => {
     const lms = frame.landmarks!.map((l, i) => (i <= 10 ? { ...l, visibility: 0.1 } : l))

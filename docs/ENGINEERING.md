@@ -30,7 +30,7 @@ twice. The counting logic is tested without a camera, and the website runs the s
 
 ## Counting one rep once
 
-A first attempt at a rep counter is ten lines: bend past 100°, straighten past 150°, add one. It breaks in ways you can
+A first attempt at a rep counter is ten lines: bend past 100°, straighten past 142°, add one. It breaks in ways you can
 [watch](https://cvree.github.io/LevelUp/try/):
 
 | Problem | What happens | What LevelUp does |
@@ -38,11 +38,13 @@ A first attempt at a rep counter is ten lines: bend past 100°, straighten past 
 | The model glitches and throws an elbow across the picture | A fake "top" in the middle of a rep, so it counts twice | Holds any joint that moves faster than 14 torso lengths a second, for up to 3 frames ([`stabilize.ts`](../packages/exercise/src/stabilize.ts)) |
 | One noisy frame crosses a line | A false top or bottom | A line must hold for 2 frames in a row ([`counter.ts`](../packages/exercise/src/counter.ts)) |
 | Standing arm curls have push-up elbow angles | Counts reps nobody did | Checks body line, incline and knees before anything can count |
-| A camera on the floor makes straight arms read about 142° | Counts nothing at all | Learns "straight" from your own still plank, never below 135° |
+| From the front, an elbow bending toward the camera looks almost straight | Full reps look like half ones | Combines the joint in the picture, the joint in the model's 3D pose and how far your body dropped ([`lift.ts`](../packages/exercise/src/lift.ts)) |
+| Knee push-ups move the elbow the same way | Counts them as full push-ups | Checks the knees in 3D and offers to switch exercise |
+| Somebody on the couch behind you | Counts their body, not yours | Finds the person in position, then hides everyone else from the model ([`person-lock.ts`](../packages/exercise/src/person-lock.ts)) |
 | Tracking drops out mid-rep | Two halves join into a rep | The rep is voided, and you're told why |
 
 Speed is measured in torso lengths rather than pixels, so the limit is the same whether you're near the camera or far
-from it. The top is learned only from still holds in position, so pumping half reps teaches it nothing.
+from it. Your full height is learned only in position with nearly straight joints, so pumping half reps teaches it nothing.
 
 Every attempt that doesn't count carries a reason code, and each reason has a sentence about what to do next. "Go a
 little lower. Your elbows reached 120°; aim for 100° or less" is a feature. A silent miss is a bug.
@@ -53,6 +55,10 @@ Real footage of people doesn't belong in a public repository, and [a check](../s
 if any appears. So [`packages/sim`](../packages/sim/src) generates movement instead: a jointed body, projected to the
 same 33 points the pose model returns, with noise, hidden limbs, dropouts, swapped sides and teleporting joints. Seeds
 make every run repeatable.
+
+Simulated bodies aren't real ones, though. In December 2026 the counting rules were re-measured on 130 clips of real people
+with known rep counts, from public research datasets. Full details and before-and-after numbers are in
+[PR 29](https://github.com/cvree/LevelUp/pull/29). The clips themselves stay out of the repository.
 
 - **Unit tests** feed those scenarios to the counter and check the exact count and the exact reasons.
 - **End-to-end tests** drive the real Electron app with Playwright: first run, a full ready check by keyboard alone,
@@ -101,12 +107,12 @@ uses more than 5% CPU, if its window passes 220 MB, or if the pose model is load
 
 As of December 2026:
 
-- Angles are measured in the flat picture. Turn about 40° away from side-on and simulated push-ups start to be missed.
-  LevelUp tells you to turn your side to the camera, but doesn't count more from there. The model's 3D output may fix
-  it. That's untested.
+- Facing the camera, squats count well, but only about a quarter of the push-ups in our real clips did. Many of those are
+  very fast sets with half lockouts. From the side it's about two thirds, and most misses we looked at are too shallow.
+- Sit-ups need a side view. Filmed at an angle, few count.
 - Sit-ups are marked Beta.
 - The installer isn't code-signed, so Windows warns before running it.
-- Only one person is tracked, so a second person in view can confuse it.
+- Someone holding your feet, or exercising right beside you, can still take over the tracking.
 
 ## How it was made
 

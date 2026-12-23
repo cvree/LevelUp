@@ -1,3 +1,5 @@
+import type { PoseView } from '@readyup/exercise'
+import { LANDMARK_COUNT, type Landmark, type PoseFrame } from '@readyup/pose-types'
 import type { Delegate, FromWorker, ModelVariant, ToWorker } from './protocol'
 
 export type DelegatePreference = 'auto' | Delegate
@@ -7,6 +9,7 @@ export interface PoseResult {
   width: number
   height: number
   landmarks: Float32Array | null
+  world: Float32Array | null
   inferenceMs: number
 }
 
@@ -37,6 +40,19 @@ function webglRenderer(): string | null {
   } catch {
     return null
   }
+}
+
+export function toFrame(r: PoseResult): PoseFrame {
+  let landmarks: Landmark[] | null = null
+  if (r.landmarks) {
+    landmarks = new Array(LANDMARK_COUNT)
+    for (let i = 0; i < LANDMARK_COUNT; i++) {
+      landmarks[i] = { x: r.landmarks[i * 4]!, y: r.landmarks[i * 4 + 1]!, z: r.landmarks[i * 4 + 2]!, visibility: r.landmarks[i * 4 + 3]! }
+    }
+  }
+  const w = r.world
+  const world = w && landmarks ? landmarks.map((l, i) => ({ x: w[i * 3]!, y: w[i * 3 + 1]!, z: w[i * 3 + 2]!, visibility: l.visibility })) : null
+  return { t: r.t, width: r.width, height: r.height, landmarks, world }
 }
 
 /**
@@ -91,13 +107,13 @@ export class PoseClient {
   }
 
   /** Takes ownership of the bitmap. Returns false if the frame was dropped. */
-  submit(bitmap: ImageBitmap, t: number): boolean {
+  submit(bitmap: ImageBitmap, t: number, view: PoseView | null = null): boolean {
     if (!this.worker || !this.ready || this.busy) {
       bitmap.close()
       return false
     }
     this.busy = true
-    const msg: ToWorker = { type: 'frame', bitmap, t }
+    const msg: ToWorker = { type: 'frame', bitmap, t, view }
     this.worker.postMessage(msg, [bitmap])
     return true
   }
@@ -167,7 +183,7 @@ export class PoseClient {
           }
         }
       }
-      this.onResult({ t: m.t, width: m.width, height: m.height, landmarks: m.landmarks, inferenceMs: m.inferenceMs })
+      this.onResult({ t: m.t, width: m.width, height: m.height, landmarks: m.landmarks, world: m.world, inferenceMs: m.inferenceMs })
     } else if (m.type === 'frame_error') {
       this.busy = false
       this.frameErrors++

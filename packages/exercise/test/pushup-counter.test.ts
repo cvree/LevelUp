@@ -130,9 +130,9 @@ describe('push-up counter: double counts and tracking', () => {
 })
 
 describe('push-up counter: thresholds, events and reset', () => {
-  it('thresholds are live-adjustable: a stricter bottom rejects reps that reached only 95°', () => {
+  it('thresholds are live-adjustable: a stricter bottom rejects reps that reached only about 85°', () => {
     const c = new RepCounter(pushUp)
-    c.setThresholds({ bottom: 80 })
+    c.setThresholds({ bottom: 70 })
     let count = 0
     let rejected = 0
     for (const f of presetFrames('full_normal')) {
@@ -150,7 +150,7 @@ describe('push-up counter: thresholds, events and reset', () => {
     const r = runPreset('full_normal')
     for (const e of r.events) {
       expect(e.metrics.minAngle).toBeLessThanOrEqual(100)
-      expect(e.metrics.maxAngle).toBeGreaterThanOrEqual(150)
+      expect(e.metrics.maxAngle).toBeGreaterThanOrEqual(142)
       expect(e.metrics.durationMs).toBeGreaterThan(300)
       expect(e.metrics.meanVisibility).toBeGreaterThan(0.6)
     }

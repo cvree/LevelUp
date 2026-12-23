@@ -168,7 +168,7 @@ camera frame ─▶ Pose Landmarker (worker, local) ─▶ 33 landmarks + visibi
 
 ### 4.4 Exercise definitions
 
-All thresholds below are **provisional starting values**, shown and adjustable in Diagnostics, to be revised after real-camera tests.
+_Superseded 2026-12-23: thresholds were re-measured on clips of real people. The current ones live in `packages/exercise/src/{pushup,squat,situp}.ts`._ All thresholds below are **provisional starting values**, shown and adjustable in Diagnostics, to be revised after real-camera tests.
 
 | Exercise | Primary signal | Position gate | Top | Bottom | Status |
 |---|---|---|---|---|---|

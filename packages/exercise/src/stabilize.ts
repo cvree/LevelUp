@@ -48,10 +48,11 @@ export const COUNTING_STABILIZER: StabilizerOptions = {
   position: null
 }
 
-/** For drawing: glitches out, and steady while you hold still. Positions are normalized (0–1), so beta is large. */
+/** For drawing: glitches out, steady while you hold still, and close behind you when you move. Positions are normalized
+ * (0–1), so beta is large. Chosen on clips of real people: half the trail of a softer filter, as still at rest. */
 export const DISPLAY_STABILIZER: StabilizerOptions = {
   ...COUNTING_STABILIZER,
-  position: { minCutoff: 1.0, beta: 8, dCutoff: 1.0 }
+  position: { minCutoff: 1.0, beta: 20, dCutoff: 3.0 }
 }
 
 export interface StabilizedFrame {
@@ -211,6 +212,6 @@ export class PoseStabilizer {
   }
 
   private emit(frame: PoseFrame): PoseFrame {
-    return { t: frame.t, width: frame.width, height: frame.height, landmarks: this.joints ? this.joints.map((j) => ({ ...j.out })) : null }
+    return { t: frame.t, width: frame.width, height: frame.height, landmarks: this.joints ? this.joints.map((j) => ({ ...j.out })) : null, world: frame.world ?? null }
   }
 }
