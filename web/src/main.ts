@@ -207,12 +207,12 @@ async function startCamera(): Promise<void> {
   text('say', '')
   show('Starting your camera', 'Your browser will ask first.')
   try {
-    await camera.start((share) => {
+    const counting = await camera.start((share) => {
       if (!card.querySelector('.bar')) show('Getting the pose model', 'Once. It runs in this tab.', [], true)
       card.querySelector<HTMLElement>('.bar i')!.style.width = `${Math.round(share * 100)}%`
       if (share >= 1) card.querySelector('h2')!.textContent = 'Warming up'
     })
-    if ((mode as Mode) !== 'camera') return
+    if (!counting) return
     // A phone held upright gets an upright stage.
     if (video.videoHeight > video.videoWidth) stage.style.aspectRatio = '3 / 4'
     card.hidden = true
@@ -266,7 +266,8 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => {
   if (mode === 'drive' && e.key === 'ArrowDown') driver.target = 0
 })
-window.addEventListener('pagehide', () => camera.stop())
+// The browser can keep the page and bring it back later, so leave it on the tricks, not on a dead camera.
+window.addEventListener('pagehide', () => { if (mode === 'camera') play(scenario) })
 
 play(scenario, !matchMedia('(prefers-reduced-motion: reduce)').matches)
 // "Use my camera" on the home page lands here.

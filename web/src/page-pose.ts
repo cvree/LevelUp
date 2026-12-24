@@ -4,7 +4,7 @@ import type { Landmark, PoseFrame } from '@readyup/pose-types'
 const WIDTH = 640
 
 /**
- * The app's pose model without the worker. Only for browsers where the worker can't use WebGL (Safari before 17).
+ * The app's pose model without the worker. Only for browsers where the worker can't use WebGL (Safari 16).
  * Same model and settings as src/renderer/src/pose/pose.worker.ts, and pictures stay in memory here too.
  */
 export class PagePose {
@@ -14,13 +14,15 @@ export class PagePose {
 
   private constructor(private readonly model: PoseLandmarker) {}
 
-  static async create(): Promise<PagePose> {
+  static async create(onLost: () => void): Promise<PagePose> {
+    const canvas = document.createElement('canvas')
+    canvas.addEventListener('webglcontextlost', onLost, { once: true })
     const files = await FilesetResolver.forVisionTasks(new URL('mediapipe/wasm', document.baseURI).href)
     return new PagePose(await PoseLandmarker.createFromOptions(files, {
       baseOptions: { modelAssetPath: new URL('mediapipe/models/pose_landmarker_lite.task', document.baseURI).href, delegate: 'CPU' },
       runningMode: 'VIDEO',
       numPoses: 1,
-      canvas: document.createElement('canvas')
+      canvas
     }))
   }
 

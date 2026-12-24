@@ -30,7 +30,8 @@ function name(arch: Arch): void {
 
 /** The download has been asked for: the button steps back and the steps move up into view. */
 function started(arch: Arch): void {
-  name(arch)
+  // After the click has gone through, so the link being followed doesn't change under it.
+  setTimeout(() => offer(arch))
   document.body.classList.add('started')
   $('win-title').textContent = 'It\'s on its way'
   $('win-line').textContent = 'Three things to press, and you\'re in.'
@@ -45,8 +46,7 @@ if (device === 'windows') {
   // Gone from the address at once, so a refresh or the back button never downloads it twice.
   if (wanted) history.replaceState(null, '', location.pathname)
   void archOf(navigator).then((arch) => {
-    offer(arch)
-    if (!wanted) return
+    if (!wanted) return offer(arch)
     started(arch)
     const go = (): void => location.assign(installer(arch))
     if (document.readyState === 'complete') go()

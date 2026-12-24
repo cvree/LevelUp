@@ -149,6 +149,8 @@ export function hero(): void {
     holder = e.pointerId
     press(true)
   })
+  // A click on the picture would take focus from the button, and losing focus lets go.
+  arena.addEventListener('mousedown', (e) => e.preventDefault())
   window.addEventListener('pointerup', letGo)
   window.addEventListener('pointercancel', letGo)
   $('again').addEventListener('click', () => {

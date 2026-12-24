@@ -35,11 +35,14 @@ function workerCanTrack(): boolean {
 /** Webcam → the app's own pose worker → frames. Pictures live in this tab's memory only. */
 export class WebCamera {
   private stream: MediaStream | null = null
+  /** Goes up with every start and stop. Anything still waiting from an older one sees that it's no longer wanted. */
+  private turn = 0
   private live = false
-  /** Counts loops, so stopping and starting again never leaves two running. */
-  private run = 0
   private tracked = false
   private failures = 0
+  /** One load, shared, so switching the camera off and on again while it runs doesn't start another. */
+  private loading: Promise<void> | null = null
+  private onProgress: (share: number) => void = () => undefined
   private readonly pose: PoseClient
   /** The same model on the page's own thread, for browsers where the worker can't track. */
   private page: PagePose | null = null
@@ -48,36 +51,61 @@ export class WebCamera {
     this.pose = new PoseClient((r) => this.got(toFrame(r)), () => undefined, () => this.failed())
   }
 
-  async start(onProgress: (share: number) => void): Promise<void> {
+  /** True once it's counting. False if it was stopped or started again in the meantime. */
+  async start(onProgress: (share: number) => void): Promise<boolean> {
     if (!navigator.mediaDevices?.getUserMedia) throw new CameraError('unsupported')
-    this.live = true
+    this.stop()
+    const turn = this.turn
+    const current = (): boolean => turn === this.turn
+    let stream: MediaStream
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } })
-      if (!this.live) return stream.getTracks().forEach((t) => t.stop())
-      this.stream = stream
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } })
     } catch (e) {
-      this.live = false
+      if (!current()) return false
       const name = e instanceof DOMException ? e.name : ''
       throw new CameraError(name === 'NotAllowedError' ? 'denied' : name === 'NotFoundError' ? 'none' : 'busy')
     }
-    this.stream.getVideoTracks()[0]?.addEventListener('ended', () => { if (this.live) this.onProblem('busy') })
-    this.video.srcObject = this.stream
-    await this.video.play()
-    if (!this.pose.ready && !this.page) {
-      const where = workerCanTrack() ? 'worker' : 'page'
-      await this.download([WASM[where], MODEL], onProgress)
-      if (where === 'worker') await this.pose.init('lite', 'auto')
-      if (!this.pose.ready && !(await this.usePage())) throw new CameraError('model')
+    if (!current()) {
+      stream.getTracks().forEach((t) => t.stop())
+      return false
     }
+    this.stream = stream
+    this.live = true
+    this.onProgress = (share) => { if (current()) onProgress(share) }
+    stream.getVideoTracks()[0]?.addEventListener('ended', () => { if (current()) this.onProblem('busy') })
+    this.video.srcObject = stream
+    try {
+      await this.video.play()
+      await this.load()
+    } catch (e) {
+      if (!current()) return false
+      throw e
+    }
+    if (!current()) return false
     this.failures = 0
-    if (this.live) this.loop()
+    this.loop()
+    return true
   }
 
   stop(): void {
+    this.turn++
     this.live = false
     this.stream?.getTracks().forEach((t) => t.stop())
     this.stream = null
     this.video.srcObject = null
+  }
+
+  private load(): Promise<void> {
+    if (this.pose.ready || this.page) return Promise.resolve()
+    this.loading ??= this.loadOnce().finally(() => { this.loading = null })
+    return this.loading
+  }
+
+  private async loadOnce(): Promise<void> {
+    const where = workerCanTrack() ? 'worker' : 'page'
+    await this.download([WASM[where], MODEL])
+    if (where === 'worker') await this.pose.init('lite', 'auto')
+    if (!this.pose.ready && !(await this.usePage())) throw new CameraError('model')
   }
 
   private got(f: PoseFrame): void {
@@ -86,8 +114,13 @@ export class WebCamera {
   }
 
   private failed(): void {
-    if (this.tracked || ++this.failures !== GIVE_UP_AFTER) return
-    if (this.page) return this.onProblem('model')
+    if (this.tracked || !this.live || ++this.failures !== GIVE_UP_AFTER) return
+    if (this.page) this.onProblem('model')
+    else this.switchToPage()
+  }
+
+  private switchToPage(): void {
+    this.tracked = false
     void this.usePage().then((ok) => {
       this.failures = 0
       if (!ok && this.live) this.onProblem('model')
@@ -97,7 +130,11 @@ export class WebCamera {
   private async usePage(): Promise<boolean> {
     try {
       const { PagePose } = await import('./page-pose')
-      this.page = await PagePose.create()
+      this.page = await PagePose.create(() => {
+        // The browser took WebGL away, which phones do to save memory. Get a fresh one.
+        this.page = null
+        if (this.live) this.switchToPage()
+      })
       this.pose.dispose()
       return true
     } catch {
@@ -105,14 +142,14 @@ export class WebCamera {
     }
   }
 
-  private async download(files: string[], onProgress: (share: number) => void): Promise<void> {
+  private async download(files: string[]): Promise<void> {
     let got = 0
     try {
       await Promise.all(files.map(async (f) => {
         const res = await fetch(f)
         if (!res.ok || !res.body) throw new Error(String(res.status))
         const reader = res.body.getReader()
-        for (let c = await reader.read(); !c.done; c = await reader.read()) onProgress(Math.min(1, (got += c.value.length) / TOTAL_BYTES))
+        for (let c = await reader.read(); !c.done; c = await reader.read()) this.onProgress(Math.min(1, (got += c.value.length) / TOTAL_BYTES))
       }))
     } catch {
       throw new CameraError('download')
@@ -121,10 +158,10 @@ export class WebCamera {
 
   /** One frame in flight at a time, like the app, so slow machines drop frames instead of lagging behind. */
   private loop(): void {
-    const run = ++this.run
+    const turn = this.turn
     let capturing = false
     const tick = (now: number): void => {
-      if (!this.live || run !== this.run) return
+      if (turn !== this.turn) return
       const { videoWidth: w, videoHeight: h } = this.video
       if (w && this.page) {
         try {

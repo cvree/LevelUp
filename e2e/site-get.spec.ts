@@ -104,6 +104,9 @@ test('Windows: /get/ asks nobody for anything until the button is pressed, and a
     await expect(page.getByRole('heading', { name: 'It\'s on its way' })).toBeVisible()
     await expect(page.locator('pre')).toContainText('LevelUp-Setup-arm64.exe')
     await expect.poll(() => outside).toHaveLength(1)
+    // "Download again" repeats the one they chose.
+    await expect(page.locator('#download')).toHaveAttribute('href', /arm64\.exe$/)
+    await expect(page.locator('#other')).toHaveAttribute('href', /x64\.exe$/)
   } finally {
     await close()
   }

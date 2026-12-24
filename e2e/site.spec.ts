@@ -90,7 +90,7 @@ test('Rep Lab camera: where workers have no WebGL it tracks on the page, and whe
       return type === '2d' ? real.call(this, type, o) : null
     } as HTMLCanvasElement['getContext']
   }
-  // Safari before 17: the model used to load in the worker, then fail on every frame without a word.
+  // Safari 16: the model used to load in the worker, then fail on every frame without a word.
   const { page, errors, close } = await open('/try/')
   try {
     await page.evaluate(noWebgl, false)
@@ -108,6 +108,25 @@ test('Rep Lab camera: where workers have no WebGL it tracks on the page, and whe
     await expect(page.locator('#card')).toBeHidden()
     await expect(page.locator('#say')).toContainText('Step into view')
     expect(errors).toEqual([])
+
+    // Off, on, off while the browser is still asking: no camera stays on behind the page's back.
+    await page.reload()
+    await page.evaluate(() => {
+      const w = window as unknown as { streams: MediaStream[]; allow: () => void }
+      w.streams = []
+      const asking = new Promise<void>((r) => { w.allow = r })
+      const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+      navigator.mediaDevices.getUserMedia = async (c) => {
+        await asking
+        const s = await real(c)
+        w.streams.push(s)
+        return s
+      }
+    })
+    for (const name of ['Count me with my camera', 'Turn my camera off', 'Count me with my camera', 'Turn my camera off']) await page.getByRole('button', { name }).click()
+    await page.evaluate(() => (window as unknown as { allow: () => void }).allow())
+    await expect.poll(() => page.evaluate(() => (window as unknown as { streams: MediaStream[] }).streams.map((s) => s.getTracks()[0]!.readyState))).toEqual(['ended', 'ended'])
+    await expect(page.locator('#card')).toBeHidden()
 
     await page.reload()
     await page.evaluate(noWebgl, true)
@@ -130,7 +149,7 @@ test('home page: three push-ups in the hero are judged by the real counter, then
   try {
     expect(await audit(page)).toEqual([])
     // The download never waits for push-ups.
-    await expect(page.locator('#slot-play a')).toHaveAttribute('href', /LevelUp-Setup-x64\.exe$/)
+    await expect(page.locator('#slot-play a')).toHaveAttribute('href', './get/')
     await page.locator('#hold').focus()
     await rep(150)
     await expect(page.locator('#hero-say')).toHaveText(/Go a little lower/)

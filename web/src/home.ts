@@ -22,11 +22,13 @@ for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-download]'))
     a.textContent = 'Send it to your PC'
     a.setAttribute('aria-live', 'polite')
   }
+  // The real address too, for opening it in a new tab.
+  a.href = device === 'windows' ? `./get/${START}` : './get/'
   a.addEventListener('click', (e) => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
-    e.preventDefault()
     // Windows: /get/ starts the right download and shows what to press next. Mac and Linux: it says what they can do instead.
-    if (device !== 'phone') return void location.assign(device === 'windows' ? `./get/${START}` : './get/')
+    if (device !== 'phone') return
+    e.preventDefault()
     void sendLink().then((sent) => {
       if (sent === 'copied') a.textContent = 'Link copied. Send it to yourself'
       // No share sheet and no clipboard: /get/ shows a short address to type.
