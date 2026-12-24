@@ -3,10 +3,10 @@
 # them as a GitHub Release. Installed copies with updates switched on download it and install it by themselves.
 # Pushing a tag like v0.4.0 still works too.
 #
-# Microsoft Store (free, signed by the Store, no SmartScreen warning): once the repository variables
-# STORE_IDENTITY_NAME, STORE_PUBLISHER and STORE_PUBLISHER_NAME are set (Partner Center → Product identity), every
+# Microsoft Store (free, signed by the Store, no SmartScreen warning): once build/store-identity.json holds the values
+# from Partner Center → Product identity (repository variables of the same names override it), every
 # release also builds LevelUp-Store.msixupload (run → Artifacts) for Partner Center. After the first submission is live,
-# add STORE_PRODUCT_ID and the four Store API secrets and it's sent to the Store by itself. Guide: docs/STORE.md.
+# add the Store ID (storeId in that file) and the four Store API secrets and it's sent to the Store by itself. Guide: docs/STORE.md.
 #
 # The installers keep the same file names in every release, so these links always point at the newest version
 # (the landing page and README use them):
@@ -86,7 +86,14 @@ jobs:
           done
           grep -q "LevelUp-Setup-x64.exe" release/latest.yml
           grep -q "LevelUp-Setup-arm64.exe" release/arm64.yml
-      - name: Build the Microsoft Store package (skipped until the Store variables are set)
+      - name: Read the Store ID (from build/store-identity.json unless a repository variable sets it)
+        shell: bash
+        run: |
+          if [ -z "$STORE_PRODUCT_ID" ]; then
+            id="$(node -p "(require('./build/store-identity.json').storeId || '').trim()")"
+            echo "STORE_PRODUCT_ID=$id" >> "$GITHUB_ENV"
+          fi
+      - name: Build the Microsoft Store package (skipped until the Store identity is filled in)
         shell: bash
         env:
           STORE_IDENTITY_NAME: ${{ vars.STORE_IDENTITY_NAME }}
