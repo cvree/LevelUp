@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -100,6 +100,27 @@ describe('phone view server', () => {
     expect(new URL(fresh.url!).pathname).not.toBe(path)
     expect((await get(port, `${path}state`)).status).toBe(404)
     expect((await get(port, `${new URL(fresh.url!).pathname}state`)).status).toBe(200)
+  })
+
+  it('gives the phone camera a code of its own, so the plain-HTTP view link never opens the camera', async () => {
+    const { path } = await started()
+    const viewKey = path.split('/')[2]
+    const cameraKey = server!.cameraPairingKey
+    expect(cameraKey).not.toBe(viewKey)
+    expect(server!.cameraKeyMatches(viewKey)).toBe(false)
+    expect(server!.keyMatches(cameraKey)).toBe(false)
+    expect(server!.cameraKeyMatches(cameraKey)).toBe(true)
+    server!.newCode()
+    expect(server!.cameraKeyMatches(cameraKey)).toBe(false)
+  })
+
+  it('an older pairing file keeps its view code and gains a camera code', () => {
+    const key = 'a'.repeat(32)
+    writeFileSync(join(dir, 'phone.json'), JSON.stringify({ version: 1, key }))
+    const s = new PhoneServer(dir, null, null)
+    expect(s.keyMatches(key)).toBe(true)
+    expect(s.cameraKeyMatches(key)).toBe(false)
+    expect(JSON.parse(readFileSync(join(dir, 'phone.json'), 'utf8'))).toMatchObject({ key, cameraKey: s.cameraPairingKey })
   })
 
   it('says so when the PC has no network address', async () => {

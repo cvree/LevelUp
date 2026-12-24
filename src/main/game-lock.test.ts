@@ -82,6 +82,41 @@ describe('Overwatch FPS lock', () => {
     t.lock.stop()
   })
 
+  it('switched off while Overwatch runs capped: the limit comes back once the game has closed, and stays', async () => {
+    const t = setup()
+    await t.lock.sync(true, 20)
+    await t.lock.beforeLaunch(false)
+    t.setProcs(['overwatch.exe'])
+    expect(await t.lock.sync(false, 20)).toEqual({ state: 'off' })
+    // Overwatch writes what it has in memory (the cap) when it exits.
+    writeFileSync(t.file, INI.replace('"240"', '"20"'))
+    t.setProcs([])
+    await wait()
+    expect(readFileSync(t.file, 'utf8')).toBe(INI)
+    expect(existsSync(join(t.d, 'overwatch-lock.json'))).toBe(false)
+    expect(t.lock.getStatus()).toEqual({ state: 'off' })
+  })
+
+  it('switched off during an earned session: a limit picked in-game is kept', async () => {
+    const t = setup()
+    await t.lock.sync(true, 20)
+    await t.lock.beforeLaunch(true)
+    t.setProcs(['overwatch.exe'])
+    await t.lock.sync(false, 20)
+    writeFileSync(t.file, INI.replace('"240"', '"300"'))
+    t.setProcs([])
+    await wait()
+    expect(t.fps()).toBe(300)
+    expect(existsSync(join(t.d, 'overwatch-lock.json'))).toBe(false)
+  })
+
+  it('restoreNow (uninstalling) puts the limit back at once', async () => {
+    const t = setup()
+    await t.lock.sync(true, 20)
+    t.lock.restoreNow()
+    expect(readFileSync(t.file, 'utf8')).toBe(INI)
+  })
+
   it('survives a restart: the original limit comes from the saved state, not the capped file', async () => {
     const t = setup()
     await t.lock.sync(true, 20)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeWindows, normalizeArch, parseRegQuery } from './windows-info'
+import { describeWindows, normalizeArch, parseRegQuery, system32 } from './windows-info'
 
 const WIN11 = `
 HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion
@@ -30,4 +30,9 @@ describe('Windows version detection', () => {
     expect(normalizeArch('ARM64')).toBe('arm64')
     expect(normalizeArch(undefined)).toBe('unknown')
   })
+})
+
+it('runs Windows\' own tools by full path', () => {
+  expect(system32('reg.exe', { SystemRoot: 'D:\\Windows' })).toBe('D:\\Windows\\System32\\reg.exe')
+  expect(system32('tasklist.exe', {})).toBe('C:\\Windows\\System32\\tasklist.exe')
 })

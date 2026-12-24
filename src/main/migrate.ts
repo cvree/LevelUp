@@ -1,5 +1,5 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 /** The app was called "Ready Up" before it became LevelUp. */
 export const LEGACY_DIR_NAME = 'Ready Up'
@@ -8,6 +8,9 @@ export const DIR_NAME = 'LevelUp'
 export const MARKER = 'migrated-from-ready-up.json'
 /** The files LevelUp keeps. Chromium's own caches are rebuilt by themselves and aren't copied. */
 export const DATA_FILES = ['settings.json', 'history.json', 'active-session.json', 'window-state.json'] as const
+
+/** The old Ready Up folder next to LevelUp's. */
+export const legacyDir = (dir: string): string => join(dirname(dir), LEGACY_DIR_NAME)
 
 export type MigrationResult =
   | { kind: 'fresh'; dir: string }

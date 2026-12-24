@@ -20,5 +20,13 @@ describe('security policy', () => {
     expect(isLocalUrl('http://localhost:5173/src/main.tsx', 'http://localhost:5173')).toBe(true)
     expect(isTrustedOrigin('http://localhost:5173/', null)).toBe(false)
     expect(isTrustedOrigin('app://bundle/index.html', null)).toBe(true)
+    expect(isTrustedOrigin('app://bundle', null)).toBe(true)
+  })
+  it('is not fooled by an address that only starts the same way', () => {
+    for (const url of ['app://bundle.evil/index.html', 'app://bundle@evil/']) expect(isTrustedOrigin(url, null), url).toBe(false)
+    for (const url of ['http://localhost:51730/', 'http://localhost:5173.evil.com/']) {
+      expect(isTrustedOrigin(url, 'http://localhost:5173'), url).toBe(false)
+      expect(isLocalUrl(url, 'http://localhost:5173'), url).toBe(false)
+    }
   })
 })

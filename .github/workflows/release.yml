@@ -25,8 +25,10 @@ on:
   push:
     tags: ['v*']
 
+# Building runs a lot of other people's code (npm packages), so it only gets to read. Publishing, which can change what
+# every installed copy downloads, happens in a small job of its own.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release
@@ -34,21 +36,18 @@ concurrency:
 
 jobs:
   windows:
-    name: Build and publish Windows installers
+    name: Build Windows installers
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      store_id: ${{ steps.store.outputs.id }}
+      has_store_package: ${{ steps.package.outputs.built }}
     runs-on: windows-latest
     timeout-minutes: 60
-    env:
-      # Optional: only for sending the Store package automatically (docs/STORE.md, part 3). Empty is fine.
-      STORE_TENANT_ID: ${{ secrets.STORE_TENANT_ID }}
-      STORE_SELLER_ID: ${{ secrets.STORE_SELLER_ID }}
-      STORE_CLIENT_ID: ${{ secrets.STORE_CLIENT_ID }}
-      STORE_CLIENT_SECRET: ${{ secrets.STORE_CLIENT_SECRET }}
-      STORE_PRODUCT_ID: ${{ vars.STORE_PRODUCT_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -87,32 +86,62 @@ jobs:
           grep -q "LevelUp-Setup-x64.exe" release/latest.yml
           grep -q "LevelUp-Setup-arm64.exe" release/arm64.yml
       - name: Read the Store ID (from build/store-identity.json unless a repository variable sets it)
+        id: store
         shell: bash
+        env:
+          STORE_PRODUCT_ID: ${{ vars.STORE_PRODUCT_ID }}
         run: |
-          if [ -z "$STORE_PRODUCT_ID" ]; then
-            id="$(node -p "(require('./build/store-identity.json').storeId || '').trim()")"
-            echo "STORE_PRODUCT_ID=$id" >> "$GITHUB_ENV"
-          fi
+          id="${STORE_PRODUCT_ID:-$(node -p "(require('./build/store-identity.json').storeId || '').trim()")}"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
       - name: Build the Microsoft Store package (skipped until the Store identity is filled in)
         shell: bash
         env:
           STORE_IDENTITY_NAME: ${{ vars.STORE_IDENTITY_NAME }}
           STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
           STORE_PUBLISHER_NAME: ${{ vars.STORE_PUBLISHER_NAME }}
-        run: node scripts/store-package.mjs
+        id: package
+        run: |
+          node scripts/store-package.mjs
+          if [ -f release/LevelUp-Store.msixupload ]; then echo "built=true" >> "$GITHUB_OUTPUT"; fi
       - name: Keep the Store package for Partner Center
         if: hashFiles('release/LevelUp-Store.msixupload') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: levelup-store-${{ steps.version.outputs.version }}
           path: release/LevelUp-Store.msixupload
           retention-days: 90
           if-no-files-found: error
+      - name: Hand the installers to the publish job
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-files
+          path: |
+            release/LevelUp-Setup-x64.exe
+            release/LevelUp-Setup-arm64.exe
+            release/latest.yml
+            release/arm64.yml
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    name: Publish the release
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-files
+          path: release
       - name: Publish the release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          V: ${{ steps.version.outputs.version }}
+          GH_REPO: ${{ github.repository }}
+          V: ${{ needs.windows.outputs.version }}
+          STORE_PRODUCT_ID: ${{ needs.windows.outputs.store_id }}
         run: |
           store=""
           if [ -n "$STORE_PRODUCT_ID" ]; then
@@ -137,12 +166,36 @@ jobs:
           gh release create "v$V" \
             release/LevelUp-Setup-x64.exe release/LevelUp-Setup-arm64.exe release/latest.yml release/arm64.yml \
             --target "$GITHUB_SHA" --title "LevelUp $V" --notes-file notes.md --generate-notes --latest
+
+  store:
+    name: Send to the Microsoft Store
+    needs: [windows, publish]
+    if: needs.windows.outputs.has_store_package == 'true' && needs.windows.outputs.store_id != ''
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      # Optional: only for sending the Store package automatically (docs/STORE.md, part 3). Empty is fine.
+      HAS_STORE_SECRETS: ${{ secrets.STORE_CLIENT_SECRET != '' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: env.HAS_STORE_SECRETS == 'true'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: env.HAS_STORE_SECRETS == 'true'
+        with:
+          name: levelup-store-${{ needs.windows.outputs.version }}
+          path: release
       - name: Set up the Microsoft Store CLI
-        if: hashFiles('release/LevelUp-Store.msixupload') != '' && env.STORE_PRODUCT_ID != '' && env.STORE_CLIENT_SECRET != ''
-        uses: microsoft/microsoft-store-apppublisher@v1.1
+        if: env.HAS_STORE_SECRETS == 'true'
+        uses: microsoft/microsoft-store-apppublisher@15abd1c50fcc164b19cb240fb04ef3c49bf715a2 # v1.1
       - name: Send the package to the Microsoft Store
-        if: hashFiles('release/LevelUp-Store.msixupload') != '' && env.STORE_PRODUCT_ID != '' && env.STORE_CLIENT_SECRET != ''
+        if: env.HAS_STORE_SECRETS == 'true'
         shell: pwsh
+        env:
+          STORE_TENANT_ID: ${{ secrets.STORE_TENANT_ID }}
+          STORE_SELLER_ID: ${{ secrets.STORE_SELLER_ID }}
+          STORE_CLIENT_ID: ${{ secrets.STORE_CLIENT_ID }}
+          STORE_CLIENT_SECRET: ${{ secrets.STORE_CLIENT_SECRET }}
+          STORE_PRODUCT_ID: ${{ needs.windows.outputs.store_id }}
         run: |
           msstore reconfigure --tenantId $env:STORE_TENANT_ID --sellerId $env:STORE_SELLER_ID --clientId $env:STORE_CLIENT_ID --clientSecret $env:STORE_CLIENT_SECRET
           msstore publish $env:GITHUB_WORKSPACE -i "$env:GITHUB_WORKSPACE/release/LevelUp-Store.msixupload" -id $env:STORE_PRODUCT_ID

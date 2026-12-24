@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_CHALLENGE_RULES, type ChallengeState, type ChallengeVerdict } from '@readyup/session'
-import { TwitchEvents, type SocketLike } from './twitch-events'
+import { TwitchEvents, type SocketLike, isTwitchSocket } from './twitch-events'
 
 class FakeSocket implements SocketLike {
   onmessage: ((ev: { data: unknown }) => void) | null = null
@@ -67,11 +67,20 @@ describe('Twitch EventSub challenges', () => {
   it('follows a reconnect and closes when switched off', async () => {
     const { ev, sockets } = setup()
     ev.sync(RULES, true)
-    sockets[0]!.send({ metadata: { message_type: 'session_reconnect' }, payload: { session: { reconnect_url: 'wss://other/ws' } } })
-    expect(sockets[1]!.url).toBe('wss://other/ws')
+    sockets[0]!.send({ metadata: { message_type: 'session_reconnect' }, payload: { session: { reconnect_url: 'wss://eventsub.wss.twitch.tv/ws?id=2' } } })
+    expect(sockets[1]!.url).toBe('wss://eventsub.wss.twitch.tv/ws?id=2')
     ev.sync({ ...RULES, enabled: false }, true)
     expect(sockets[1]!.closed).toBe(true)
     expect(ev.getStatus()).toBe('off')
+  })
+
+  it('only moves to Twitch\'s own address, over an encrypted connection', () => {
+    expect(isTwitchSocket('wss://eventsub.wss.twitch.tv/ws?id=2')).toBe(true)
+    for (const url of ['wss://evil.example/ws', 'ws://eventsub.wss.twitch.tv/ws', 'wss://eventsub.wss.twitch.tv.evil.example/ws', 'nope']) expect(isTwitchSocket(url), url).toBe(false)
+    const { ev, sockets } = setup()
+    ev.sync(RULES, true)
+    sockets[0]!.send({ metadata: { message_type: 'session_reconnect' }, payload: { session: { reconnect_url: 'wss://evil.example/ws' } } })
+    expect(sockets).toHaveLength(1)
   })
 
   it('gives up on the socket if Twitch refuses the subscriptions', async () => {

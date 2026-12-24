@@ -13,6 +13,18 @@ describe('diagnostics export', () => {
       a: '[removed: data URL]', b: '[removed: long string]', c: '[removed: binary]', d: 'ok', e: 3
     })
   })
+  it('leaves out who you are: BattleTag, camera id, file paths and the Windows account name', () => {
+    const settings = {
+      ...DEFAULT_SETTINGS, camera: { deviceId: 'cam-123', label: 'Webcam' }, owRank: { ...DEFAULT_SETTINGS.owRank, battleTag: 'Sam-1234' },
+      games: [{ id: 'a', name: 'Game', kind: 'file' as const, target: 'C:\\Users\\Sam Lee\\Desktop\\Game.lnk' }, { id: 'b', name: 'OW', kind: 'url' as const, target: 'battlenet://Pro' }]
+    }
+    const events = [{ at: 't', type: 'storage.warning', data: { message: "EPERM: rename 'C:\\Users\\Sam Lee\\AppData\\x.json' /home/sam/y" } }]
+    const payload = { includePose: false, thresholds: {}, metrics: {}, repEvents: [], corrections: [] }
+    const doc = buildExport({ payload, system, startup: { windowReadyMs: 1 }, settings, events })
+    expect(JSON.stringify(doc)).not.toMatch(/Sam|sam|cam-123/)
+    expect(doc.settings.games[1]!.target).toBe('battlenet://Pro')
+    expect(doc.events[0]!.data.message).toContain('AppData')
+  })
   it('caps the ring buffer', () => {
     const log = new EventLog(3)
     for (let i = 0; i < 5; i++) log.add({ type: 'tick', data: { i } })

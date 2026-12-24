@@ -171,6 +171,7 @@ export function Onboarding(): React.JSX.Element {
               <h1 className="h1">Try it now: <em>{firstSet}.</em></h1>
               <p className="lead">Stand the camera at your side, low, and step back until all of you is in the picture.</p>
               {cards('Camera')}
+              <p className="fine" data-testid="safety-note">Clear some floor first. Stop if something hurts or you feel dizzy, and if you have an injury or a health condition, ask a doctor before you start.</p>
               <p className="fine">Windows may ask to use the camera. Pictures are read on this PC and dropped right away. Studying instead? Home has a focus timer that ends in the same set.</p>
             </>
           )}
