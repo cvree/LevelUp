@@ -23,5 +23,14 @@ export function detectDistribution(f: DistributionFacts): Distribution {
   return f.windowsStore === true ? 'store' : 'installer'
 }
 
+/**
+ * The Store package starts with Windows through its manifest startup task, which LevelUp can't switch off itself.
+ * So the user's own choice ("Only when I open it") is kept by leaving at once when that startup launch happens.
+ * Windows Settings → Apps → Startup can also stop the launch altogether.
+ */
+export function leaveAtStartupLaunch(f: { distribution: Distribution; startedHidden: boolean; autoStart: boolean; onboarded: boolean }): boolean {
+  return f.distribution === 'store' && f.startedHidden && f.onboarded && !f.autoStart
+}
+
 /** Windows Settings page where Store apps are switched on or off for sign-in. */
 export const STARTUP_SETTINGS_URI = 'ms-settings:startupapps'

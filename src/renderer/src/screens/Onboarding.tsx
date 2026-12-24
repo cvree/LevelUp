@@ -10,7 +10,6 @@ import { useStore } from '../state/store'
 import { DemoClip } from '../ui/demo/DemoClip'
 import type { ClipId } from '../ui/demo/clips'
 import { Beta, Kbd, Stepper, useKeys } from '../ui/kit'
-import { StartWithWindows } from '../ui/Updates'
 import { GamesEditor } from './Games'
 import { PhoneHelp } from './PhoneCamera'
 
@@ -31,7 +30,6 @@ interface Choice {
  */
 export function Onboarding(): React.JSX.Element {
   const settings = useStore((s) => s.settings)
-  const store = useStore((s) => s.runtime?.distribution === 'store')
   const reduced = useStore((s) => s.reducedMotion)
   const phoneConnected = useApp((s) => s.phoneConnected)
   const [step, setStep] = useState(0)
@@ -68,7 +66,7 @@ export function Onboarding(): React.JSX.Element {
           { key: 'loss', title: 'After a loss', note: 'Wins are free, up to two in a row', on: rings('loss'), pick: () => setCoach({ ringOn: 'loss' }) },
           { key: 'time', title: 'On a timer', note: 'Waits for your match to end', on: rings('time'), pick: () => setCoach({ ringOn: 'time' }) }
         ]
-        : step === 4 && !store ? [
+        : step === 4 ? [
             { key: 'auto', title: 'Start with my PC', note: 'Hidden. Nothing opens', on: settings.autoStart, pick: () => void C.updateSettings({ autoStart: true }) },
             { key: 'manual', title: 'Only when I open it', note: 'No alarms until you do', on: !settings.autoStart, pick: () => void C.updateSettings({ autoStart: false }) }
           ]
@@ -164,7 +162,7 @@ export function Onboarding(): React.JSX.Element {
             <>
               <h1 className="h1">Now forget about it.</h1>
               <p className="lead">LevelUp waits by the clock until it's set time. Can't see the icon? Click the small arrow next to the clock.</p>
-              {store ? <StartWithWindows /> : cards('Starting LevelUp')}
+              {cards('Starting LevelUp')}
               <p className="fine">Closing the window keeps it there. To really quit, right-click the icon, choose Quit and hold <span className="mono">Q</span>. It takes a moment on purpose.</p>
             </>
           )}
