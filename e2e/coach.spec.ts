@@ -108,9 +108,10 @@ test('the alarm never interrupts a focus block', async () => {
   const { app, win } = await launch({ env: { READYUP_E2E_WORK_MS: '3000' } })
   try {
     await toLobby(win)
-    await win.evaluate((p) => (window as unknown as Ctl).__readyup.controller.updateSettings(p), coachRules({ ringWithoutGame: true }))
+    // Focus first, then the work loop: its clock runs from launch, so on a slow start it could ring before Enter.
     await win.keyboard.press('Enter')
     await expect(win.locator('.focus')).toBeVisible()
+    await win.evaluate((p) => (window as unknown as Ctl).__readyup.controller.updateSettings(p), coachRules({ ringWithoutGame: true }))
     await win.waitForTimeout(4000)
     await expect(win.locator('.alarm')).toHaveCount(0)
   } finally {
