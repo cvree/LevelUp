@@ -1,3 +1,4 @@
+import type { FloorDefinition } from './floor'
 import type { LiftDefinition } from './lift'
 import type { Landmark, PoseFrame, Side } from '@readyup/pose-types'
 
@@ -58,6 +59,8 @@ export interface GateResult {
   reason: ReasonCode
   /** For 'other_exercise': the exercise id this looks like. */
   suggest?: string
+  /** The joints this reads are hidden, so failing may only be a bad guess. It can't start or finish a rep, but it won't end one. */
+  guess?: boolean
 }
 
 /** All counting thresholds. Provisional; adjustable in Diagnostics. */
@@ -150,6 +153,8 @@ export interface ExerciseDefinition {
   primary(frame: PoseFrame, side: Side): number
   /** A second, view-independent measure of depth (see LiftTracker). */
   lift?: LiftDefinition
+  /** For exercises done lying down: corrects `primary` for a tilted camera (see FloorTracker). */
+  floor?: FloorDefinition
   /** Just standing there passes the position gates, so position alone can't tell you from a bystander (see PersonLock). */
   commonPose?: boolean
   /** The three joints whose angle is `primary`, so the screen can light up the limb being measured. */

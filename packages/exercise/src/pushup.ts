@@ -21,11 +21,18 @@ export const PUSH_UP_THRESHOLDS: Thresholds = {
   hysteresisDeg: 10
 }
 
-/** Shoulders above hands, both arms when both are seen. The curve is measured on side-on clips of real push-ups. */
+/** Above this the hand is really seen, not guessed behind the body. */
+const HAND_SEEN_VISIBILITY = 0.8
+
+/** Shoulders above hands, by the lower hand when both are seen: lifting one hand off the floor isn't going down. The curve is measured on side-on clips of real push-ups. */
 export const PUSH_UP_LIFT: LiftDefinition = {
   height(frame, side) {
-    const p = sidePoints(frame, side)
-    return p.wrist.y - p.shoulder.y
+    const near = sidePoints(frame, side)
+    const far = sidePoints(frame, side === 'left' ? 'right' : 'left')
+    const j = SIDE_JOINTS[side === 'left' ? 'right' : 'left']
+    const farSeen = Math.min(frame.landmarks?.[j.wrist]?.visibility ?? 0, frame.landmarks?.[j.shoulder]?.visibility ?? 0) >= HAND_SEEN_VISIBILITY
+    const h = near.wrist.y - near.shoulder.y
+    return farSeen ? Math.max(h, far.wrist.y - far.shoulder.y) : h
   },
   curve: [[0.2, 60], [0.35, 71], [0.45, 76], [0.55, 90], [0.65, 106], [0.75, 121], [0.85, 140], [0.95, 163], [1, 172]],
   weight: 0.7,
@@ -37,6 +44,8 @@ export const PUSH_UP_LIFT: LiftDefinition = {
 const KNEE_PUSH_UP_MAX_DEG = 140
 /** Legs hidden behind the body (camera in front) are a guess, so they get this much more room (degrees). */
 const HIDDEN_LEGS_SLACK_DEG = 16
+/** The body line reads the feet too. Kept small: a loose line lets half lockouts teach the full height (see LiftTracker). */
+const HIDDEN_LINE_SLACK_DEG = 8
 const LEGS_SEEN_VISIBILITY = 0.5
 
 export const pushUp: ExerciseDefinition = {
@@ -101,6 +110,7 @@ export const pushUp: ExerciseDefinition = {
     const hipOffset = offsetBelowLine(p.shoulder, p.ankle, p.hip)
     const legsSeen = (frame.landmarks?.[SIDE_JOINTS[side].knee]?.visibility ?? 0) >= LEGS_SEEN_VISIBILITY
     const kneeMin = th.kneeStraightMin - (legsSeen ? 0 : HIDDEN_LEGS_SLACK_DEG)
+    const lineMin = th.bodyLineMin - (legsSeen ? 0 : HIDDEN_LINE_SLACK_DEG)
     const kneeDown = horizontal && knee < KNEE_PUSH_UP_MAX_DEG && p.knee.y >= p.hip.y
     return [
       { id: 'body_horizontal', label: 'Body near horizontal', pass: horizontal, value: body, threshold: th.inclineMaxDeg, unit: '°', reason: 'not_in_position' },
@@ -112,7 +122,7 @@ export const pushUp: ExerciseDefinition = {
         reason: kneeDown ? 'other_exercise' : 'not_in_position', ...(kneeDown ? { suggest: 'knee_push_up' } : {})
       },
       {
-        id: 'body_line', label: 'Body in a straight line', pass: bodyLine >= th.bodyLineMin, value: bodyLine, threshold: th.bodyLineMin, unit: '°',
+        id: 'body_line', label: 'Body in a straight line', pass: bodyLine >= lineMin, value: bodyLine, threshold: lineMin, unit: '°', guess: !legsSeen,
         reason: !horizontal ? 'not_in_position' : hipOffset > 0 ? 'hips_sagging' : 'hips_piking'
       }
     ]
