@@ -97,14 +97,18 @@ test('the alarm takes over the Rank screen, waits out camera setup, and a snooze
     await expect(win.getByRole('heading', { name: 'One set owed.' })).toBeVisible()
     await expect(win.getByTestId('just-a-set')).toContainText('Do 5 push-ups')
 
-    // An alarm that starts during camera setup can't take over there, so it's waiting on the way out.
-    await win.evaluate(() => {
-      const r = (window as unknown as { __readyup: { store: { getState(): { coach: object }; setState(p: object): void }; controller: { go(s: string, back?: string): void } } }).__readyup
+    // An alarm that starts during camera setup can't take over there, so it's waiting on the way out. The ringing is
+    // pretend, so it's read in one go: the next word from the main process rightly ends it.
+    const shown = await win.evaluate(() => {
+      const r = (window as unknown as { __readyup: { store: { getState(): { coach: object; screen: string }; setState(p: object): void }; controller: { go(s: string, back?: string): void } } }).__readyup
+      const at = (): string => r.store.getState().screen
       r.controller.go('setup', 'settings')
       r.store.setState({ coach: { ...r.store.getState().coach, ringing: true } })
+      const during = at()
       r.controller.go('settings')
+      return [during, at()]
     })
-    await expect(win.getByRole('heading', { name: /TILT TAX/ })).toBeVisible()
+    expect(shown).toEqual(['setup', 'alarm'])
   } finally {
     await app.close()
   }
