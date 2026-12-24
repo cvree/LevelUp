@@ -8,35 +8,29 @@ import { hero } from './hero'
 import { cheat } from './cheat'
 import { match } from './match'
 import { seasons } from './seasons'
+import { START, deviceOf, sendLink } from './device'
 
 hero()
 cheat()
 match()
 seasons()
 
-// The download is for a Windows PC. On anything else, the most useful thing is getting the link to one.
-const onWindows = /Windows/.test(navigator.userAgent)
-if (!onWindows) {
-  for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-download]')) {
-    const share = async (): Promise<void> => {
-      const url = `${location.origin}${location.pathname}`
-      try {
-        if (navigator.share) await navigator.share({ title: 'LevelUp', url })
-        else {
-          await navigator.clipboard.writeText(url)
-          a.textContent = 'Link copied'
-        }
-      } catch {
-        // Closed the share sheet, or no clipboard: the link itself still works.
-      }
-    }
-    // Phones and tablets only: a Mac or Linux visitor may well want the file for another machine.
-    if (matchMedia('(pointer: coarse)').matches) {
-      a.textContent = 'Send it to your PC'
-      a.addEventListener('click', (e) => {
-        e.preventDefault()
-        void share()
-      })
-    }
+// Every download button leads somewhere useful for this device. Without this script they're plain links to the installer.
+const device = deviceOf(navigator)
+for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-download]')) {
+  if (device === 'phone') {
+    a.textContent = 'Send it to your PC'
+    a.setAttribute('aria-live', 'polite')
   }
+  a.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    // Windows: /get/ starts the right download and shows what to press next. Mac and Linux: it says what they can do instead.
+    if (device !== 'phone') return void location.assign(device === 'windows' ? `./get/${START}` : './get/')
+    void sendLink().then((sent) => {
+      if (sent === 'copied') a.textContent = 'Link copied. Send it to yourself'
+      // No share sheet and no clipboard: /get/ shows a short address to type.
+      if (sent === 'failed') location.assign('./get/')
+    })
+  })
 }

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Get LevelUp for Windows</title>
+<meta name="description" content="Download LevelUp for Windows 10 and 11, free. What to press when Windows asks, and what happens in your first five minutes.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cvree.github.io/LevelUp/get/">
+<meta property="og:title" content="Get LevelUp for Windows">
+<meta property="og:description" content="Free, about 100 MB, no account. Open this on your gaming PC.">
+<meta property="og:image" content="https://cvree.github.io/LevelUp/social-card.jpg">
+<meta property="og:image:alt" content="A neon stick figure in a push-up under the words Earn your game.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b140a">
+<link rel="canonical" href="https://cvree.github.io/LevelUp/get/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="../icon.png">
+</head>
+<body class="get">
+<header class="top">
+  <a class="mark" href="../" aria-label="LevelUp home">LEVEL<b>UP</b></a>
+  <nav aria-label="Page">
+    <a href="../">Play it first</a>
+    <a href="https://github.com/cvree/LevelUp">GitHub</a>
+  </nav>
+</header>
+
+<main>
+<!-- Without JavaScript the Windows part shows, and its links are plain downloads. get.ts swaps in the right one. -->
+<section class="wide intro" data-for="windows">
+  <div>
+    <h1 id="win-title" tabindex="-1">Get LevelUp</h1>
+    <p id="win-line">Free, for Windows 10 and 11. About 100 MB, and no account.</p>
+  </div>
+  <div class="act">
+    <a class="btn go big" id="download" data-file="x64" href="https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe">Download for Windows</a>
+    <p class="small"><span id="other-ask">On an ARM PC, like a Snapdragon laptop?</span> <a id="other" data-file="arm64" href="https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-arm64.exe">Get the ARM version</a></p>
+  </div>
+</section>
+
+<section class="wide intro" data-for="phone" hidden>
+  <div>
+    <h1>Send it to your PC</h1>
+    <p>LevelUp runs on Windows. Send yourself this link, then open it at your desk.</p>
+  </div>
+  <div class="act">
+    <button class="btn go big" type="button" data-send>Send the link</button>
+    <p class="said" data-said role="status"></p>
+    <p class="type">Or type this on your PC, capitals too <strong data-address>cvree.github.io/LevelUp/get</strong></p>
+    <p><a href="../">Do three push-ups while you're here</a></p>
+  </div>
+</section>
+
+<section class="wide intro" data-for="other" hidden>
+  <div>
+    <h1>Windows only</h1>
+    <p>There's no Mac or Linux version of LevelUp. You can still do three push-ups here, or send the link to a Windows PC.</p>
+  </div>
+  <div class="act">
+    <div class="row">
+      <a class="btn go big" href="../">Play it here</a>
+      <button class="btn big" type="button" data-send>Copy the link</button>
+    </div>
+    <p class="said" data-said role="status"></p>
+    <p class="type">Or type this on your PC, capitals too <strong data-address>cvree.github.io/LevelUp/get</strong></p>
+    <p class="small">Just want the file? <a href="https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe">Intel or AMD</a>, <a href="https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-arm64.exe">ARM</a></p>
+  </div>
+</section>
+
+<noscript><p class="wide nojs">On a phone or a Mac? Open <strong>cvree.github.io/LevelUp/get</strong> on your Windows PC.</p></noscript>
+
+<section class="wide steps" id="steps" aria-labelledby="steps-title">
+  <h2 id="steps-title">Windows will ask once</h2>
+  <ol>
+    <li>
+      <h3>Open the file</h3>
+      <p><b data-filename>LevelUp-Setup-x64.exe</b> is in your Downloads folder. <a href="#held">Browser holding it back?</a></p>
+    </li>
+    <li>
+      <h3>Press More info</h3>
+      <p>A window says “Windows protected your PC”. More info is the small link under the message.</p>
+      <svg class="sketch" viewBox="0 0 520 300" role="img" aria-label="A drawing of the Windows message. The More info link under the text is circled. The Don't run button is in the corner.">
+        <path class="frame" d="M8 12 512 6 514 291 6 295Z"/>
+        <text class="title" x="34" y="66">Windows protected your PC</text>
+        <path class="scribble" d="M36 100H440M36 124H474M36 148H238"/>
+        <text class="link" x="36" y="194">More info</text>
+        <path class="ring" d="M78 162C128 154 158 172 152 192 146 214 40 218 22 196 10 178 50 160 104 164"/>
+        <path class="ring" d="M246 226C214 226 186 218 166 206M170 224 164 204 184 199"/>
+        <text class="hint" x="256" y="234">This one</text>
+        <path class="key" d="M376 238H490V274H376Z"/><text class="faint" x="433" y="262" text-anchor="middle">Don't run</text>
+      </svg>
+    </li>
+    <li>
+      <h3>Press Run anyway</h3>
+      <p>The button appears after More info. LevelUp installs and opens by itself.</p>
+      <svg class="sketch" viewBox="0 0 520 300" role="img" aria-label="A drawing of the same message after More info. It now names the app, and a Run anyway button, circled, sits beside Don't run.">
+        <path class="frame" d="M6 8 514 10 510 295 9 290Z"/>
+        <text class="title" x="34" y="66">Windows protected your PC</text>
+        <path class="scribble" d="M36 96H440M36 118H238"/>
+        <text class="faint" x="36" y="160">App: <tspan data-filename>LevelUp-Setup-x64.exe</tspan></text>
+        <text class="faint" x="36" y="188">Publisher: Unknown publisher</text>
+        <path class="key hit" d="M226 238H354V274H226Z"/><text class="press" x="290" y="262" text-anchor="middle">Run anyway</text>
+        <path class="key" d="M376 238H490V274H376Z"/><text class="faint" x="433" y="262" text-anchor="middle">Don't run</text>
+        <path class="ring" d="M284 220C352 214 374 232 368 256 360 288 226 292 212 264 202 238 246 218 312 224"/>
+      </svg>
+    </li>
+  </ol>
+  <p class="fine">Drawings, so you know what to look for. The real window is blue.</p>
+</section>
+
+<section class="wide why">
+  <h2>Why it asks</h2>
+  <div>
+    <p>Windows stops apps it doesn't recognise, and LevelUp isn't signed yet. A signature costs money every month, and LevelUp is free. That's also why it says “Unknown publisher”.</p>
+    <p>You don't have to take our word for it. <a href="https://github.com/cvree/LevelUp">Every line of the code</a> is public, and so is <a href="https://github.com/cvree/LevelUp/actions/workflows/release.yml">the log of each build</a>.</p>
+    <div class="faq">
+      <details id="held"><summary>My browser is holding the download back</summary>
+        <p>New downloads get a second look. In Edge, open Downloads, press the three dots beside the file and choose <b>Keep</b>, then <b>Keep anyway</b>. That second one can be tucked behind an arrow or Show more. In Chrome, open the downloads list at the top right and choose to keep the file.</p>
+        <p>If anything calls it a virus, don't open it. <a href="https://github.com/cvree/LevelUp/issues">Tell us on GitHub</a>.</p></details>
+      <details><summary>There's no Run anyway button</summary>
+        <p>Some PCs only run signed apps: ones managed by a work or school, and some with Windows 11's Smart App Control. LevelUp can't install there for now, and it's not worth turning your protection off. <a href="../">The website</a> still counts push-ups.</p></details>
+      <details><summary>Check the file is really ours</summary>
+        <p>Open PowerShell and paste this:</p>
+        <pre tabindex="0" aria-label="PowerShell command"><code>Get-FileHash "$HOME\Downloads\<span data-filename>LevelUp-Setup-x64.exe</span>"</code></pre>
+        <p>The long code it prints should match the one GitHub shows after “sha256:” beside the same file, under Assets on <a href="https://github.com/cvree/LevelUp/releases/latest">the latest release</a>. Capital letters don't matter. GitHub works that code out itself when the file is uploaded.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="wide first">
+  <h2>Your first five minutes</h2>
+  <div class="first-in">
+    <ol>
+      <li><h3>It installs</h3><p>Only for your Windows account, so there's no admin password and nothing to choose.</p></li>
+      <li><h3>Press Enter a few times</h3><p>A routine to start with, then which game you play. You can skip all of it.</p></li>
+      <li><h3>Check your camera</h3><p>LevelUp picks your webcam. Press C if it picked the wrong one. No webcam? Scan a code and use your phone.</p></li>
+      <li><h3>Do five push-ups</h3><p>They're counted live, and your fighter grows its first muscle.</p></li>
+    </ol>
+    <figure><img src="../shot-move.jpg" width="1600" height="941" loading="lazy" alt="A set in LevelUp: a neon skeleton in a push-up, with the count beside it."><figcaption>A set, later on. You see your own bones.</figcaption></figure>
+  </div>
+  <p class="after">After that it starts with Windows and waits in the tray, and new versions install by themselves. Both have a switch in Settings. To remove it, go to Windows Settings, then Apps.</p>
+</section>
+</main>
+
+<footer>
+  <a href="../">Home</a>
+  <a href="https://github.com/cvree/LevelUp/blob/main/docs/PRIVACY.md">Privacy</a>
+  <a href="https://github.com/cvree/LevelUp/releases">All versions</a>
+</footer>
+<script type="module" src="/src/get.ts"></script>
+</body>
+</html>

@@ -21,7 +21,7 @@ function widget(): Plugin {
   return { name: 'levelup-widget', generateBundle() { this.emitFile({ type: 'asset', fileName: 'widget.html', source: page }) } }
 }
 
-// The website: the home page, and the Rep Lab at /try/. scripts/build-site.mjs adds the pictures and the pose runtime.
+// The website: the home page, the download page at /get/, and the Rep Lab at /try/. scripts/build-site.mjs adds the pictures and the pose runtime.
 export default defineConfig({
   root: __dirname,
   base: './',
@@ -31,6 +31,6 @@ export default defineConfig({
   worker: { format: 'es' },
   build: {
     outDir: resolve(__dirname, '../dist/site'), emptyOutDir: false, assetsInlineLimit: 0,
-    rollupOptions: { input: { home: resolve(__dirname, 'index.html'), try: resolve(__dirname, 'try/index.html') } }
+    rollupOptions: { input: { home: resolve(__dirname, 'index.html'), get: resolve(__dirname, 'get/index.html'), try: resolve(__dirname, 'try/index.html') } }
   }
 })
