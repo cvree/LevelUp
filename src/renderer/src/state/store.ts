@@ -3,7 +3,7 @@ import type { ActiveSession, FlexSlot, SessionRecord } from '@readyup/session'
 import { DEFAULT_SETTINGS, type ChallengeView, type CoachView, type RankView, type RuntimeConfig, type Settings, type UpdateView } from '@shared/ipc'
 
 export type Screen =
-  | 'boot' | 'onboarding' | 'lobby' | 'focus' | 'review' | 'setup' | 'move' | 'ready' | 'history' | 'settings' | 'diagnostics' | 'flex' | 'alarm' | 'season' | 'setdone'
+  | 'boot' | 'onboarding' | 'lobby' | 'setup' | 'move' | 'ready' | 'history' | 'settings' | 'diagnostics' | 'flex' | 'alarm' | 'season' | 'setdone'
 
 export type SettingsTab = 'routine' | 'games' | 'alarms' | 'camera' | 'streaming' | 'app'
 
@@ -27,8 +27,6 @@ export interface AppStore {
   active: ActiveSession | null
   /** The active session was restored after a restart; the Lobby offers Resume or Discard. */
   recovered: boolean
-  /** The focus timer paused because the PC went to sleep. */
-  sleptDuringFocus: boolean
   history: SessionRecord[]
   toast: { text: string; tone: 'info' | 'error' } | null
   reducedMotion: boolean
@@ -57,10 +55,9 @@ export const useStore = create<AppStore>(() => ({
   returnTo: null,
   settings: DEFAULT_SETTINGS,
   settingsTab: 'routine',
-  runtime: { timeScale: 1, e2e: false, distribution: 'source' },
+  runtime: { e2e: false, distribution: 'source' },
   active: null,
   recovered: false,
-  sleptDuringFocus: false,
   history: [],
   toast: null,
   reducedMotion: false,

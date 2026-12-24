@@ -143,6 +143,7 @@ export function gymRank(records: readonly SessionRecord[], now: number, quota: n
         parts.push({ label: size < 1 ? 'Small set' : ratio >= 1 ? 'Full set' : `${Math.round(ratio * 100)}% of the set`, sr: set })
         const extra = Math.round(SR.fullSet * size * (Math.min(1.5, ratio) - 1))
         if (extra > 0) parts.push({ label: 'Extra reps', sr: extra })
+        // Earned with the study timer of older versions. Kept, so nobody's rank moves because the timer went.
         const f = r.focus
         if (f.targetMs > 0 && !f.endedEarly && f.measuredMs >= f.targetMs * 0.95) parts.push({ label: 'Full focus', sr: SR.fullFocus })
         if (winStreak > 0) parts.push({ label: `${winStreak + 1} in a row`, sr: Math.round(Math.min(winStreak, SR.streakMaxWins) * SR.streakPerWin * size) })
@@ -203,7 +204,7 @@ export function gymMoment(before: GymRank, after: GymRank): GymMoment {
 
 /** A rough count of full sets to cover `sr`: what one good ready check is worth once placed. */
 export function setsFor(sr: number): number {
-  return Math.max(1, Math.ceil(sr / (SR.fullSet + SR.fullFocus)))
+  return Math.max(1, Math.ceil(sr / SR.fullSet))
 }
 
 /** The line under the emblem: always the next thing to do, never a scolding. */

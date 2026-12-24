@@ -29,7 +29,6 @@ test('season track: type your rank in, gear goes on only where rank and reps bot
   try {
     await toLobby(win)
     await win.evaluate(() => (window as unknown as Ctl).__readyup.controller.updateSettings({ motion: 'full' }))
-    // The task field has focus on Home, so R would type: the button is the path here.
     await win.getByRole('button', { name: 'Rank', exact: true }).click()
     await expect(win.getByRole('heading', { name: /Gym rat to Grandmaster/i })).toBeVisible()
     await expect(win.getByTestId('track-line')).toContainText('Add your rank')

@@ -16,7 +16,7 @@ downbeat and most people won't notice where it restarts.
 |---|---|---|---|
 | 0.0–1.5 s | **Hook** | The hook line up top ("I can't open my game until I do this."), then the week's camera-counted reps count up from 0 and slam at 1.0 s. | Hi-hats and fast ticks, **no kick**: tension. Impact on the slam. |
 | 1.5–4.5 s | **Glow-up** | Last week's fighter on the left, labelled BEFORE. At 3.0 s it flashes and becomes this week's fighter, labelled NOW, with "LV 4 → LV 6". Each new body part pops in as a chip ("NEW: FOREARMS"). | The beat drops. A riser builds into the change, a sparkle per new part. |
-| 4.5–7.5 s | **Stats** | Seven day bars rise one after another (quota days glow), then three stat cards slam in on the beat: quota days, focus time, and wins-losses or streak. | A tick per bar, an impact per card. |
+| 4.5–7.5 s | **Stats** | Seven day bars rise one after another (quota days glow), then three stat cards slam in on the beat: quota days, wins-losses or streak, and XP. | A tick per bar, an impact per card. |
 | 7.5–9.0 s | **Verdict** | A spray-painted Street tag sprays on left to right: PERFECT WEEK, LEVEL UP, COMEBACK, LOCKED IN, DAY ONE, WENT SOFT or REST WEEK. One line under it. | Spray-can hiss, then an impact. |
 | 9.0–10 s | **Outro** | The LevelUp wordmark and "camera-counted reps only", then it fades back to the hook frame. | A sparkle; the bass resolves to the root for the loop. |
 

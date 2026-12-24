@@ -1,20 +1,17 @@
-import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launch, toLobby, openSettings } from './app'
+import { launch, openSettings, pickGame, startSet, toLobby } from './app'
 
 async function toMove(win: Page): Promise<void> {
   await toLobby(win)
-  await win.keyboard.press('Enter')
-  await expect(win.locator('.review .question')).toBeVisible({ timeout: 20_000 })
-  await win.keyboard.press('2')
-  await win.getByRole('button', { name: 'Continue anyway' }).click()
-  await expect(win.getByTestId('move-total')).toBeVisible()
+  await pickGame(win)
+  await startSet(win)
 }
 
 test('only the camera counts: no way to type or nudge a count, and a skipped set claims 0 reps', async () => {
-  const { app, win, userData } = await launch({ env: { READYUP_E2E_TIME_SCALE: '3000' } })
+  const { app, win, userData } = await launch()
   try {
     await toMove(win)
     await expect(win.getByRole('button', { name: /Correct the count/ })).toHaveCount(0)
@@ -39,24 +36,6 @@ test('only the camera counts: no way to type or nudge a count, and a skipped set
   expect(s.move.override).toMatchObject({ choice: 'skip', selfReported: null, note: 'skipped' })
   expect(s.move.corrections).toEqual([])
 })
-
-test('system sleep pauses the focus timer and says so', async () => {
-  const { app, win } = await launch()
-  try {
-    await toLobby(win)
-    await win.keyboard.press('Enter')
-    await expect(win.getByText('Focusing on')).toBeVisible()
-    await sendPower(app, 'suspend')
-    await expect(win.getByText('Paused while your PC was asleep. Resume when you\'re back.')).toBeVisible()
-    await expect(win.getByRole('button', { name: /Resume/ })).toBeVisible()
-  } finally {
-    await app.close()
-  }
-})
-
-async function sendPower(app: ElectronApplication, ev: 'suspend' | 'resume'): Promise<void> {
-  await app.evaluate(({ BrowserWindow }, e) => BrowserWindow.getAllWindows()[0]!.webContents.send('platform:power', e), ev)
-}
 
 test('game links: web links are refused with a clear reason, launcher links are accepted', async () => {
   const { app, win } = await launch()
@@ -131,7 +110,7 @@ test('Delete everything clears history and settings and returns to first-run set
 
 test('completion moment: full motion animates; reduced motion uses the calm version', async () => {
   for (const motion of ['full', 'reduced'] as const) {
-    const { app, win } = await launch({ env: { READYUP_E2E_TIME_SCALE: '3000' } })
+    const { app, win } = await launch()
     try {
       await toLobby(win)
       await openSettings(win, 'App and data')
@@ -142,7 +121,7 @@ test('completion moment: full motion animates; reduced motion uses the calm vers
       await win.getByRole('button', { name: 'Skip set' }).click()
       await expect(win.locator('.ready')).toHaveClass(motion === 'full' ? /animate/ : /calm/)
       // Enter works immediately, while the animation would still be running.
-      await expect(win.getByRole('button', { name: /Pick a game to launch/ })).toBeFocused()
+      await expect(win.getByRole('button', { name: /Launch Overwatch 2/ })).toBeFocused()
     } finally {
       await app.close()
     }
@@ -160,7 +139,7 @@ test('first run finds installed games, adds them, and never picks a default by i
   const { app, win, userData } = await launch({ env: { READYUP_E2E_INSTALL_FACTS: facts } })
   try {
     await toLobby(win)
-    await expect(win.locator('.rc-play')).toContainText('No game picked')
+    await expect(win.getByRole('button', { name: 'Pick your game' })).toBeVisible()
     await openSettings(win, 'Games')
     const list = win.locator('.game-list')
     for (const name of ['Overwatch 2', 'VALORANT', 'Marvel Rivals']) await expect(list.getByText(name, { exact: true })).toBeVisible()

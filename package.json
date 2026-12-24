@@ -3,7 +3,7 @@
   "productName": "LevelUp",
   "version": "0.3.0",
   "private": true,
-  "description": "Study, move, then play.",
+  "description": "Move, then play.",
   "author": "LevelUp",
   "license": "UNLICENSED",
   "main": "./out/main/index.js",

@@ -42,8 +42,12 @@ test('every step plays its own demo, and number keys make the choices', async ()
 
     await win.getByRole('button', { name: /Continue/ }).click()
     await expect(demo).toHaveAttribute('data-clip', 'hidden')
-    await win.keyboard.press('2')
-    await expect(win.getByRole('radio', { name: /Only when I open it/ })).toBeChecked()
+    // Starting with the PC is the one card. The other way is there for whoever looks for it.
+    const quiet = win.getByTestId('only-when-opened')
+    await expect(quiet).toBeHidden()
+    await win.getByText('Other ways to start').click()
+    await quiet.check()
+    await expect(quiet).toBeChecked()
 
     await win.keyboard.press('Enter')
     await expect(demo).toHaveAttribute('data-clip', 'camera')

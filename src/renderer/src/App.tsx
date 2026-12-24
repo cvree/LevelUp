@@ -6,7 +6,6 @@ import { Alarm } from './screens/Alarm'
 import { CameraSetup, Move } from './screens/Camera'
 import { Diagnostics } from './screens/Diagnostics'
 import { Flex } from './screens/Flex'
-import { Focus, Review } from './screens/Focus'
 import { History } from './screens/History'
 import { Lobby } from './screens/Lobby'
 import { Onboarding } from './screens/Onboarding'
@@ -32,7 +31,7 @@ export function App(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
   // Move focus to the new screen's heading for screen-reader and keyboard users, unless the screen
-  // already put focus somewhere useful (the task field, the Launch button).
+  // already put focus somewhere useful (the Launch button).
   useEffect(() => {
     const h = document.querySelector<HTMLElement>('main h1, .onboarding h1')
     const root = document.querySelector('main, .onboarding')
@@ -50,8 +49,6 @@ export function App(): React.JSX.Element {
       {screen === 'boot' && <div className="boot" aria-busy="true"><span className="wordmark static">LEVEL<span>UP</span></span></div>}
       {screen === 'onboarding' && <Onboarding />}
       {screen === 'lobby' && <Lobby />}
-      {screen === 'focus' && <Focus />}
-      {screen === 'review' && <Review />}
       {screen === 'setup' && <CameraSetup />}
       {screen === 'move' && <Move />}
       {screen === 'ready' && <Ready />}

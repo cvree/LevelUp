@@ -2,7 +2,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { IPC } from '../shared/channels'
 import type { GameKey } from '@readyup/session'
 import type { ReadyUpApi } from './api'
-import type { ChallengeView, CoachView, FpsLockEventView, PhoneCameraOffer, PowerEvent, RankView, UpdateView } from '../shared/ipc'
+import type { ChallengeView, CoachView, FpsLockEventView, PhoneCameraOffer, RankView, UpdateView } from '../shared/ipc'
 
 // The only bridge between the sandboxed UI and the main process. No Node APIs are exposed.
 const api: ReadyUpApi = {
@@ -16,11 +16,6 @@ const api: ReadyUpApi = {
   openCameraSettings: () => ipcRenderer.invoke(IPC.openCameraSettings),
   openStartupSettings: () => ipcRenderer.invoke(IPC.openStartupSettings),
   notify: (title, body) => ipcRenderer.invoke(IPC.notify, title, body),
-  onPower: (cb) => {
-    const listener = (_e: IpcRendererEvent, ev: PowerEvent): void => cb(ev)
-    ipcRenderer.on(IPC.powerEvent, listener)
-    return () => ipcRenderer.removeListener(IPC.powerEvent, listener)
-  },
   listHistory: () => ipcRenderer.invoke(IPC.historyList),
   saveRecord: (record) => ipcRenderer.invoke(IPC.historyAdd, record),
   addMatch: (sessionId, match) => ipcRenderer.invoke(IPC.historyAddMatch, sessionId, match),

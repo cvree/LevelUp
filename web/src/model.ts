@@ -111,7 +111,7 @@ export function widgetState(n: Night, at: 'owed' | 'moving' | 'done', count: num
   const rank = at === 'done' ? n.after : n.before
   const lost = n.reps === DEFAULT_RESULT_REPS.loss
   return {
-    phase: at === 'moving' ? 'move' : 'idle', count, target: n.reps, unit: 'push-ups', exercise: 'Push-ups', focusRemainingMs: null, focusTotalMs: null,
+    phase: at === 'moving' ? 'move' : 'idle', count, target: n.reps, unit: 'push-ups', exercise: 'Push-ups',
     level: progress.level, xpIntoLevel: progress.xpIntoLevel, xpForNextLevel: progress.xpForNextLevel, streak: progress.streak,
     quotaReps: count, quota: DEFAULT_DAILY_QUOTA,
     fighter: { legs: f.muscles.legs.growth, arms: f.muscles.arms.growth, chest: f.muscles.chest.growth, core: f.muscles.core.growth },

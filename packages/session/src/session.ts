@@ -1,6 +1,9 @@
-import { finishTimer, recoverTimer, startTimer } from './timer'
-import type { ActiveSession, MatchRecord, MoveOverride, MoveRecord, Routine, SessionRecord, TaskResult } from './schemas'
+import type { ActiveSession, MatchRecord, MoveOverride, MoveRecord, Routine, SessionRecord } from './schemas'
 
+/**
+ * A ready check: a set, then your game. `task` is a short label for history. LevelUp once put a study timer first
+ * (cv, 2026-12-24: "this focus stuff has to go"); the record keeps its place so old history still reads.
+ */
 export function newSession(routine: Routine, task: string, now: number, id: string): ActiveSession {
   return {
     version: 1,
@@ -9,8 +12,8 @@ export function newSession(routine: Routine, task: string, now: number, id: stri
     savedAt: now,
     routine,
     task: task.trim().slice(0, 200),
-    phase: 'focus',
-    focus: startTimer(routine.focusMinutes * 60_000, now),
+    phase: 'move',
+    focus: { targetMs: 0, accumulatedMs: 0, runningSince: null, startedAt: now, endedAt: now, endedEarly: false, pauses: [] },
     taskResult: null,
     move: { exerciseId: routine.exerciseId, target: routine.reps, cameraCounted: 0, corrections: [], override: null, completedAt: null },
     readyAt: null
@@ -29,14 +32,6 @@ export function moveTotal(m: MoveRecord): number {
 /** A set is done when the camera has counted the target, or when it was skipped (0 reps). */
 export function moveComplete(m: MoveRecord): boolean {
   return m.override !== null || m.cameraCounted >= m.target
-}
-
-export function endFocus(s: ActiveSession, now: number, early: boolean): ActiveSession {
-  return { ...s, focus: finishTimer(s.focus, now, early), phase: 'review' }
-}
-
-export function answerTask(s: ActiveSession, result: Exclude<TaskResult, null>): ActiveSession {
-  return { ...s, taskResult: result, phase: 'move' }
 }
 
 export function applyOverride(s: ActiveSession, o: MoveOverride): ActiveSession {
@@ -60,9 +55,16 @@ export function markReady(s: ActiveSession, now: number): ActiveSession {
   return { ...s, phase: 'ready', readyAt: now, move: { ...s.move, completedAt: s.move.completedAt ?? now } }
 }
 
-/** Restores a session from a snapshot after the app restarted (cleanly or not). */
+/**
+ * A session saved by a version that still had the study timer goes straight to its set. The time measured up to the
+ * last save is kept in its record.
+ */
 export function recoverSession(s: ActiveSession): ActiveSession {
-  return { ...s, focus: recoverTimer(s.focus, s.savedAt) }
+  if (s.phase !== 'focus' && s.phase !== 'review') return s
+  const f = s.focus
+  const ran = f.runningSince === null ? 0 : Math.max(0, s.savedAt - f.runningSince)
+  const accumulatedMs = Math.min(f.targetMs, f.accumulatedMs + ran)
+  return { ...s, phase: 'move', focus: { ...f, accumulatedMs, runningSince: null, endedAt: f.endedAt ?? s.savedAt, endedEarly: accumulatedMs < f.targetMs } }
 }
 
 export function toRecord(s: ActiveSession, status: SessionRecord['status'], now: number): SessionRecord {
@@ -74,7 +76,7 @@ export function toRecord(s: ActiveSession, status: SessionRecord['status'], now:
     routine: s.routine,
     task: s.task,
     focus: {
-      measuredMs: Math.round(s.focus.endedAt !== null ? s.focus.accumulatedMs : s.focus.accumulatedMs),
+      measuredMs: Math.round(s.focus.accumulatedMs),
       targetMs: s.focus.targetMs,
       pauseCount: s.focus.pauses.length,
       endedEarly: s.focus.endedEarly
@@ -86,15 +88,11 @@ export function toRecord(s: ActiveSession, status: SessionRecord['status'], now:
   }
 }
 
-/**
- * A set on its own, from the set coach (after a game, or on the work loop): no focus block, straight to Move.
- * The focus timer is a finished zero, so it's recorded honestly as no focus time.
- */
+/** A set with no game to launch after it: from the alarm, between games, or with no game picked. */
 export function quickSet(routine: Routine, label: string, now: number, id: string, match?: MatchRecord): ActiveSession {
-  const s = newSession({ ...routine, gameId: null }, label, now, id)
-  return { ...s, phase: 'move', focus: finishTimer({ ...startTimer(0, now) }, now, false), ...(match ? { match } : {}) }
+  return { ...newSession({ ...routine, gameId: null }, label, now, id), ...(match ? { match } : {}) }
 }
 
-export function isQuickSet(s: Pick<ActiveSession, 'focus'>): boolean {
-  return s.focus.targetMs === 0
+export function isQuickSet(s: Pick<ActiveSession, 'focus' | 'routine'>): boolean {
+  return s.focus.targetMs === 0 && s.routine.gameId === null
 }

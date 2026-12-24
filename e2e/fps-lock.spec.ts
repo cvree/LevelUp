@@ -1,21 +1,13 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import electronPath from 'electron'
-import { launch, openSettings, toLobby } from './app'
+import { launch, openSettings, startSet, toLobby } from './app'
 
 const INI = '[Render.13]\r\nFrameRateCap = "240"\r\nFullScreenRefresh = "144"\r\n'
 const cap = (file: string): string | undefined => /FrameRateCap = "(\d+)"/.exec(readFileSync(file, 'utf8'))?.[1]
-
-async function toMove(win: Page): Promise<void> {
-  await win.keyboard.press('Enter')
-  await expect(win.locator('.review .question')).toBeVisible({ timeout: 20_000 })
-  await win.keyboard.press('2')
-  await win.getByRole('button', { name: 'Continue anyway' }).click()
-  await expect(win.getByTestId('move-total')).toBeVisible()
-}
 
 test('Overwatch FPS lock: off by default, caps a skipped set, re-locks when the game closes, restores when switched off', async () => {
   const d = mkdtempSync(join(tmpdir(), 'levelup-ow-'))
@@ -23,7 +15,7 @@ test('Overwatch FPS lock: off by default, caps a skipped set, re-locks when the 
   const procs = join(d, 'processes.txt')
   writeFileSync(ini, INI)
   writeFileSync(procs, '')
-  const { app, win } = await launch({ env: { READYUP_E2E_TIME_SCALE: '3000', READYUP_E2E_OW_SETTINGS: ini, READYUP_E2E_PROCESSES: procs } })
+  const { app, win } = await launch({ env: { READYUP_E2E_OW_SETTINGS: ini, READYUP_E2E_PROCESSES: procs } })
   try {
     await toLobby(win)
     expect(cap(ini)).toBe('240')
@@ -38,7 +30,7 @@ test('Overwatch FPS lock: off by default, caps a skipped set, re-locks when the 
     await win.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
 
     // Skip the set: Overwatch opens capped and the app says why.
-    await toMove(win)
+    await startSet(win)
     await win.keyboard.press('s')
     await expect(win.getByText('Your game opens capped until you finish a set.')).toBeVisible()
     await win.getByRole('button', { name: 'Skip set' }).click()
@@ -70,7 +62,7 @@ test('Overwatch FPS lock: switched off mid-game, the frame rate comes back when 
   const { app, win } = await launch({ env: { READYUP_E2E_OW_SETTINGS: ini, READYUP_E2E_PROCESSES: procs } })
   try {
     await toLobby(win)
-    await win.getByRole('button', { name: 'Settings', exact: true }).click()
+    await openSettings(win, 'Games')
     await win.getByTestId('fps-lock-setting').check()
     await expect.poll(() => cap(ini)).toBe('20')
     writeFileSync(procs, 'overwatch.exe\n')

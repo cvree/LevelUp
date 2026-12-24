@@ -50,7 +50,6 @@ export interface WeeklyRecap {
   hook: string
   /** Camera-counted reps in the last 7 days (the hook number). Corrections and overrides never count. */
   reps: number
-  focusMinutes: number
   readyChecks: number
   quotaDays: number
   streak: number
@@ -97,13 +96,6 @@ function missedSet(p: ProgressState): Set<string> {
   return new Set(p.days.filter((d) => d.missed && !d.frozen).map((d) => d.key))
 }
 
-export function formatFocus(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`
-  const h = Math.floor(minutes / 60)
-  const m = minutes % 60
-  return m === 0 ? `${h}h` : `${h}h ${m}m`
-}
-
 const HOOKS = [
   "I can't open my game until I do this.",
   'My webcam counts every rep. No cheating.',
@@ -134,7 +126,6 @@ export function weeklyRecap(records: readonly SessionRecord[], now: number, quot
   const xpGained = after.days.filter((d) => weekKeys.has(d.key)).reduce((n, d) => n + d.xpDelta, 0)
 
   const reps = inWeek.reduce((n, r) => n + r.move.cameraCounted, 0)
-  const focusMinutes = Math.floor(inWeek.reduce((n, r) => n + r.focus.measuredMs, 0) / 60_000)
   const readyChecks = inWeek.filter((r) => r.status === 'ready').length
   const quotaDays = days.filter((d) => d.met).length
   const matches = inWeek.flatMap((r) => r.matches)
@@ -148,7 +139,7 @@ export function weeklyRecap(records: readonly SessionRecord[], now: number, quot
   const effective = (f: FighterState): number => f.muscles.legs.effectiveReps + f.muscles.arms.effectiveReps + f.muscles.chest.effectiveReps + f.muscles.core.effectiveReps
 
   let arc: RecapArc
-  if (reps === 0 && focusMinutes === 0) arc = 'empty'
+  if (reps === 0) arc = 'empty'
   else if (earlier.length === 0) arc = 'origin'
   else if (quotaDays === 7) arc = 'perfect'
   else if (fighterBefore.faded && reps > 0 && (quotaDays >= 2 || effective(fighterAfter) > effective(fighterBefore))) arc = 'comeback'
@@ -173,11 +164,10 @@ export function weeklyRecap(records: readonly SessionRecord[], now: number, quot
 
   const candidates: Array<RecapStat | null> = [
     { value: `${quotaDays}/7`, label: 'Quota days' },
-    { value: formatFocus(focusMinutes), label: 'Focused' },
     wins + losses > 0 ? { value: `${wins}-${losses}`, label: 'Wins-losses' } : null,
     after.streak > 0 ? { value: `${after.streak}d`, label: 'Streak' } : null,
     { value: `${xpGained >= 0 ? '+' : ''}${xpGained}`, label: 'XP this week' },
-    { value: String(readyChecks), label: 'Ready checks' }
+    { value: String(readyChecks), label: readyChecks === 1 ? 'Set' : 'Sets' }
   ]
   const picked = candidates.filter((c): c is RecapStat => c !== null).slice(0, 3) as [RecapStat, RecapStat, RecapStat]
 
@@ -188,7 +178,7 @@ export function weeklyRecap(records: readonly SessionRecord[], now: number, quot
     'My game stays locked until I do my set. #levelup #gaming #fitness #gymtok'
 
   return {
-    week, range, hook, reps, focusMinutes, readyChecks, quotaDays, streak: after.streak, wins, losses, xpGained,
+    week, range, hook, reps, readyChecks, quotaDays, streak: after.streak, wins, losses, xpGained,
     levelBefore, levelAfter, days, bestDay: best, before: fighterBefore, after: fighterAfter, newParts: parts.slice(0, 3),
     stats: picked, arc, verdict: verdict[arc], caption
   }

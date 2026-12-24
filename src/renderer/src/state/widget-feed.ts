@@ -1,5 +1,5 @@
 import { exerciseById } from '@readyup/exercise'
-import { MAX_SNOOZES, cleanStreak, fighterState, formatGymRank, isFlawless, isQuickSet, isSkipped, localDayKey, gymRank, moveTotal, progressState, rankValue, remainingMs } from '@readyup/session'
+import { MAX_SNOOZES, cleanStreak, fighterState, formatGymRank, isFlawless, isQuickSet, isSkipped, localDayKey, gymRank, moveTotal, progressState, rankValue } from '@readyup/session'
 import type { WidgetState } from '../../../shared/ipc'
 import { owedSet } from './controller'
 import { useStore } from './store'
@@ -28,12 +28,6 @@ export function startWidgetFeed(now: () => number): void {
     }, 120)
   }
   useStore.subscribe(schedule)
-  // The focus countdown ticks once a second on stream.
-  window.setInterval(() => {
-    const s = useStore.getState()
-    if ((s.settings.streamWidget.enabled || s.settings.phoneView.enabled) && s.active?.phase === 'focus') send()
-    // Discord shows its own countdown from the end time, so it doesn't need ticks.
-  }, 1000)
   schedule()
 }
 
@@ -51,9 +45,7 @@ export function widgetState(t: number): WidgetState {
   const live = active && active.phase === 'move' ? active.move.cameraCounted : 0
   return {
     // A set between games has no Play step, so it never says READY: it ends as PAID.
-    phase: active ? (active.phase === 'ready' && isQuickSet(active) ? 'move' : active.phase) : 'idle',
-    focusRemainingMs: active ? remainingMs(active.focus, t) : null,
-    focusTotalMs: active ? active.focus.targetMs : null,
+    phase: active ? (active.phase === 'ready' && !isQuickSet(active) ? 'ready' : 'move') : 'idle',
     count: active ? moveTotal(active.move) : 0,
     target: active ? active.move.target : settings.routine.reps,
     unit: def.copy.unit.slice(0, 40),

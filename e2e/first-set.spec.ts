@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { launch } from './app'
 
 // A friend's first minute: Enter through setup, five real reps, and the fighter grows its first muscle.
-test('first run ends in a real camera-counted set, before any focus block', async () => {
+test('first run ends in a real camera-counted set', async () => {
   const { app, win } = await launch()
   try {
     await expect(win.getByRole('heading', { name: /Match ends/ })).toBeVisible()
@@ -25,7 +25,7 @@ test('first run ends in a real camera-counted set, before any focus block', asyn
     await win.screenshot({ path: 'test-results/first-set-done.png' })
     await expect(win.getByTestId('quota-count')).toHaveText('5/30')
     await expect(win.locator('.fighter [data-part="biceps"][data-on="true"]')).toHaveCount(2)
-    await expect(win.getByRole('heading', { name: 'Next up: focus.' })).toBeVisible()
+    await expect(win.getByRole('heading', { name: 'Next up: 10 push-ups.' })).toBeVisible()
   } finally {
     await app.close()
   }

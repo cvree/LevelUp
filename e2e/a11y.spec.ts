@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { launch } from './app'
+import { launch, pickGame } from './app'
 
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 
@@ -19,7 +19,7 @@ async function audit(win: Page, name: string): Promise<string[]> {
 }
 
 test('every screen passes automated WCAG 2.1 AA checks (serious and critical)', async () => {
-  const { app, win } = await launch({ env: { READYUP_E2E_TIME_SCALE: '3000' } })
+  const { app, win } = await launch()
   const issues: string[] = []
   try {
     await win.getByRole('button', { name: /Get started/ }).waitFor()
@@ -31,12 +31,8 @@ test('every screen passes automated WCAG 2.1 AA checks (serious and critical)', 
     await win.getByRole('button', { name: 'Skip setup' }).click()
     await win.locator('.lobby').waitFor()
     issues.push(...(await audit(win, 'lobby')))
+    await pickGame(win)
     await win.keyboard.press('Enter')
-    await win.locator('.timer').waitFor()
-    issues.push(...(await audit(win, 'focus')))
-    await win.locator('.review .question').waitFor({ timeout: 20_000 })
-    issues.push(...(await audit(win, 'review')))
-    await win.keyboard.press('1')
     await win.getByText("Let's set up your camera").waitFor()
     issues.push(...(await audit(win, 'camera setup')))
     await win.getByRole('button', { name: 'Continue anyway' }).click()

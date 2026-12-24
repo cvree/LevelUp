@@ -38,7 +38,7 @@ async function snapAndKeep(win: Page): Promise<void> {
 }
 
 test('the ready check stops for a named shot just before the set, then carries on', async () => {
-  const { app, win } = await launch({ env: { READYUP_E2E_FLEX_TEST_KEY: '1', READYUP_E2E_FLEX_SLOT: 'before', READYUP_E2E_TIME_SCALE: '600' } })
+  const { app, win } = await launch({ env: { READYUP_E2E_FLEX_TEST_KEY: '1', READYUP_E2E_FLEX_SLOT: 'before' } })
   try {
     await toLobby(win)
     await win.getByTestId('flex-open').click()
@@ -47,10 +47,7 @@ test('the ready check stops for a named shot just before the set, then carries o
     const ask = (await win.getByTestId('flex-phase').textContent())!.replace('Today: ', '')
     await win.getByRole('button', { name: 'LevelUp, go to home' }).click()
 
-    await win.locator('#task').fill('Flashcards')
-    await win.keyboard.press('Enter')
-    await expect(win.getByText('Did you finish')).toBeVisible({ timeout: 20_000 })
-    await win.keyboard.press('1')
+    await win.getByTestId('just-a-set').click()
     // Before the set: the specific shot, its cue and the two-minute clock.
     await expect(win.getByText('Flex check · before your set')).toBeVisible()
     await expect(win.getByTestId('flex-ask')).toHaveText(ask)
