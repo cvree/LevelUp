@@ -18,9 +18,12 @@ export function useKeys(map: KeyMap, inFields: string[] = []): void {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return
       if (document.querySelector('dialog[open]')) return
       const t = e.target as HTMLElement | null
-      const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)
+      // A radio button or checkbox takes no text: it keeps Space and the arrows, and the screen gets the rest.
+      const toggle = t instanceof HTMLInputElement && (t.type === 'radio' || t.type === 'checkbox')
+      if (toggle && (e.key === ' ' || e.key.startsWith('Arrow'))) return
+      const typing = t && !toggle && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)
       if (typing && !inFields.includes(e.key)) return
-      if (!typing && t && t.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return
+      if (!typing && t && (t.tagName === 'BUTTON' || t.tagName === 'SUMMARY') && (e.key === 'Enter' || e.key === ' ')) return
       const fn = ref.current[e.key]
       if (fn) {
         e.preventDefault()

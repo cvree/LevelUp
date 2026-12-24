@@ -8,17 +8,23 @@ test('first run → focus → task → move → ready → launch → history, us
   const { app, win, userData } = await launch({ env: { READYUP_E2E_TIME_SCALE: '600', READYUP_E2E_PICK: '/tmp/Overwatch 2.lnk' } })
   try {
     // Onboarding: Enter moves through every step; the game is added with its own buttons.
-    await expect(win.getByRole('heading', { name: /Study, move,/ })).toBeVisible()
+    await expect(win.getByRole('heading', { name: /Match ends/ })).toBeVisible()
     await win.keyboard.press('Enter')
-    await expect(win.getByText('This is a good place to start.')).toBeVisible()
+    await expect(win.getByRole('heading', { name: 'Pick your move.' })).toBeVisible()
+    await win.keyboard.press('Enter')
+    await win.getByText('Something else').focus()
     await win.keyboard.press('Enter')
     await win.getByRole('button', { name: 'Choose a shortcut…' }).focus()
     await win.keyboard.press('Enter')
     await win.getByRole('button', { name: 'Save game' }).focus()
     await win.keyboard.press('Enter')
     await expect(win.getByText('Added Overwatch 2.')).toBeVisible()
+    await expect(win.getByRole('radio', { name: /Overwatch 2/ }).first()).toBeChecked()
     await win.locator('body').click({ position: { x: 5, y: 300 } })
-    await win.keyboard.press('Enter')
+    for (const step of ['When is set time?', 'Now forget about it.', /Try it now/]) {
+      await win.keyboard.press('Enter')
+      await expect(win.getByRole('heading', { name: step })).toBeVisible()
+    }
     // The last step offers a real set right away; "Not now" goes Home.
     await expect(win.getByRole('button', { name: /Do 5 push-ups/ })).toBeFocused()
     await win.keyboard.press('Shift+Tab')
