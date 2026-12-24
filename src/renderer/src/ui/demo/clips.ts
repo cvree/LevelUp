@@ -49,7 +49,7 @@ export function clipFor(id: ClipId, c: DemoChoices): Clip {
         ? { seconds: 6, beats: [{ at: 0, label: `${c.when.playMinutes} minutes of play` }, { at: 2.4, label: 'Your match finishes first' }, { at: 4.2, label: 'Then the set' }] }
         : { seconds: 6, beats: [{ at: 0, label: 'You play' }, { at: ringTimes(c.when)[0]!, label: whenLabel(c.when) }] }
     case 'hidden':
-      return { seconds: 7, beats: [{ at: 0, label: 'PC starts, nothing pops up' }, { at: 2.2, label: 'It waits by the clock' }, { at: 4.6, label: 'Click it any time' }] }
+      return { seconds: 7, beats: [{ at: 0, label: 'PC starts, nothing opens' }, { at: 2.2, label: 'It waits by the clock' }, { at: 4.6, label: 'Click it any time' }] }
     case 'camera':
       return { seconds: 6, beats: [{ at: 0, label: 'Camera at your side' }, { at: 2, label: '2 to 3 metres away' }, { at: 4, label: 'Whole body in view' }] }
   }

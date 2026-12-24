@@ -60,7 +60,7 @@ What it is honest about:
 
 ### 2.3 Screens
 
-**First run (under a minute, every step skippable)**
+**First run (under a minute, every step skippable)** _(Superseded 2026-12-24 by the six-step walkthrough with demos, see docs/ROADMAP.md.)_
 
 | Step | Screen | What it does | Primary action |
 |---|---|---|---|
