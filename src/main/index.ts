@@ -1026,6 +1026,8 @@ app.whenReady().then(() => {
     storeManaged: distribution === 'store',
     enabled: () => store.get().autoUpdate,
     idle: () => {
+      // Still opening: the window isn't in the tray, it just hasn't appeared yet.
+      if (startup.windowReadyMs === null) return false
       const a = active.load()
       const c = coach.view()
       return !mainWindow?.isVisible() && (a === null || a.phase === 'ready') && c.mode !== 'game' && !c.ringing
@@ -1040,7 +1042,8 @@ app.whenReady().then(() => {
     },
     onView: (v) => mainWindow?.webContents.send(IPC.updateEvent, v),
     onEvent: (type, data) => log.add({ type, data }),
-    firstCheckMs: e2eUpdate ? 300 : undefined,
+    // Right away in tests, so an update that lands while the window is still opening is covered.
+    firstCheckMs: e2eUpdate ? 1 : undefined,
     idlePollMs: e2eUpdate ? 300 : undefined
   })
   phone = new PhoneServer(
