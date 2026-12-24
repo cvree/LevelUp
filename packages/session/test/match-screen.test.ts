@@ -25,7 +25,9 @@ const VARIANTS: Array<Partial<Word>> = [
   { glow: true },
   { dim: 0.8 },
   { dim: 0.25 },
-  { x: 0.45 }
+  { x: 0.45 },
+  { bloom: true },
+  { bloom: true, tracking: 0.5, slant: 0.25 }
 ]
 
 describe('readEndScreen', () => {
@@ -54,6 +56,19 @@ describe('readEndScreen', () => {
     expect(misses).toEqual([])
   })
 
+  it('reads a red word with no dimmed screen behind it, over a bright sky', () => {
+    // By luma a pure red letter is darker than a pale sky; red is measured by its brightest channel instead.
+    // Gold keeps its luma bar, which real clips set (the gold word always came with a dimmed screen).
+    const misses: string[] = []
+    for (const [w, h] of SIZES) {
+      for (const v of [{}, { bloom: true }, { slant: 0.25 }, { size: 0.08 }]) {
+        const got = readEndScreen(screenCase({ kind: 'word', word: 'DEFEAT', colour: 'red', sky: true, dim: 1, ...v }, w, h, 5)).banner
+        if (got !== 'red') misses.push(`${w}x${h} ${JSON.stringify(v)} -> ${got}`)
+      }
+    }
+    expect(misses).toEqual([])
+  })
+
   it('reads the result in other languages too (any word, not a fixed spelling)', () => {
     // Very short gold words (SIEG) fall under the gold bar that keeps gunfire sparks out: a known trade-off.
     expect(readEndScreen(screenCase({ kind: 'word', word: 'VICTORIA', colour: 'gold' }, 384, 216)).banner).toBe('gold')
@@ -65,7 +80,9 @@ describe('readEndScreen', () => {
     const fps: string[] = []
     for (const [w, h] of SIZES) {
       for (let seed = 1; seed < 15; seed++) {
-        for (const kind of ['play', 'red_flash', 'red_edges', 'gold_icon', 'health_bars', 'kill_feed', 'objective_text', 'big_red_wall', 'wood', 'gold_sparks'] as const) {
+        for (const kind of ['play', 'red_flash', 'red_edges', 'gold_icon', 'health_bars', 'kill_feed', 'objective_text', 'big_red_wall', 'wood', 'gold_sparks', 'next_match', 'red_trees'] as const) {
+          // The 5x7 test font can't draw text as small as the real 3% "NEXT MATCH" line on the old 144-row capture.
+          if (kind === 'next_match' && h < 200) continue
           const got = readEndScreen(screenCase({ kind }, w, h, seed)).banner
           if (got) fps.push(`${w}x${h} ${kind} seed ${seed} -> ${got}`)
         }
