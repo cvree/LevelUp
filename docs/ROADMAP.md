@@ -331,7 +331,7 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
   skips cleanly until then; CI installs a test-identity build on Windows and starts it. Inside the Store copy LevelUp's
   updater is off and start-with-Windows is a manifest startup task (in the tray). Privacy policy in `docs/PRIVACY.md`,
   steps and listing copy in `docs/STORE.md`. The GitHub installer stays unsigned.
-- [~] **Store-ready without cv's accounts.** (PR 32) cv (2026-12-24): "Getting friends to install it is hard. The installer
+- [~] **Store-ready without cv's accounts.** ([PR 32](https://github.com/cvree/LevelUp/pull/32)) cv (2026-12-24): "Getting friends to install it is hard. The installer
   isn't signed". CI runs Microsoft's certification kit (WACK) on the Store package every push; the Partner Center identity
   and Store ID live in `build/store-identity.json` (public values) instead of repository variables; `docs/STORE.md` has a
   paste-ready submission kit. Re-checked 2026-12-24: the Store is still the only $0 route with no warning (Artifact
