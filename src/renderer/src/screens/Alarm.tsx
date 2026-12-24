@@ -15,7 +15,7 @@ const HOLD_MS = 1000
 export const HANDS_FREE_CAMERA_MINUTES = 3
 
 /**
- * Set time. The coach rang: after a game (never mid-match) or on the work loop. The set is the only big thing on screen,
+ * Set time. The coach rang: after a game (never mid-match), when the play timer ran out, or on the work loop. The set is the only big thing on screen,
  * the strict alarm keeps going until you start it, and snoozing is small, slow and limited. With hands-free sets on, you
  * see yourself here, and getting into position starts the set.
  */
@@ -70,6 +70,8 @@ export function Alarm(): React.JSX.Element {
 
   const why = coach?.reason === 'work'
     ? coach.loopMinutes === 60 ? 'An hour at the PC. Get up.' : `${coach.loopMinutes} minutes of work. Get up.`
+    : coach?.reason === 'play'
+      ? `${coach.playMinutes} minutes of play. Get up.`
     : coach?.reason === 'game_closed'
       ? `${coach.game ?? 'Your game'} closed. Earn the next one.`
       : `Game over${coach && coach.gamesSinceSet > 1 ? ` (${coach.gamesSinceSet} games played)` : ''}. Get up.`

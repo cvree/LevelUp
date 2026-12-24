@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_RESULT_REPS, LOSS_MODE_BACKSTOP, coachSet, coachStep, isRinging, loopMinutes, newCoach, nextWorkAlarm, resultOfBanner, valorantPhase, type CoachInput, type CoachRules, type CoachState } from '../src/coach'
+import { DEFAULT_COACH, DEFAULT_RESULT_REPS, LOSS_MODE_BACKSTOP, coachSet, coachStep, isRinging, loopMinutes, newCoach, nextWorkAlarm, playLeftMs, resultOfBanner, valorantPhase, type CoachInput, type CoachRules, type CoachState } from '../src/coach'
 
-const R: CoachRules = { enabled: true, everyGames: 1, workLoop: true, workMinutes: 45, }
+const R: CoachRules = { enabled: true, everyGames: 1, ringWithoutGame: true, workMinutes: 45 }
 const MIN = 60_000
 const run = (inputs: CoachInput[], rules = R, s: CoachState = newCoach(0)): CoachState => inputs.reduce((acc, i) => coachStep(acc, i, rules), s)
 const tick = (now: number, game: CoachState['game'] = null, phase: CoachState['phase'] = null): CoachInput => ({ type: 'tick', now, game, phase })
@@ -230,5 +230,84 @@ describe('work loop after the PC starts', () => {
     s = run([tick(10 * MIN, 'overwatch2'), tick(30 * MIN)], F, s)
     s = run([{ type: 'set_done', now: 31 * MIN }], F, s)
     expect(nextWorkAlarm(s, F)).toBe(76 * MIN)
+  })
+})
+
+describe('no game open, no alarm (the default)', () => {
+  it('never becomes due on its own, however long the PC is on', () => {
+    const s = run([tick(60 * MIN), tick(600 * MIN)], DEFAULT_COACH, newCoach(MIN, 0))
+    expect(s.due).toBeNull()
+    expect(nextWorkAlarm(s, DEFAULT_COACH)).toBeNull()
+  })
+
+  it('a game opened and closed within a few minutes isn\'t a finished game', () => {
+    let s = run([tick(0, 'overwatch2'), tick(2 * MIN)], DEFAULT_COACH)
+    expect(s.due).toBeNull()
+    expect(s.gamesSinceSet).toBe(0)
+    s = run([tick(10 * MIN, 'overwatch2'), tick(13 * MIN)], DEFAULT_COACH, s)
+    expect(s.due?.reason).toBe('game_closed')
+  })
+
+  it('a waiting work-loop alarm goes away when a game opens, or when the loop is switched off', () => {
+    const due = run([tick(45 * MIN), { type: 'snooze', now: 45 * MIN }])
+    expect(due.due?.reason).toBe('work')
+    const game = run([tick(46 * MIN, 'overwatch2')], R, due)
+    expect(isRinging(game, 51 * MIN)).toBe(false)
+    expect(game.due).toBeNull()
+    expect(run([tick(46 * MIN)], { ...R, ringWithoutGame: false }, due).due).toBeNull()
+  })
+})
+
+describe('play timer', () => {
+  const T: CoachRules = { ...DEFAULT_COACH, ringOn: 'time', playMinutes: 30, countdownSeconds: 0 }
+  /** A tick a minute, like the real poll (which is faster still). */
+  const play = (from: number, to: number, game: CoachState['game'], phase: CoachState['phase'] = null): CoachInput[] =>
+    Array.from({ length: to - from + 1 }, (_, i) => tick((from + i) * MIN, game, phase))
+
+  it('starts when a game opens, and rings at the next match end once time is up, never mid-match', () => {
+    let s = run([...play(0, 60, null), ...play(61, 71, 'overwatch2')], T)
+    expect(playLeftMs(s, T)).toBe(20 * MIN)
+    s = run([{ type: 'match_over', now: 71 * MIN, result: 'loss' }], T, s)
+    expect(s.due).toBeNull()
+    s = run(play(72, 95, 'overwatch2'), T, s)
+    expect(playLeftMs(s, T)).toBe(0)
+    expect(s.due).toBeNull()
+    s = run([{ type: 'match_over', now: 96 * MIN, result: 'win' }], T, s)
+    expect(isRinging(s, 96 * MIN)).toBe(true)
+    s = run([{ type: 'set_done', now: 98 * MIN }], T, s)
+    expect(playLeftMs(s, T)).toBe(30 * MIN)
+  })
+
+  it('pauses while no game is open, and starts over after a real break', () => {
+    const s = run([...play(0, 10, 'overwatch2'), ...play(11, 20, null), tick(21 * MIN, 'overwatch2')], T)
+    expect(playLeftMs(s, T)).toBe(20 * MIN)
+    const later = run([...play(0, 10, 'overwatch2'), ...play(11, 59, null), tick(60 * MIN, 'overwatch2')], T)
+    expect(playLeftMs(later, T)).toBe(30 * MIN)
+    expect(playLeftMs(run([tick(11 * MIN)], T, s), T)).toBeNull()
+  })
+
+  it('closing the game early owes nothing; closing it with time up rings', () => {
+    expect(run([...play(0, 20, 'cs2'), tick(21 * MIN)], T).due).toBeNull()
+    expect(run([...play(0, 31, 'cs2'), tick(32 * MIN)], T).due?.reason).toBe('game_closed')
+  })
+
+  it('the PC sleeping with a game open doesn\'t count as play', () => {
+    const s = run([tick(0, 'overwatch2'), tick(300 * MIN, 'overwatch2')], T)
+    expect(playLeftMs(s, T)).toBe(29 * MIN)
+  })
+
+  it('VALORANT: time up in the menus rings there; in a match it waits for the end', () => {
+    expect(run(play(0, 30, 'valorant', 'menus'), T).due?.reason).toBe('play')
+    let s = run([tick(0, 'valorant', 'menus'), ...play(1, 40, 'valorant', 'ingame')], T)
+    expect(s.due).toBeNull()
+    s = run([tick(41 * MIN, 'valorant', 'menus')], T, s)
+    expect(s.due?.reason).toBe('match')
+  })
+
+  it('a skipped set comes back after the next match, not on the spot', () => {
+    let s = run([...play(0, 30, 'valorant', 'menus'), { type: 'set_skipped', now: 31 * MIN }, ...play(31, 35, 'valorant', 'menus')], T)
+    expect(s.due).toBeNull()
+    s = run([...play(36, 40, 'valorant', 'ingame'), tick(41 * MIN, 'valorant', 'menus')], T, s)
+    expect(s.due?.reason).toBe('match')
   })
 })

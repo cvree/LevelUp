@@ -89,6 +89,7 @@ summaries of their taste from other chats; screenshots described in words._
 
 Lasting preferences from PR reviews, newest first. Format: `YYYY-MM-DD · rule · (PR link)`.
 
+- 2026-12-24 · No game open, no alarm: "If a game is not opened do not run the alarm by default. If opened let's get timers going on the user setup." LevelUp is something you "forget" until you play. · (PR_LINK)
 - 2026-12-23 · The website should be "undeniably good, usable, interesting, powerful": something you play, running the app's own code. · ([PR 31](https://github.com/cvree/LevelUp/pull/31))
 - 2026-12-23 · Design for the Overwatch player with a PC and a phone who says "fk it might as well do them", and the streamer "held accountable
   by chat". Cut every step between the match and the set, and give "utter dopamine" while staying "tasteful, elegant & classy" and "utterly cool". Every rep
