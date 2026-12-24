@@ -33,7 +33,7 @@ import { SoundPrintStore } from './sound-prints'
 import { OW_PROFILE_HOST, RankService, RankStore, fetchProfileRanks } from './rank'
 import { valorantMatchPhase } from './riot-local'
 import { UpdateRunner, type UpdateEngine } from './updater'
-import { detectDistribution, STARTUP_SETTINGS_URI } from './distribution'
+import { detectDistribution, leaveAtStartupLaunch, STARTUP_SETTINGS_URI } from './distribution'
 import { createElectronEngine, createFakeEngine } from './update-engine'
 import { MIN_SIZE, placeWindow, readWindowState, type WindowState } from './window-state'
 
@@ -858,6 +858,11 @@ function createWindow(): void {
     }
   })
   maximizeOnShow = place.maximized
+  // Windows signing out, restarting, or the Store closing LevelUp to update it: let it go, never hide to the tray.
+  // (Electron skips before-quit in these cases on Windows.)
+  win.on('session-end', () => {
+    quitting = true
+  })
   win.on('close', (e) => {
     try {
       const state: WindowState = { ...win.getNormalBounds(), maximized: maximizeOnShow || win.isMaximized() }
@@ -908,6 +913,11 @@ app.whenReady().then(() => {
   if (migration?.kind === 'migrated') log.add({ type: 'storage.migrated', data: { files: migration.files } })
   if (migration?.kind === 'failed') warn(`Couldn't move your data to the LevelUp folder, so it stays where it was: ${migration.error}`)
   store = new SettingsStore(app.getPath('userData'), warn)
+  if (leaveAtStartupLaunch({ distribution, startedHidden, autoStart: store.get().autoStart, onboarded: store.get().onboarded })) {
+    log.add({ type: 'app.startup_declined', data: {} })
+    app.quit()
+    return
+  }
   history = new HistoryStore(app.getPath('userData'), warn)
   active = new ActiveSessionStore(app.getPath('userData'), warn)
   flex = new FlexStore(app.getPath('userData'), flexProtector)
