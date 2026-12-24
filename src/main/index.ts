@@ -231,22 +231,31 @@ let autoStartWarned = false
 let tray: Tray | null = null
 let quitting = false
 
+/** The window should be maximized the first time it is shown (Electron's maximize() would show it right away). */
+let maximizeOnShow = false
+/** The alarm or the quit guard brought LevelUp out of the tray, so it goes back there afterwards. */
+let raisedFromTray = false
+/** The page stopped answering, so it can't show the quit guard. */
+let pageStuck = false
+
 /**
- * Quitting while a game is open is harder (cv, 2026-12-21: "make closing the application harder if the user is on a
- * video game ... if the user is closing with no apps open / games. ok fair"). With a game running, LevelUp comes to
- * the front and asks; quitting then takes a 3-second hold. With no game open it just quits. Windows shutting down,
- * signing out and updates are never held up: this only guards the tray's Quit and closing the window without a tray.
+ * Quitting always asks first and takes a short hold (cv, 2026-12-24: "when closing / quitting program make it a little
+ * harder"), longer while a game is open. Windows shutting down, signing out and updates are never held up: this only
+ * guards the tray's Quit and closing the window without a tray. If the page can't ask, LevelUp just quits.
  */
 function requestQuit(): void {
-  const game = coach?.view().game ?? null
-  if (game && mainWindow && !mainWindow.isDestroyed()) {
-    log.add({ type: 'app.quit_guarded', data: { game } })
-    focusMain()
-    mainWindow.webContents.send(IPC.quitGuard, game)
+  const w = mainWindow
+  if (!w || w.isDestroyed() || w.webContents.isCrashed() || pageStuck) {
+    quitting = true
+    app.quit()
     return
   }
-  quitting = true
-  app.quit()
+  const game = coach?.view().game ?? null
+  log.add({ type: 'app.quit_guarded', data: { game } })
+  const fromTray = raisedFromTray || !w.isVisible()
+  focusMain()
+  raisedFromTray = fromTray
+  w.webContents.send(IPC.quitGuard, game)
 }
 /** A tray icon so LevelUp can keep running quietly while you work or play. Closing the window hides it there. */
 function createTray(): void {
@@ -267,11 +276,27 @@ function createTray(): void {
   }
 }
 
+function showWindow(w: BrowserWindow): void {
+  if (maximizeOnShow) {
+    maximizeOnShow = false
+    w.maximize()
+  }
+  w.show()
+}
+
 function focusMain(): void {
   if (!mainWindow) return
+  raisedFromTray = false
   if (mainWindow.isMinimized()) mainWindow.restore()
-  mainWindow.show()
+  showWindow(mainWindow)
   mainWindow.focus()
+}
+
+/** Out of the way: back to the tray if that's where LevelUp came from, otherwise minimized. */
+function stepAside(): void {
+  if (raisedFromTray && tray) mainWindow?.hide()
+  else mainWindow?.minimize()
+  raisedFromTray = false
 }
 
 /**
@@ -282,8 +307,9 @@ function focusMain(): void {
 function bringToFront(): void {
   const w = mainWindow
   if (!w) return
+  if (!w.isVisible()) raisedFromTray = true
   w.setAlwaysOnTop(true, 'screen-saver')
-  w.show()
+  showWindow(w)
   if (!w.isFocused() && process.platform === 'win32') {
     w.minimize()
     w.restore()
@@ -384,7 +410,8 @@ let systemInfo: Promise<SystemInfo> | null = null
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  app.on('second-instance', () => focusMain())
+  // Opening LevelUp again brings it up. A second start at sign-in (--hidden) stays out of sight.
+  app.on('second-instance', (_e, argv) => { if (!argv.includes('--hidden')) focusMain() })
 }
 
 function hardenSession(): void {
@@ -517,7 +544,13 @@ function registerIpc(): void {
     log.add({ type: 'coach.sound_learned', data: { game, prints: p.map((x) => x.count) } })
     return p
   })
-  // The quit guard's 3-second hold finished: quit for real.
+  // "Keep LevelUp running": back to the tray if that's where Quit was clicked.
+  handle(IPC.quitKeep, () => {
+    log.add({ type: 'app.quit_kept', data: {} })
+    if (raisedFromTray) mainWindow?.hide()
+    raisedFromTray = false
+  })
+  // The quit guard's hold finished: quit for real.
   handle(IPC.quitConfirm, () => {
     log.add({ type: 'app.quit_confirmed', data: { game: coach.view().game } })
     quitting = true
@@ -527,7 +560,7 @@ function registerIpc(): void {
     log.add({ type: 'coach.not_over', data: {} })
     const v = coach.input({ type: 'not_over' })
     // Out of the way, so the game comes back.
-    if (!E2E) mainWindow?.minimize()
+    if (!E2E) stepAside()
     return v
   })
   handle(IPC.coachSetDone, (_e, skipped) => {
@@ -535,13 +568,13 @@ function registerIpc(): void {
     const v = coach.input({ type: z.boolean().parse(skipped) ? 'set_skipped' : 'set_done' })
     log.add({ type: 'coach.set_done', data: { mode: v.mode, skipped } })
     // Skipped: straight back to the game. A finished set shows its moment first, then asks for coachBack.
-    if (skipped && wasGame && !E2E) mainWindow?.minimize()
+    if (skipped && wasGame && !E2E) stepAside()
     return v
   })
   // The finish moment is over: out of the way, so whatever you were doing before the alarm comes back.
   handle(IPC.coachBack, () => {
     log.add({ type: 'coach.back', data: {} })
-    if (!E2E) mainWindow?.minimize()
+    if (!E2E) stepAside()
   })
   ipcMain.on(IPC.coachBusy, (e, busy) => {
     if (trustedSender(e)) coach.input({ type: 'busy', busy: busy === true })
@@ -824,10 +857,10 @@ function createWindow(): void {
       backgroundThrottling: false
     }
   })
-  if (place.maximized) win.maximize()
+  maximizeOnShow = place.maximized
   win.on('close', (e) => {
     try {
-      const state: WindowState = { ...win.getNormalBounds(), maximized: win.isMaximized() }
+      const state: WindowState = { ...win.getNormalBounds(), maximized: maximizeOnShow || win.isMaximized() }
       writeFileAtomic(stateFile, JSON.stringify(state))
     } catch {
       /* the window just opens at the default size next time */
@@ -838,8 +871,8 @@ function createWindow(): void {
       win.hide()
       // In the tray with nothing going on: a good moment for a downloaded update.
       updater?.installIfQuiet()
-    } else if (!quitting && coach?.view().game) {
-      // No tray: closing the window would quit, so a running game makes it ask first.
+    } else if (!quitting) {
+      // No tray: closing the window would quit, so it asks first.
       e.preventDefault()
       requestQuit()
     }
@@ -855,9 +888,12 @@ function createWindow(): void {
   win.once('ready-to-show', () => {
     startup.windowReadyMs = Date.now() - processStart
     log.add({ type: 'app.window_ready', data: { ms: startup.windowReadyMs } })
-    if (process.env.READYUP_HIDDEN !== '1' && !startedHidden) win.show()
+    // Hidden at sign-in, except until setup is done: nobody should install LevelUp and never see it.
+    if (process.env.READYUP_HIDDEN !== '1' && (!startedHidden || !store.get().onboarded)) showWindow(win)
   })
   win.webContents.on('render-process-gone', (_e, details) => log.add({ type: 'renderer.gone', data: { reason: details.reason } }))
+  win.on('unresponsive', () => { pageStuck = true })
+  win.on('responsive', () => { pageStuck = false })
   win.on('closed', () => {
     mainWindow = null
   })

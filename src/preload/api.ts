@@ -95,8 +95,10 @@ export interface ReadyUpApi {
   coachSnooze(): Promise<CoachView>
   /** The match end was a false alarm: take it back and keep playing. */
   coachNotOver(): Promise<CoachView>
-  /** Quit was asked for while a game is open: show the guard (the game's name). */
-  onQuitGuard(cb: (game: string) => void): () => void
+  /** Quit was asked for: show the guard, with the open game's name if there is one. */
+  onQuitGuard(cb: (game: string | null) => void): () => void
+  /** The guard's "Keep LevelUp running": goes back to the tray if it came from there. */
+  quitKeep(): Promise<void>
   /** The guard's hold finished: quit LevelUp. */
   quitConfirm(): Promise<void>
   /** The screen saw a match end: keep the sound around it as a print for this game. */
