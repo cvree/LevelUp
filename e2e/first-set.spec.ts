@@ -5,8 +5,8 @@ import { launch } from './app'
 test('first run ends in a real camera-counted set, before any focus block', async () => {
   const { app, win } = await launch()
   try {
-    await expect(win.getByRole('heading', { name: /Study, move,/ })).toBeVisible()
-    for (const step of ['This is a good place to start.', 'Which game do you play?', 'Try it now.']) {
+    await expect(win.getByRole('heading', { name: /Match ends/ })).toBeVisible()
+    for (const step of ['Pick your move.', 'What do you play?', 'When is set time?', 'Now forget about it.', 'Try it now']) {
       await win.keyboard.press('Enter')
       await expect(win.getByText(step)).toBeVisible()
     }
@@ -34,8 +34,8 @@ test('first run ends in a real camera-counted set, before any focus block', asyn
 test('backing out of the first set leaves no mark', async () => {
   const { app, win } = await launch()
   try {
-    await expect(win.getByRole('heading', { name: /Study, move,/ })).toBeVisible()
-    for (let i = 0; i < 3; i++) await win.keyboard.press('Enter')
+    await expect(win.getByRole('heading', { name: /Match ends/ })).toBeVisible()
+    for (let i = 0; i < 5; i++) await win.keyboard.press('Enter')
     await win.getByRole('button', { name: /Do 5 push-ups/ }).click()
     await expect(win.getByText("Let's set up your camera")).toBeVisible()
     await win.keyboard.press('Escape')

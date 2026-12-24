@@ -114,6 +114,7 @@ export function Settings(): React.JSX.Element {
               setExported(res.ok ? `Saved to ${res.path}` : res.reason === 'cancelled' ? null : `Couldn't save: ${res.message ?? ''}`)
             }}>Export history…</button>
             <button className="btn" onClick={() => C.go('diagnostics')}>Diagnostics</button>
+            <button className="btn" onClick={() => C.go('onboarding')}>Play the intro again</button>
             <button className="btn danger" onClick={() => setConfirmDelete(true)}>Delete everything…</button>
           </div>
           {exported && <p className="fine" role="status">{exported}</p>}

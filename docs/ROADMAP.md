@@ -173,6 +173,11 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
 - [x] **Chat sees the debt.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) The stream widget shows the set owed, how long it has waited and the snoozes, then PAID, FLAWLESS or DODGED.
   A viewer's challenge joins the set you owe: their exercise, the higher count.
 - [x] **Just a set.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) From Home (D) without a focus block; Home's main action while a game is open.
+- [~] **First run with demos.** ([PR 38](https://github.com/cvree/LevelUp/pull/38)) cv (2026-12-24): "when user uses app first time they must get utterly onboarded.
+  super easy to follow videos extremely short ... 2-8 seconds max each. Attached with instructions and user choices." Six steps, each
+  with a 6 to 7 second looping demo, one instruction and one choice (number keys pick, Enter moves on), ending in the real 5-rep set.
+  The demos are drawn live (`src/renderer/src/ui/demo/`), so they follow the exercise, game and timer picked, and the rep demo is judged by the
+  real counter. Reduced motion shows a still per instruction. Settings → Your data → "Play the intro again".
 - [~] **Alarms only while a game is open, and a play timer.** ([PR 37](https://github.com/cvree/LevelUp/pull/37)) cv (2026-12-24): "If a game is not opened do not run the
   alarm by default. If opened let's get timers going on the user setup." The work loop is off unless switched on
   (`coach.ringWithoutGame`; the old always-on value is dropped). New choice "On a play timer" (`ringOn: 'time'`, 45 min default):

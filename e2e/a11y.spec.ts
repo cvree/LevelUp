@@ -20,7 +20,11 @@ test('every screen passes automated WCAG 2.1 AA checks (serious and critical)', 
   const issues: string[] = []
   try {
     await win.getByRole('button', { name: /Get started/ }).waitFor()
-    issues.push(...(await audit(win, 'onboarding')))
+    for (const step of ['Hello', 'Your move', 'Your game', 'Set time', 'Out of sight', 'First set']) {
+      await expect(win.locator('.onb-steps [aria-current="step"]')).toHaveText(step)
+      issues.push(...(await audit(win, `onboarding: ${step}`)))
+      if (step !== 'First set') await win.keyboard.press('Enter')
+    }
     await win.getByRole('button', { name: 'Skip setup' }).click()
     await win.locator('.lobby').waitFor()
     issues.push(...(await audit(win, 'lobby')))
