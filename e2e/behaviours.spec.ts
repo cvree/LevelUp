@@ -100,20 +100,33 @@ test('one-click games: a preset adds its launcher link, becomes the default, and
 })
 
 test('Delete everything clears history and settings and returns to first-run setup', async () => {
-  const { app, win, userData } = await launch()
+  const ini = join(mkdtempSync(join(tmpdir(), 'levelup-ow-')), 'Settings_v0.ini')
+  const original = '[Render.13]\r\nFrameRateCap = "240"\r\n'
+  writeFileSync(ini, original)
+  const { app, win, userData } = await launch({ env: { READYUP_E2E_OW_SETTINGS: ini } })
+  let phoneCode = ''
   try {
     await toLobby(win)
+    await win.evaluate(() => window.readyup.updateSettings({ fpsLock: { overwatch: true, fps: 20 } }))
+    await expect.poll(() => readFileSync(ini, 'utf8')).toContain('"20"')
+    phoneCode = readFileSync(join(userData, 'phone.json'), 'utf8')
+    writeFileSync(join(userData, 'history.json.corrupt-1766600000000'), '{}')
+    writeFileSync(join(userData, 'twitch-token.bin'), 'x')
     await win.getByRole('button', { name: 'Settings', exact: true }).click()
     await win.getByRole('button', { name: 'Delete everything…' }).click()
     await win.getByRole('dialog').getByRole('button', { name: 'Delete everything' }).click()
     await expect(win.getByRole('button', { name: 'Skip setup' })).toBeVisible()
+    // Overwatch's own frame rate is back straight away, not at the next start.
+    expect(readFileSync(ini, 'utf8')).toBe(original)
   } finally {
     await app.close()
   }
   // Deleting removes the settings file; if it exists again it must be a fresh, un-onboarded one.
   const path = join(userData, 'settings.json')
   if (existsSync(path)) expect(JSON.parse(readFileSync(path, 'utf8')).onboarded).toBe(false)
-  expect(existsSync(join(userData, 'history.json'))).toBe(false)
+  for (const gone of ['history.json', 'history.json.corrupt-1766600000000', 'twitch-token.bin']) expect(existsSync(join(userData, gone)), gone).toBe(false)
+  // Phones that were paired need the new code.
+  expect(readFileSync(join(userData, 'phone.json'), 'utf8')).not.toBe(phoneCode)
 })
 
 test('completion moment: full motion animates; reduced motion uses the calm version', async () => {

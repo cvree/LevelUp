@@ -245,7 +245,7 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
   (loopback, granted only while the coach listens; the screen track is dropped) as 24 band-loudness numbers ten times a
   second, last 12 s in memory. Each screen-confirmed end keeps the loudest new 2 s as a "sound print" for that game
   (`packages/session/src/match-sound.ts`, `sound-prints.json`, no audio). After two matches agree, the sound alone ends
-  a match, which covers exclusive full screen. Delete all data removes the prints.
+  a match, which covers exclusive full screen. Delete everything removes the prints.
 - [~] **Loss = more reps.** ([PR 15](https://github.com/cvree/LevelUp/pull/15)) cv (2026-12-18): "A loss costs 15 pushups and a win costs 8. Tilt turns into
   gains." The end screen's gold VICTORY or red DEFEAT picks the set after the match (`coachSet` in
   `packages/session/src/coach.ts`); any loss since your last set makes it a defeat set. Unknown results (hotkey, game closed,
@@ -356,6 +356,15 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
 - [ ] `needs-cv` Flash and test on real hardware.
 
 ## Phase 7: Ship it properly
+
+- [~] **Security and safety check.** ([PR 40](https://github.com/cvree/LevelUp/pull/40)) cv (2026-12-24): "Check the security and safety. Improve". Delete everything now
+  deletes everything; the FPS lock gives your frame rate back when switched off mid-game and on uninstall; the phone camera
+  has its own pairing code; the privacy policy matches the app; Electron is current; the release job that runs third-party
+  code no longer holds the Store secrets or write access; a health note sits in setup and Settings.
+- [ ] `needs-cv` **Account safety**: two-factor sign-in on GitHub, branch protection on `main`, Dependabot alerts. The unsigned
+  installer's updates are only as safe as the GitHub account.
+- [ ] `needs-cv` **Register LevelUp with Riot** (developer.riotgames.com): Riot asks every VALORANT product to register.
+- Don't build an FPS lock for Marvel Rivals. Its rules forbid editing the graphics `.ini` files, so players could be banned.
 
 - [~] **Microsoft Store package (free signing, no SmartScreen).** ([PR 13](https://github.com/cvree/LevelUp/pull/13)) cv (2026-12-18): "i don't want to pay $10 a month ...
   yes go through microsoft store then". The Store signs and updates it. `scripts/store-package.mjs` builds an x64 + arm64

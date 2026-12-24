@@ -11,6 +11,11 @@ export function parseRegQuery(output: string): Record<string, string> {
   return out
 }
 
+/** Windows' own tools by full path, so a program with the same name in another folder is never run instead. */
+export function system32(exe: string, env: NodeJS.ProcessEnv = process.env): string {
+  return `${env.SystemRoot ?? 'C:\\Windows'}\\System32\\${exe}`
+}
+
 export interface WindowsVersion {
   osName: string
   osVersion: string | null

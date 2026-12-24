@@ -59,4 +59,7 @@ when no webcam works, the camera card offers **Use your phone instead**.
 - Video goes straight from phone to PC (WebRTC) on your home network. No relay servers are set up, so it can't leave the network.
 - It's used live for counting and never saved, on the phone or the PC.
 - The page only answers phones on your home network that have the secret code from the QR. **New code** unpairs every phone.
+- The camera has a code of its own, separate from the phone view's. The phone view is plain HTTP, so someone snooping on your
+  Wi-Fi could see its code; that code can't open the camera. If your phone was paired before the two were split, scan the
+  camera QR code once more.
 - Switch it off any time: the QR sheet → **Turn off phone camera**.

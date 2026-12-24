@@ -25,7 +25,7 @@ const ANSWER_TIMEOUT_MS = 15_000
 const PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; media-src 'self' blob: mediastream:; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 export interface PhoneCameraHooks {
-  /** Is this the current pairing code (shared with the phone view)? */
+  /** Is this the phone camera's current pairing code? */
   keyMatches: (key: string | undefined) => boolean
   /** Counts a wrong path from this address; true once it has tried too many. */
   tooMany: (from: string) => boolean
