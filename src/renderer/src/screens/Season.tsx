@@ -40,7 +40,7 @@ export function Season(): React.JSX.Element {
     Escape: () => (editing ? setEditing(false) : C.go('lobby'))
   }, ['Enter'])
 
-  if (!rank || !t) return <Shell title="Season"><p className="lead">Loading…</p></Shell>
+  if (!rank || !t) return <Shell title="Rank"><p className="lead">Loading…</p></Shell>
   const now = C.now()
   const progress = progressState(history, now, settings.dailyQuota)
   const fighter = fighterState(history, now, new Set(progress.days.filter((d) => d.missed && !d.frozen).map((d) => d.key)))
@@ -49,7 +49,7 @@ export function Season(): React.JSX.Element {
   const season = rank.file.season
 
   return (
-    <Shell title="Season">
+    <Shell title="Rank">
       <div className="lobby-grid season-grid">
         <section className="season">
           <p className="eyebrow">Season track · Overwatch{season.number !== null ? ` · season ${season.number}` : ''}</p>
@@ -71,7 +71,7 @@ export function Season(): React.JSX.Element {
                 </button>
                 {profileOn
                   ? <button className="btn ghost" onClick={() => setEditing(true)}>Type it in instead <Kbd>S</Kbd></button>
-                  : <button className="btn ghost" onClick={() => C.go('settings')}>Read it from my Blizzard profile</button>}
+                  : <button className="btn ghost" onClick={() => C.goSettings('games')}>Read it from my Blizzard profile</button>}
               </div>
             )}
           <ProfileStatus />
@@ -135,7 +135,7 @@ function GymMatch({ e }: { e: GymEvent }): React.JSX.Element {
   return (
     <li className={`gym-match ${e.kind}`}>
       <span className="gm-kind">{word}{e.placement ? ' · placement' : ''}</span>
-      <span className="gm-why">{e.parts.map((p) => p.label).join(' · ')}</span>
+      <span className="gm-why">{e.kind === 'decay' ? 'Quota not met' : e.parts.map((p) => p.label).join(' · ')}</span>
       <span className="gm-when">{when}</span>
       <b className="gm-sr">{e.delta >= 0 ? '+' : '−'}{Math.abs(e.delta)}</b>
     </li>
@@ -163,7 +163,7 @@ function RungRow({ r, reps, goal, unit }: { r: Rung; reps: number; goal: boolean
     <li className={`rung t-${r.tier} is-${state} ${goal ? 'is-goal' : ''}`} data-testid={`rung-${r.tier}`} data-state={state}>
       <span className="rung-tier">{TIER_NAME[r.tier]}{goal && <span className="rung-goal">Goal</span>}</span>
       <span className="rung-gear">{r.name}</span>
-      <span className="rung-lanes" aria-label={words}>
+      <span className="rung-lanes" role="img" aria-label={words}>
         <span className={`lane lane-rank ${r.rankReached ? 'on' : ''}`} aria-hidden="true">Rank</span>
         <span className={`lane lane-gym ${r.gymReached ? 'on' : ''}`} aria-hidden="true"><i style={{ width: `${Math.round(gym * 100)}%` }} />Gym</span>
       </span>

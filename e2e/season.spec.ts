@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { blockedRequests, launch, mainEvents, toLobby } from './app'
+import { blockedRequests, launch, mainEvents, toLobby, openSettings } from './app'
 
 type Ctl = { __readyup: { controller: { updateSettings(p: object): Promise<unknown> } } }
 
@@ -30,7 +30,7 @@ test('season track: type your rank in, gear goes on only where rank and reps bot
     await toLobby(win)
     await win.evaluate(() => (window as unknown as Ctl).__readyup.controller.updateSettings({ motion: 'full' }))
     // The task field has focus on Home, so R would type: the button is the path here.
-    await win.getByTestId('season-open').click()
+    await win.getByRole('button', { name: 'Rank', exact: true }).click()
     await expect(win.getByRole('heading', { name: /Gym rat to Grandmaster/i })).toBeVisible()
     await expect(win.getByTestId('track-line')).toContainText('Add your rank')
     await expect(win.getByTestId('worn-count')).toContainText('0')
@@ -89,7 +89,7 @@ test('season track: reads the public profile only once switched on, and says whe
   const { app, win } = await launch({ userData: seed(), env: { READYUP_E2E_OW_PROFILE_BASE: base } })
   try {
     await toLobby(win)
-    await win.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(win, 'Games')
     await win.getByTestId('rank-battletag').fill('Cvee 1234')
     await win.getByTestId('rank-battletag').press('Enter')
     await expect(win.getByRole('alert')).toContainText("doesn't look like a BattleTag")

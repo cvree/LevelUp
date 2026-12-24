@@ -1,83 +1,157 @@
 import { useState } from 'react'
 import { EXERCISE_NAMES, exerciseById } from '@readyup/exercise'
-import { formatClock, weekStrip, weekTotals, type SessionRecord } from '@readyup/session'
+import {
+  activityWeeks, careerTotals, cleanStreak, formatClock, isFlawless, isSetOnly, isSkipped, localDayKey, type ActivityDay, type GymEvent, type SessionRecord
+} from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
-import { Sheet, Shell, useKeys } from '../ui/kit'
+import { Kbd, Sheet, Shell, useKeys } from '../ui/kit'
 import { moveSummary, taskWord } from './common'
 
+const PAGE = 20
+
+/** Your match history: every set with its result and what it did to your rank, under twelve weeks of days. */
 export function History(): React.JSX.Element {
   const history = useStore((s) => s.history)
+  const active = useStore((s) => s.active)
+  const quota = useStore((s) => s.settings.dailyQuota)
   const [open, setOpen] = useState<string | null>(null)
-  useKeys({ Escape: () => C.go('lobby') })
+  const [shown, setShown] = useState(PAGE)
+  const empty = history.length === 0
+  const first = (): void => (active ? C.go('lobby') : void C.startJustASet())
+  useKeys({ Escape: () => C.go('lobby'), ...(empty ? { Enter: first } : {}) })
   const t = C.now()
-  const days = weekStrip(history, t)
-  const totals = weekTotals(history, t)
-  const recent = [...history].sort((a, b) => b.completedAt - a.completedAt).slice(0, 30)
+
+  if (empty) {
+    return (
+      <Shell title="History">
+        <section className="history">
+          <p className="eyebrow">Match history</p>
+          <h1 className="display">Nothing yet. One set fixes that.</h1>
+          <p className="lead">Every set lands here with its reps, the match before it and what it did to your gym rank.</p>
+          <div className="row"><button className="btn primary big" onClick={first}>{active ? 'Back to your ready check' : 'Do a set'} <Kbd>Enter</Kbd></button></div>
+        </section>
+      </Shell>
+    )
+  }
+
+  const totals = careerTotals(history)
+  const sr = new Map(C.gym().events.filter((e) => e.sessionId !== null).map((e) => [e.sessionId, e]))
+  const sorted = [...history].sort((a, b) => b.completedAt - a.completedAt)
   const selected = history.find((s) => s.id === open) ?? null
+  const hours = totals.focusMs / 3_600_000
+  const clean = cleanStreak(history).best
+  const tiles: Array<[string, string]> = [
+    [String(totals.sets), totals.sets === 1 ? 'set' : 'sets'],
+    [String(totals.bestDay), 'best day'],
+    ...(clean > 0 ? [[String(clean), 'clean in a row']] as Array<[string, string]> : []),
+    ...(totals.wins + totals.losses > 0 ? [[`${totals.wins}–${totals.losses}`, 'wins and losses']] as Array<[string, string]> : []),
+    [hours >= 10 ? `${Math.round(hours)} h` : `${Math.round(totals.focusMs / 60_000)} min`, 'focused']
+  ]
   return (
     <Shell title="History">
       <section className="history">
-        <p className="eyebrow">Last 7 days</p>
-        <h1 className="h1">{totals.readyChecks === 0 ? 'Your first ready check is waiting.' : `${totals.readyChecks} ready check${totals.readyChecks === 1 ? '' : 's'} this week`}</h1>
-        <ol className="week" aria-label="Ready checks per day">
-          {days.map((d) => (
-            <li key={d.key} className={`${d.isToday ? 'today' : ''} ${d.readyChecks ? 'has' : ''}`} aria-label={`${d.label}: ${d.readyChecks} ready check${d.readyChecks === 1 ? '' : 's'}`}>
-              <span className="day-mark" aria-hidden="true">{d.readyChecks > 1 ? d.readyChecks : ''}</span>
-              <span className="day-label" aria-hidden="true">{d.label}</span>
-            </li>
-          ))}
-        </ol>
-        <p className="quiet-line">
-          {Math.round(totals.focusMs / 60000)} min focused (measured)
-          {Object.entries(totals.cameraReps).filter(([, n]) => n > 0).map(([id, n]) => ` · ${n} ${exerciseById(id).copy.unit} camera-counted`).join('')}
-          {totals.corrections ? ` · ${totals.corrections} correction${totals.corrections === 1 ? '' : 's'}` : ''}
-          {totals.overrides ? ` · ${totals.overrides} override${totals.overrides === 1 ? '' : 's'}` : ''}
-          {totals.gameSessions ? ` · ${totals.gameSessions} game session${totals.gameSessions === 1 ? '' : 's'}` : ''}
-        </p>
-
-        <h2 className="h2">Recent sessions</h2>
-        {recent.length === 0 && <p className="lead muted">Finished sessions show up here as one mark per day. No charts to fill, no streak to protect.</p>}
-        <ul className="sessions">
-          {recent.map((s) => (
-            <li key={s.id}>
-              <button className="session-row" onClick={() => setOpen(s.id)}>
-                <span className="when">{new Date(s.completedAt).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>
-                <span className="what">{s.task || 'Focus session'}{s.status === 'ended_early' && <span className="badge">ended early</span>}{s.move.override && <span className="badge">override</span>}</span>
-                <span className="mono">{formatClock(s.focus.measuredMs)} · {s.status === 'ready' ? (s.move.override ? 'override' : `${s.move.cameraCounted} ${exerciseById(s.move.exerciseId).copy.unit}`) : '—'}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <p className="eyebrow">Match history</p>
+        <h1 className="display">{totals.reps.toLocaleString()} <em>{totals.reps === 1 ? 'rep' : 'reps'}</em></h1>
+        <p className="lead">All of them counted by the camera.</p>
+        <dl className="career" data-testid="career">
+          {tiles.map(([v, k]) => <div key={k}><dt>{v}</dt><dd>{k}</dd></div>)}
+        </dl>
+        <Activity weeks={activityWeeks(history, t, quota)} quota={quota} />
+        {byDay(sorted.slice(0, shown), t).map(([day, records]) => (
+          <section key={day} className="day" aria-label={day}>
+            <h2 className="day-head"><span>{day}</span><span>{records.reduce((n, r) => n + r.move.cameraCounted, 0)} reps</span></h2>
+            <ul className="sessions">
+              {records.map((r) => <Row key={r.id} r={r} ev={sr.get(r.id)} onOpen={() => setOpen(r.id)} />)}
+            </ul>
+          </section>
+        ))}
+        {sorted.length > shown && <div className="row"><button className="btn" onClick={() => setShown(shown + PAGE)}>Show {Math.min(PAGE, sorted.length - shown)} more</button></div>}
       </section>
       <Details record={selected} onClose={() => setOpen(null)} />
     </Shell>
   )
 }
 
-function Details({ record, onClose }: { record: SessionRecord | null; onClose: () => void }): React.JSX.Element {
-  const r = record
+/** Twelve weeks of days. The brighter the square, the further past your quota you went. */
+function Activity({ weeks, quota }: { weeks: ActivityDay[][]; quota: number }): React.JSX.Element {
+  const past = weeks.flat().filter((d) => !d.future)
+  const met = past.filter((d) => d.level >= 3).length
   return (
-    <Sheet open={!!r} title="Session details" onClose={onClose} actions={<button className="btn primary" onClick={onClose}>Close</button>}>
+    <figure className="activity">
+      <div className="activity-grid" role="img" aria-label={`The last ${weeks.length} weeks: quota met on ${met} ${met === 1 ? 'day' : 'days'}.`}>
+        {weeks.flat().map((d) => (
+          <i key={d.key} className={`l${d.level} ${d.isToday ? 'today' : ''} ${d.future ? 'future' : ''}`}
+            title={d.future ? undefined : `${new Date(d.t).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}: ${d.reps} ${d.reps === 1 ? 'rep' : 'reps'}`} />
+        ))}
+      </div>
+      <figcaption>
+        <span><b>{met}</b> {met === 1 ? 'day' : 'days'} at quota in {weeks.length} weeks</span>
+        <span className="activity-key" aria-hidden="true">0 {[0, 1, 2, 3, 4].map((l) => <i key={l} className={`l${l}`} />)} {quota * 2}+ reps</span>
+      </figcaption>
+    </figure>
+  )
+}
+
+function byDay(records: readonly SessionRecord[], now: number): Array<[string, SessionRecord[]]> {
+  const today = new Date(now)
+  const yesterday = localDayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1, 12).getTime())
+  const days = new Map<string, SessionRecord[]>()
+  for (const r of records) {
+    const key = localDayKey(r.completedAt)
+    const name = key === localDayKey(now) ? 'Today' : key === yesterday ? 'Yesterday'
+      : new Date(r.completedAt).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', ...(new Date(r.completedAt).getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) })
+    days.set(name, [...(days.get(name) ?? []), r])
+  }
+  return [...days]
+}
+
+function Row({ r, ev, onOpen }: { r: SessionRecord; ev: GymEvent | undefined; onOpen: () => void }): React.JSX.Element {
+  const result = r.matches.find((m) => m.result !== null)?.result ?? null
+  const skipped = isSkipped(r.move)
+  const reps = `${r.move.cameraCounted} ${exerciseById(r.move.exerciseId).copy.unit}`
+  const delta = ev && ev.kind !== 'unranked' ? ev.delta : null
+  return (
+    <li>
+      <button className={`session-row ${result ?? ''} ${skipped ? 'skipped' : ''}`} onClick={onOpen}>
+        <span className="when">{new Date(r.completedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</span>
+        <span className="what">
+          <b>{skipped ? 'Set skipped' : r.status === 'ended_early' && r.move.cameraCounted === 0 ? 'Ended early' : r.move.override ? 'Override' : reps}</b>
+          {isFlawless(r.move) && <span className="badge flawless">Flawless</span>}
+          <small>{r.task || (isSetOnly(r) ? 'Just a set' : 'Focus session')}{r.focus.measuredMs > 0 ? ` · ${formatClock(r.focus.measuredMs)} focused` : ''}</small>
+        </span>
+        <span className="result">{result === 'win' ? 'Victory' : result === 'loss' ? 'Defeat' : result === 'draw' ? 'Draw' : ''}</span>
+        <span className={`sr ${delta !== null && delta < 0 ? 'neg' : ''}`}>{delta === null ? '' : `${delta < 0 ? '−' : '+'}${Math.abs(delta)} SR`}</span>
+      </button>
+    </li>
+  )
+}
+
+const RESULT = { win: 'Victory', loss: 'Defeat', draw: 'Draw' } as const
+
+function Details({ record: r, onClose }: { record: SessionRecord | null; onClose: () => void }): React.JSX.Element {
+  return (
+    <Sheet open={!!r} title={r ? new Date(r.completedAt).toLocaleString(undefined, { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''} onClose={onClose}
+      actions={<button className="btn primary" onClick={onClose} data-autofocus>Close</button>}>
       {r && (
         <>
           <dl className="details">
-            <div><dt>Focus</dt><dd>{formatClock(r.focus.measuredMs)} measured of {formatClock(r.focus.targetMs)}{r.focus.pauseCount ? ` · ${r.focus.pauseCount} pause${r.focus.pauseCount === 1 ? '' : 's'}` : ''}{r.focus.endedEarly ? ' · ended early' : ''}</dd></div>
-            <div><dt>Task</dt><dd>{r.task || '—'} · {taskWord(r.taskResult)}</dd></div>
-            <div><dt>Move</dt><dd>{EXERCISE_NAMES[r.move.exerciseId] ?? r.move.exerciseId}: {moveSummary(r.move)}</dd></div>
+            <div><dt>Set</dt><dd>{EXERCISE_NAMES[r.move.exerciseId] ?? r.move.exerciseId}: {r.move.override || r.move.corrections.length ? moveSummary(r.move) : `${r.move.cameraCounted} of ${r.move.target}, camera-counted`}</dd></div>
+            {!isSetOnly(r) && <div><dt>Focus</dt><dd>{formatClock(r.focus.measuredMs)} measured of {formatClock(r.focus.targetMs)}{r.focus.pauseCount ? ` · ${r.focus.pauseCount} pause${r.focus.pauseCount === 1 ? '' : 's'}` : ''}{r.focus.endedEarly ? ' · ended early' : ''}</dd></div>}
+            {!isSetOnly(r) && <div><dt>Task</dt><dd>{r.task || 'No task named'} · {taskWord(r.taskResult)}</dd></div>}
             {r.move.corrections.length > 0 && (
               <div><dt>Corrections</dt><dd><ul className="plain">{r.move.corrections.map((c, i) => <li key={i}>{c.delta > 0 ? '+1' : '−1'} at {new Date(c.t).toLocaleTimeString()} (camera count was {c.cameraCountAtTime})</li>)}</ul></dd></div>
             )}
-            <div><dt>Game sessions</dt><dd>{r.launches.length ? r.launches.map((l) => `${l.gameName}${l.ok ? '' : ' (didn\'t open)'} at ${new Date(l.at).toLocaleTimeString()}`).join(', ') : 'None launched from LevelUp'}</dd></div>
-            <div><dt>Matches</dt><dd>{r.matches.length ? r.matches.map((m) => `${m.result ?? 'played'}${m.note ? ` (${m.note})` : ''}`).join(', ') : 'None logged'}</dd></div>
+            {r.launches.length > 0 && <div><dt>Played</dt><dd>{r.launches.map((l) => `${l.gameName}${l.ok ? '' : ' (didn\'t open)'} at ${new Date(l.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`).join(', ')}</dd></div>}
+            {r.matches.length > 0 && <div><dt>Match</dt><dd>{r.matches.map((m) => `${m.result ? RESULT[m.result] : 'Played'}${m.note ? ` (${m.note})` : ''}`).join(', ')}</dd></div>}
           </dl>
-          <p className="fine">Overwatch 2 and Marvel Rivals results come from the end screen when LevelUp reads one. Log any other match here.</p>
           <div className="row" role="group" aria-label="Log a match">
-            <span className="field-label">Log a match:</span>
+            <span className="field-label">Log a match</span>
             {(['win', 'loss', 'draw', null] as const).map((res) => (
-              <button key={String(res)} className="btn small" onClick={() => void C.logMatch(r.id, res)}>{res ?? 'Played'}</button>
+              <button key={String(res)} className="btn small" onClick={() => void C.logMatch(r.id, res)}>{res ? RESULT[res] : 'Just played'}</button>
             ))}
           </div>
+          <p className="fine">Overwatch 2 and Marvel Rivals results come from the end screen when LevelUp reads one. A match you log here is a note: it never changes your reps or SR.</p>
         </>
       )}
     </Sheet>

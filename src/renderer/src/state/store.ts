@@ -5,6 +5,8 @@ import { DEFAULT_SETTINGS, type ChallengeView, type CoachView, type RankView, ty
 export type Screen =
   | 'boot' | 'onboarding' | 'lobby' | 'focus' | 'review' | 'setup' | 'move' | 'ready' | 'history' | 'settings' | 'diagnostics' | 'flex' | 'alarm' | 'season' | 'setdone'
 
+export type SettingsTab = 'routine' | 'games' | 'alarms' | 'camera' | 'streaming' | 'app'
+
 /** A finished set between games: what the finish moment shows, and where it hands you back to. */
 export interface FinishedSet {
   id: string
@@ -19,6 +21,8 @@ export interface AppStore {
   /** Where camera setup returns to when it's finished. */
   returnTo: Screen | null
   settings: Settings
+  /** The Settings tab that's open. Kept while LevelUp runs, so coming back lands where you were. */
+  settingsTab: SettingsTab
   runtime: RuntimeConfig
   active: ActiveSession | null
   /** The active session was restored after a restart; the Lobby offers Resume or Discard. */
@@ -52,6 +56,7 @@ export const useStore = create<AppStore>(() => ({
   screen: 'boot',
   returnTo: null,
   settings: DEFAULT_SETTINGS,
+  settingsTab: 'routine',
   runtime: { timeScale: 1, e2e: false, distribution: 'source' },
   active: null,
   recovered: false,

@@ -3,7 +3,7 @@ import { FLEX_DELETE_ALL_PHRASE, type ChallengeView, type FpsLockView, type Phon
 import { EXERCISE_LIST, exerciseById } from '@readyup/exercise'
 import { RANKED_SET_REPS, OW_ROLES, OW_TIERS, ROLE_NAME, TIER_NAME, parseBattleTag } from '@readyup/session'
 import * as C from '../state/controller'
-import { useStore } from '../state/store'
+import { useStore, type SettingsTab } from '../state/store'
 import { HANDS_FREE_CAMERA_MINUTES } from './Alarm'
 import { playFanfare, playReadyChord, playRepTick, startAlarm } from '../state/sound'
 import { speak } from '../state/voice'
@@ -12,12 +12,47 @@ import { PhoneHelp, QrCode } from './PhoneCamera'
 import { GamesEditor } from './Games'
 import { StartWithWindows, UpdateSettings } from '../ui/Updates'
 
+const TABS: ReadonlyArray<readonly [SettingsTab, string]> = [
+  ['routine', 'Routine'], ['games', 'Games'], ['alarms', 'Alarms'], ['camera', 'Camera and phone'], ['streaming', 'Streaming'], ['app', 'App and data']
+]
+
+/** One short page per subject. Arrow keys move between tabs, like any tab list; 1 to 6 jump from anywhere. */
+function SettingsTabs({ tab }: { tab: SettingsTab }): React.JSX.Element {
+  const move = (e: React.KeyboardEvent): void => {
+    const by = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0
+    if (!by) return
+    e.preventDefault()
+    const next = TABS[(TABS.findIndex(([id]) => id === tab) + by + TABS.length) % TABS.length]![0]
+    useStore.setState({ settingsTab: next })
+    document.getElementById(`tab-${next}`)?.focus()
+  }
+  return (
+    <div className="settings-tabs" role="tablist" aria-label="Settings" onKeyDown={move}>
+      {TABS.map(([id, label], i) => (
+        <button key={id} id={`tab-${id}`} role="tab" aria-selected={tab === id} aria-controls="settings-panel" tabIndex={tab === id ? 0 : -1}
+          aria-keyshortcuts={String(i + 1)} onClick={() => useStore.setState({ settingsTab: id })}>
+          <span aria-hidden="true">{i + 1}</span>{label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** The long answer, one click away, so the switches stay easy to scan. */
+function More({ label = 'How it works', children }: { label?: string; children: React.ReactNode }): React.JSX.Element {
+  return <details className="more"><summary>{label}</summary><div>{children}</div></details>
+}
+
 export function Settings(): React.JSX.Element {
   const settings = useStore((s) => s.settings)
   const [phone, setPhone] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [exported, setExported] = useState<string | null>(null)
-  useKeys({ Escape: () => C.go('lobby') })
+  const tab = useStore((s) => s.settingsTab)
+  useKeys({
+    Escape: () => C.go('lobby'),
+    ...Object.fromEntries(TABS.map(([id], i) => [String(i + 1), () => useStore.setState({ settingsTab: id })]))
+  })
   const r = settings.routine
   const setRoutine = (patch: Partial<typeof r>): void => void C.updateSettings({ routine: { ...r, ...patch } })
 
@@ -25,99 +60,109 @@ export function Settings(): React.JSX.Element {
     <Shell title="Settings">
       <section className="settings">
         <h1 className="h1">Settings</h1>
-
-        <div className="set-group" aria-labelledby="set-routine">
-          <h2 id="set-routine" className="h2">Your routine</h2>
-          <div className="set-grid">
-            <Stepper label="Focus" value={r.focusMinutes} min={5} max={120} step={5} unit="min" onChange={(v) => setRoutine({ focusMinutes: v })} />
-            <Stepper label="Reps" value={r.reps} min={1} max={100} unit="reps" onChange={(v) => setRoutine({ reps: v })} />
-            <Stepper label="Daily quota" value={settings.dailyQuota} min={5} max={500} step={5} unit="reps a day" onChange={(v) => void C.updateSettings({ dailyQuota: v })} />
-            <label className="field">
-              <span className="field-label">Exercise</span>
-              <select value={r.exerciseId} onChange={(e) => setRoutine({ exerciseId: e.target.value })}>
-                {EXERCISE_LIST.map((e) => <option key={e.id} value={e.id}>{e.name}{e.beta ? ' (Beta)' : ''}</option>)}
-              </select>
-            </label>
-          </div>
-          {r.reps < RANKED_SET_REPS && <p className="fine" data-testid="small-set-note">Sets under {RANKED_SET_REPS} reps still count, but earn less SR.</p>}
-          <p className="fine">The daily quota counts camera-counted reps from every set that day. Miss it and your streak breaks, you lose some XP and your fighter goes a little soft. Double it to earn a streak freeze.</p>
-          <div className="nudge-row">
-            <label className="check">
-              <input type="checkbox" checked={settings.quotaNudge.enabled} data-testid="nudge-setting"
-                onChange={(e) => void C.updateSettings({ quotaNudge: { ...settings.quotaNudge, enabled: e.target.checked } })} />
-              Nudge me in the evening if my quota isn't done
-            </label>
-            {settings.quotaNudge.enabled && (
-              <label className="field inline">
-                <span className="field-label">after</span>
-                <select value={settings.quotaNudge.hour} onChange={(e) => void C.updateSettings({ quotaNudge: { ...settings.quotaNudge, hour: Number(e.target.value) } })}>
-                  {[16, 17, 18, 19, 20, 21, 22].map((h) => <option key={h} value={h}>{new Date(2026, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' })}</option>)}
-                </select>
-              </label>
+        <div className="settings-body">
+          <SettingsTabs tab={tab} />
+          <div className="settings-panel" role="tabpanel" id="settings-panel" aria-labelledby={`tab-${tab}`} key={tab}>
+            {tab === 'routine' && (
+              <div className="set-group" aria-labelledby="set-routine">
+                <h2 id="set-routine" className="h2">Your routine</h2>
+                <div className="set-grid">
+                  <Stepper label="Focus" value={r.focusMinutes} min={5} max={120} step={5} unit="min" onChange={(v) => setRoutine({ focusMinutes: v })} />
+                  <Stepper label="Reps" value={r.reps} min={1} max={100} unit="reps" onChange={(v) => setRoutine({ reps: v })} />
+                  <Stepper label="Daily quota" value={settings.dailyQuota} min={5} max={500} step={5} unit="reps a day" onChange={(v) => void C.updateSettings({ dailyQuota: v })} />
+                  <label className="field">
+                    <span className="field-label">Exercise</span>
+                    <select value={r.exerciseId} onChange={(e) => setRoutine({ exerciseId: e.target.value })}>
+                      {EXERCISE_LIST.map((e) => <option key={e.id} value={e.id}>{e.name}{e.beta ? ' (Beta)' : ''}</option>)}
+                    </select>
+                  </label>
+                </div>
+                {r.reps < RANKED_SET_REPS && <p className="fine" data-testid="small-set-note">Sets under {RANKED_SET_REPS} reps still count, but earn less SR.</p>}
+                <p className="fine">The daily quota counts camera-counted reps from every set that day. Miss it and your streak breaks, you lose some XP and your fighter goes a little soft. Double it to earn a streak freeze.</p>
+                <div className="nudge-row">
+                  <label className="check">
+                    <input type="checkbox" checked={settings.quotaNudge.enabled} data-testid="nudge-setting"
+                      onChange={(e) => void C.updateSettings({ quotaNudge: { ...settings.quotaNudge, enabled: e.target.checked } })} />
+                    Nudge me in the evening if my quota isn't done
+                  </label>
+                  {settings.quotaNudge.enabled && (
+                    <label className="field inline">
+                      <span className="field-label">after</span>
+                      <select value={settings.quotaNudge.hour} onChange={(e) => void C.updateSettings({ quotaNudge: { ...settings.quotaNudge, hour: Number(e.target.value) } })}>
+                        {[16, 17, 18, 19, 20, 21, 22].map((h) => <option key={h} value={h}>{new Date(2026, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' })}</option>)}
+                      </select>
+                    </label>
+                  )}
+                </div>
+                <p className="fine">Rep standards are provisional and visible in Diagnostics. Knee push-ups are their own exercise, never counted as failed push-ups. Sit-up detection is in Beta.</p>
+              </div>
             )}
+            {tab === 'games' && <>
+              <div className="set-group" aria-labelledby="set-games">
+                <h2 id="set-games" className="h2">Games</h2>
+                <p className="fine">The selected game is what the Launch button opens. LevelUp opens your shortcut the same way a double-click does; it doesn't block your game any other way, and it never touches the game itself.</p>
+                <GamesEditor />
+                <FpsLockSettings />
+              </div>
+              <RankSettings />
+            </>}
+            {tab === 'alarms' && <CoachSettings />}
+            {tab === 'camera' && <>
+              <div className="set-group" aria-labelledby="set-camera">
+                <h2 id="set-camera" className="h2">Camera</h2>
+                <div className="row tight">
+                  <button className="btn" onClick={() => C.go('setup', 'settings')}>Open camera setup</button>
+                  <button className="btn ghost" onClick={() => setPhone(true)}>Use your phone as a camera</button>
+                </div>
+                <p className="fine">The camera is on only during camera setup, a set, a hands-free alarm, a flex check and Diagnostics. Video stays on this computer and is never saved.</p>
+              </div>
+              <PhoneSettings />
+              <FlexSettings />
+            </>}
+            {tab === 'streaming' && <>
+              <StreamWidgetSettings />
+              <DiscordSettings />
+              <TwitchSettings />
+            </>}
+            {tab === 'app' && <>
+              <div className="set-group" aria-labelledby="set-a11y">
+                <h2 id="set-a11y" className="h2">Motion and sound</h2>
+                <fieldset className="radios pills">
+                  <legend className="field-label">Animations</legend>
+                  {([['system', 'Follow Windows setting'], ['reduced', 'Reduce motion'], ['full', 'Full motion']] as const).map(([v, label]) => (
+                    <label key={v} className="radio"><input type="radio" name="motion" checked={settings.motion === v} onChange={() => void C.updateSettings({ motion: v })} /> {label}</label>
+                  ))}
+                </fieldset>
+                <div className="row tight">
+                  <label className="check"><input type="checkbox" checked={settings.voice} onChange={(e) => void C.updateSettings({ voice: e.target.checked })} data-testid="settings-voice" /> Count reps out loud and say what to fix, with this PC's own voice</label>
+                  <button className="btn small ghost" onClick={() => { if (!speak('7. Lower.')) playRepTick(7, 10) }}>Preview voice</button>
+                </div>
+                <div className="row tight">
+                  <label className="check"><input type="checkbox" checked={settings.sound} onChange={(e) => void C.updateSettings({ sound: e.target.checked })} /> Play sounds: a tick for each counted rep and a chord when you're ready</label>
+                  <button className="btn small ghost" onClick={() => playReadyChord()}>Preview sound</button>
+                </div>
+              </div>
+              <div className="set-group" aria-labelledby="set-startup">
+                <h2 id="set-startup" className="h2">Start with Windows</h2>
+                <StartWithWindows />
+              </div>
+              <UpdateSettings />
+              <div className="set-group" aria-labelledby="set-data">
+                <h2 id="set-data" className="h2">Your data</h2>
+                <p className="fine">Everything stays in a folder on this PC. There's no account and nothing is uploaded.</p>
+                <div className="row tight">
+                  <button className="btn" onClick={async () => {
+                    const res = await window.readyup.exportHistory()
+                    setExported(res.ok ? `Saved to ${res.path}` : res.reason === 'cancelled' ? null : `Couldn't save: ${res.message ?? ''}`)
+                  }}>Export history…</button>
+                  <button className="btn" onClick={() => C.go('diagnostics')}>Diagnostics</button>
+                  <button className="btn" onClick={() => C.go('onboarding')}>Play the intro again</button>
+                </div>
+                {exported && <p className="fine" role="status">{exported}</p>}
+                <div className="set-danger"><button className="btn danger small" onClick={() => setConfirmDelete(true)}>Delete everything…</button></div>
+              </div>
+            </>}
           </div>
-          <p className="fine">Rep standards are provisional and visible in Diagnostics. Knee push-ups are their own exercise, never counted as failed push-ups. Sit-up detection is in Beta.</p>
-        </div>
-
-        <div className="set-group" aria-labelledby="set-games">
-          <h2 id="set-games" className="h2">Games</h2>
-          <p className="fine">The selected game is what the Launch button opens. LevelUp opens your shortcut the same way a double-click does; it doesn't block your game any other way, and it never touches the game itself.</p>
-          <GamesEditor />
-          <FpsLockSettings />
-          <StartWithWindows />
-        </div>
-
-        <CoachSettings />
-        <RankSettings />
-
-        <div className="set-group" aria-labelledby="set-camera">
-          <h2 id="set-camera" className="h2">Camera</h2>
-          <div className="row tight">
-            <button className="btn" onClick={() => C.go('setup', 'settings')}>Open camera setup</button>
-            <button className="btn ghost" onClick={() => setPhone(true)}>Use your phone as a camera</button>
-          </div>
-          <p className="fine">The camera only turns on during camera setup, Move and Diagnostics. Video stays on this computer and is never saved.</p>
-        </div>
-
-        <PhoneSettings />
-        <StreamWidgetSettings />
-        <DiscordSettings />
-        <TwitchSettings />
-        <FlexSettings />
-
-        <div className="set-group" aria-labelledby="set-a11y">
-          <h2 id="set-a11y" className="h2">Motion and sound</h2>
-          <fieldset className="radios">
-            <legend className="field-label">Animations</legend>
-            {([['system', 'Follow Windows setting'], ['reduced', 'Reduce motion'], ['full', 'Full motion']] as const).map(([v, label]) => (
-              <label key={v} className="radio"><input type="radio" name="motion" checked={settings.motion === v} onChange={() => void C.updateSettings({ motion: v })} /> {label}</label>
-            ))}
-          </fieldset>
-          <div className="row tight">
-            <label className="check"><input type="checkbox" checked={settings.voice} onChange={(e) => void C.updateSettings({ voice: e.target.checked })} data-testid="settings-voice" /> Count reps out loud and say what to fix, with this PC's own voice</label>
-            <button className="btn small ghost" onClick={() => { if (!speak('7. Lower.')) playRepTick(7, 10) }}>Preview voice</button>
-          </div>
-          <div className="row tight">
-            <label className="check"><input type="checkbox" checked={settings.sound} onChange={(e) => void C.updateSettings({ sound: e.target.checked })} /> Play sounds: a tick for each counted rep and a chord when you're ready</label>
-            <button className="btn small ghost" onClick={() => playReadyChord()}>Preview sound</button>
-          </div>
-        </div>
-
-        <UpdateSettings />
-
-        <div className="set-group" aria-labelledby="set-data">
-          <h2 id="set-data" className="h2">Your data</h2>
-          <p className="fine">Everything stays in a folder on this PC. There's no account and nothing is uploaded.</p>
-          <div className="row tight">
-            <button className="btn" onClick={async () => {
-              const res = await window.readyup.exportHistory()
-              setExported(res.ok ? `Saved to ${res.path}` : res.reason === 'cancelled' ? null : `Couldn't save: ${res.message ?? ''}`)
-            }}>Export history…</button>
-            <button className="btn" onClick={() => C.go('diagnostics')}>Diagnostics</button>
-            <button className="btn" onClick={() => C.go('onboarding')}>Play the intro again</button>
-            <button className="btn danger" onClick={() => setConfirmDelete(true)}>Delete everything…</button>
-          </div>
-          {exported && <p className="fine" role="status">{exported}</p>}
         </div>
       </section>
       <PhoneHelp open={phone} onClose={() => setPhone(false)} />
@@ -266,7 +311,7 @@ function FlexSettings(): React.JSX.Element {
         <input type="checkbox" checked={f.enabled} onChange={(e) => void toggle(e.target.checked)} data-testid="flex-setting" />
         One body photo a day: a specific shot, just before or after a set
       </label>
-      <p className="fine">Photos are encrypted and stay on this PC. Turning this off keeps the photos you have. Delete one at a time from the <button className="linkish" onClick={() => C.go('flex')}>flex timeline</button>.</p>
+      <p className="fine">Photos are encrypted and stay on this PC. Turning this off keeps the photos you have. Delete one at a time from the <span className="nowrap"><button className="linkish" onClick={() => C.go('flex')}>flex timeline</button>.</span></p>
       {count > 0 && (
         <div className="set-danger">
           <button className="btn ghost small" onClick={() => setAsking(true)} data-testid="flex-delete-all">Delete all flex photos…</button>
@@ -477,7 +522,7 @@ function RankSettings(): React.JSX.Element {
   return (
     <div className="set-group" aria-labelledby="set-rank">
       <h2 id="set-rank" className="h2">Overwatch rank</h2>
-      <p className="fine">Your rank climbs one lane of the season track and your reps climb the other. Type it in on the Season screen, or let LevelUp read it.</p>
+      <p className="fine">Your rank climbs one lane of the season track and your reps climb the other. Type it in on the Rank screen, or let LevelUp read it.</p>
       <label className="field">
         <span className="field-label">BattleTag</span>
         <input value={tag} maxLength={40} placeholder="Name#1234" autoComplete="off" spellCheck={false} data-testid="rank-battletag"
@@ -534,7 +579,7 @@ function CoachSettings(): React.JSX.Element {
       <label className="check"><input type="checkbox" checked={c.enabled} onChange={(e) => set({ enabled: e.target.checked })} data-testid="coach-enabled" /> Ring for a set while you're gaming</label>
       {c.enabled && (
         <>
-          <fieldset className="radios">
+          <fieldset className="radios pills">
             <legend className="field-label">While you play</legend>
             {([[1, 'After every game'], [2, 'After every other game'], [3, 'After every third game']] as const).map(([n, label]) => (
               <label key={n} className="radio"><input type="radio" name="every-games" checked={c.ringOn !== 'loss' && c.everyGames === n} onChange={() => set({ everyGames: n, ringOn: 'games' })} /> {label}</label>
@@ -549,22 +594,25 @@ function CoachSettings(): React.JSX.Element {
             </>
           )}
           {c.ringOn === 'loss' && <p className="fine">Wins are free. Three games in a row without a loss still ring once, so a hot streak earns its set too.</p>}
-          <p className="fine">Never mid-match. VALORANT tells LevelUp when a match ends through the Riot Client on this PC. For Overwatch 2 and Marvel Rivals, LevelUp spots the Victory or Defeat screen. <span className="mono">Ctrl+Alt+M</span> always works too, and closing the game counts it if it was open for a few minutes. While a game is open, quitting LevelUp takes a 3-second hold.</p>
+          <p className="fine">Never mid-match.</p>
+          <More label="How LevelUp knows a match ended"><p className="fine">VALORANT tells LevelUp when a match ends through the Riot Client on this PC. For Overwatch 2 and Marvel Rivals, LevelUp spots the Victory or Defeat screen. <span className="mono">Ctrl+Alt+M</span> always works too, and closing the game counts it if it was open for a few minutes. While a game is open, quitting LevelUp takes a 3-second hold.</p></More>
           <label className="check"><input type="checkbox" checked={c.matchScreen} onChange={(e) => set({ matchScreen: e.target.checked })} data-testid="coach-match-screen" /> Spot the end-of-match screen</label>
-          <p className="fine">While Overwatch 2 or Marvel Rivals is open, LevelUp glances at a small copy of your screen every few seconds for the result word, and looks closely when the game's sound cuts out the way it does when a match ends. It stays in memory and is never saved or sent.</p>
+          <More><p className="fine">While Overwatch 2 or Marvel Rivals is open, LevelUp glances at a small copy of your screen every few seconds for the result word, and looks closely when the game's sound cuts out the way it does when a match ends. It stays in memory and is never saved or sent.</p></More>
           <label className="check"><input type="checkbox" checked={c.matchSound} onChange={(e) => set({ matchSound: e.target.checked })} data-testid="coach-match-sound" /> Learn the end-of-match sound</label>
-          <p className="fine">Each time the screen spots a match end, LevelUp keeps the shape of the sound that played (24 loudness numbers, not a recording). After two matches it can hear the end on its own, even in exclusive full screen. Nothing is recorded or sent.</p>
+          <More><p className="fine">Each time the screen spots a match end, LevelUp keeps the shape of the sound that played (24 loudness numbers, not a recording). After two matches it can hear the end on its own, even in exclusive full screen. Nothing is recorded or sent.</p></More>
           <label className="check"><input type="checkbox" checked={c.resultReps.enabled} onChange={(e) => set({ resultReps: { ...c.resultReps, enabled: e.target.checked } })} data-testid="coach-result-reps" /> Losses cost more reps</label>
           {c.resultReps.enabled && (
             <>
+              <div className="set-grid">
               <Stepper label="After a defeat" value={c.resultReps.loss} min={1} max={100} step={1} unit={unit} onChange={(v) => set({ resultReps: { ...c.resultReps, loss: v } })} />
               <Stepper label="After a victory" value={c.resultReps.win} min={1} max={100} step={1} unit={unit} onChange={(v) => set({ resultReps: { ...c.resultReps, win: v } })} />
+              </div>
               <p className="fine">The end screen says which. Any loss since your last set makes it a defeat set. When LevelUp can't read the result, you get your usual {settings.routine.reps}, or own the loss and take {c.resultReps.loss}.</p>
             </>
           )}
-          <fieldset className="radios">
-            <legend className="field-label">After a match ends</legend>
-            {([[0, 'Pull me in right away'], [5, 'Give me 5 seconds'], [10, 'Give me 10 seconds'], [20, 'Give me 20 seconds']] as const).map(([n, label]) => (
+          <fieldset className="radios pills">
+            <legend className="field-label">When a match ends, pull me in</legend>
+            {([[0, 'Right away'], [5, 'After 5 seconds'], [10, 'After 10 seconds'], [20, 'After 20 seconds']] as const).map(([n, label]) => (
               <label key={n} className="radio"><input type="radio" name="countdown" checked={c.countdownSeconds === n} onChange={() => set({ countdownSeconds: n })} /> {label}</label>
             ))}
           </fieldset>

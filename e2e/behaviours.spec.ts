@@ -2,7 +2,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launch, toLobby } from './app'
+import { launch, toLobby, openSettings } from './app'
 
 async function toMove(win: Page): Promise<void> {
   await toLobby(win)
@@ -62,7 +62,7 @@ test('game links: web links are refused with a clear reason, launcher links are 
   const { app, win } = await launch()
   try {
     await toLobby(win)
-    await win.getByRole('button', { name: 'Settings', exact: true }).click()
+    await openSettings(win, 'Games')
     await win.getByRole('button', { name: 'Paste a launcher link' }).click()
     await win.getByLabel('Name').fill('Marvel Rivals')
     await win.getByLabel('Launcher link').fill('https://example.com/game')
@@ -82,7 +82,7 @@ test('one-click games: a preset adds its launcher link, becomes the default, and
   const { app, win, userData } = await launch()
   try {
     await toLobby(win)
-    await win.getByRole('button', { name: 'Settings', exact: true }).click()
+    await openSettings(win, 'Games')
     const presets = win.getByRole('group', { name: 'Add a game in one click' })
     await presets.getByRole('button', { name: /Marvel Rivals\s*Steam/ }).click()
     await expect(win.getByText(/Added Marvel Rivals\./)).toBeVisible()
@@ -103,7 +103,7 @@ test('Delete everything clears history and settings and returns to first-run set
   const { app, win, userData } = await launch()
   try {
     await toLobby(win)
-    await win.getByRole('button', { name: 'Settings', exact: true }).click()
+    await openSettings(win, 'App and data')
     await win.getByRole('button', { name: 'Delete everything…' }).click()
     await win.getByRole('dialog').getByRole('button', { name: 'Delete everything' }).click()
     await expect(win.getByRole('button', { name: 'Skip setup' })).toBeVisible()
@@ -121,7 +121,7 @@ test('completion moment: full motion animates; reduced motion uses the calm vers
     const { app, win } = await launch({ env: { READYUP_E2E_TIME_SCALE: '3000' } })
     try {
       await toLobby(win)
-      await win.getByRole('button', { name: 'Settings', exact: true }).click()
+      await openSettings(win, 'App and data')
       await win.getByLabel(motion === 'full' ? 'Full motion' : 'Reduce motion').check()
       await win.getByRole('button', { name: 'Home', exact: true }).click()
       await toMove(win)
@@ -148,7 +148,7 @@ test('first run finds installed games, adds them, and never picks a default by i
   try {
     await toLobby(win)
     await expect(win.locator('.rc-play')).toContainText('No game picked')
-    await win.getByRole('button', { name: 'Settings', exact: true }).click()
+    await openSettings(win, 'Games')
     const list = win.locator('.game-list')
     for (const name of ['Overwatch 2', 'VALORANT', 'Marvel Rivals']) await expect(list.getByText(name, { exact: true })).toBeVisible()
     await expect(list.getByLabel(/No game/)).toBeChecked()

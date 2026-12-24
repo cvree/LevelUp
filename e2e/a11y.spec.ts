@@ -51,7 +51,13 @@ test('every screen passes automated WCAG 2.1 AA checks (serious and critical)', 
     issues.push(...(await audit(win, 'history')))
     await win.getByRole('button', { name: 'Settings', exact: true }).click()
     await win.locator('.settings').waitFor()
-    issues.push(...(await audit(win, 'settings')))
+    for (const tab of ['Routine', 'Games', 'Alarms', 'Camera and phone', 'Streaming', 'App and data']) {
+      await win.getByRole('tab', { name: tab }).click()
+      issues.push(...(await audit(win, `settings: ${tab}`)))
+    }
+    await win.getByRole('button', { name: 'Rank', exact: true }).click()
+    await win.getByTestId('gym-panel').waitFor()
+    issues.push(...(await audit(win, 'rank')))
     await win.keyboard.press('Control+Shift+D')
     await win.getByRole('heading', { name: 'Diagnostics' }).waitFor()
     issues.push(...(await audit(win, 'diagnostics')))

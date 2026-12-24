@@ -22,6 +22,8 @@ export interface ShareCard {
   line: string
   stats: ShareStat[]
   fighter: FighterState
+  /** Your player level (the fighter's own muscle level is a different number). */
+  level: number
 }
 
 /** Streak lengths worth a card of their own. */
@@ -49,7 +51,7 @@ export function shareCardFor(records: readonly SessionRecord[], now: number, quo
         { label: 'Lifetime reps', value: String(lifetime) }
       ]
 
-  const base = { stats, fighter }
+  const base = { stats, fighter, level: after.level }
   if (session && after.level > before.level) {
     return { ...base, kind: 'level_up', kicker: 'JUST HIT', tag: 'LEVEL UP', badge: { value: String(after.level), label: 'Level' }, line: `${after.xp} XP, every rep counted by the camera.` }
   }

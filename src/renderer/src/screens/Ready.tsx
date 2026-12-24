@@ -38,7 +38,7 @@ export function Ready(): React.JSX.Element {
           <div><dt>{active.task || 'Focus'}</dt><dd>{taskWord(active.taskResult)}</dd></div>
           <div><dt>{active.move.override ? 0 : active.move.cameraCounted}</dt><dd>{unit}, {repsLine}</dd></div>
         </dl>
-        <p className="fine">{moveSummary(active.move)}</p>
+        {(active.move.override || active.move.corrections.length > 0) && <p className="fine">{moveSummary(active.move)}</p>}
         <RankGain history={history} sessionId={active.id} quota={settings.dailyQuota} reduced={reduced} />
         </div>
         <GrowthMoment history={history} sessionId={active.id} quota={settings.dailyQuota} reduced={reduced} />
@@ -130,7 +130,7 @@ export function GrowthMoment({ history, sessionId, quota, reduced }: { history: 
   return (
     <div className="growth">
       {leveled && <LevelUpBurst level={pAfter.level} gear={newGear} reduced={reduced} />}
-      <Fighter state={after} from={before} ghost={after.faded ? peakOf(after) : undefined} pulse={gainedGroups(before, after)} size={170} reduced={reduced} alive gearLevel={pAfter.level} />
+      <Fighter state={after} from={before} ghost={after.faded ? peakOf(after) : undefined} pulse={gainedGroups(before, after)} size={230} reduced={reduced} alive gearLevel={pAfter.level} />
       {line && <p className="growth-line" data-testid="growth-line">{line}</p>}
       {xp > 0 && <p className="xp-gain" data-testid="xp-gain">+{xp} XP{pAfter.level > pBefore.level ? ` · LV ${pAfter.level}` : ''}</p>}
       {quotaJustMet && <p className="growth-line">Daily quota done{pAfter.streak > 1 ? ` · ${pAfter.streak}-day streak` : ''}</p>}

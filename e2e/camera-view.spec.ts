@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { launch, toLobby } from './app'
+import { launch, toLobby, openSettings } from './app'
 
 type Hooks = { __readyup: { engine: { updateSim(p: object): void; setSource(s: string): Promise<void> } } }
 
@@ -72,7 +72,7 @@ test('hands-free setup also works outside a ready check: hold still and it saves
   const { app, win } = await launch({ env: { READYUP_E2E_TIME_SCALE: '600' } })
   try {
     await toLobby(win)
-    await win.getByRole('button', { name: 'Settings', exact: true }).click()
+    await openSettings(win, 'Camera and phone')
     await win.getByRole('button', { name: 'Open camera setup' }).click()
     await expect(win.getByText("Let's set up your camera")).toBeVisible()
     await expect(win.getByTestId('hands-free')).toContainText('No need to touch anything')
