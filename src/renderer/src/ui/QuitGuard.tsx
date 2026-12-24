@@ -3,16 +3,17 @@ import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { Kbd } from './kit'
 
-/** How long Q (or the button) has to be held to quit while a game is open. */
-export const QUIT_HOLD_MS = 3000
+/** How long Q (or the button) has to be held to quit: a little longer while a game is open. */
+const holdSeconds = (game: string | null): number => (game ? 3 : 2)
 
 /**
- * Quitting while a game is open (cv, 2026-12-21: "make closing the application harder if the user is on a video game").
- * Keeping LevelUp is the big, focused choice (Enter or Esc). Quitting anyway is a 3-second hold on Q or the button,
- * so it can't happen by reflex. With no game open, LevelUp quits without asking.
+ * Quitting asks first (cv, 2026-12-24: "when closing / quitting program make it a little harder"). Keeping LevelUp is
+ * the big, focused choice (Enter or Esc). Quitting is a hold on Q or the button, so it can't happen by reflex.
  */
 export function QuitGuard(): React.JSX.Element {
-  const game = useStore((s) => s.quitGuard)
+  const guard = useStore((s) => s.quitGuard)
+  const game = guard?.game ?? null
+  const seconds = holdSeconds(game)
   const reduced = useStore((s) => s.reducedMotion)
   const keepRef = useRef<HTMLButtonElement>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -32,8 +33,8 @@ export function QuitGuard(): React.JSX.Element {
     const step = (): void => {
       if (since.current === null) return
       const t = performance.now() - since.current
-      setHeld(Math.min(1, t / QUIT_HOLD_MS))
-      if (t >= QUIT_HOLD_MS) {
+      setHeld(Math.min(1, t / (seconds * 1000)))
+      if (t >= seconds * 1000) {
         since.current = null
         void C.quitAnyway()
         return
@@ -48,12 +49,12 @@ export function QuitGuard(): React.JSX.Element {
   useEffect(() => {
     const d = dialogRef.current
     if (!d) return
-    if (game && !d.open) d.showModal()
-    if (!game && d.open) d.close()
-  }, [game])
+    if (guard && !d.open) d.showModal()
+    if (!guard && d.open) d.close()
+  }, [guard])
 
   useEffect(() => {
-    if (!game) return
+    if (!guard) return
     keepRef.current?.focus()
     const down = (e: KeyboardEvent): void => {
       if (e.key === 'q' || e.key === 'Q') { e.preventDefault(); if (!e.repeat) start() }
@@ -68,17 +69,19 @@ export function QuitGuard(): React.JSX.Element {
       window.removeEventListener('blur', stop)
       stop()
     }
-  }, [game])
+  }, [guard])
 
-  const left = Math.ceil((QUIT_HOLD_MS * (1 - held)) / 1000)
+  const left = Math.ceil(seconds * (1 - held))
   return (
     <dialog ref={dialogRef} className="sheet" aria-labelledby={titleId} onCancel={(e) => { e.preventDefault(); stop(); C.keepRunning() }}>
-      {game && (
+      {guard && (
         <>
-          <h2 id={titleId}>{game} is still open</h2>
+          <h2 id={titleId}>{game ? `${game} is still open` : 'Quit LevelUp?'}</h2>
           <div className="sheet-body">
-            <p>LevelUp is watching for the end of your match so it can call your set. Quit now and this game goes unwatched.</p>
-            <p id="quit-hold-note" className="fine">To quit anyway, hold <span className="mono">Q</span> for 3 seconds.{reduced ? '' : ' The button fills while you hold.'}</p>
+            <p>{game
+              ? 'LevelUp is watching for the end of your match so it can call your set. Quit now and this game goes unwatched.'
+              : 'It can wait in the tray, out of sight. If you quit, it won\'t notice your games or call your sets until you open it again.'}</p>
+            <p id="quit-hold-note" className="fine">To quit anyway, hold <span className="mono">Q</span> for {seconds} seconds.{reduced ? '' : ' The button fills while you hold.'}</p>
           </div>
           <div className="sheet-actions">
             <button

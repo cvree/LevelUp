@@ -307,11 +307,3 @@ test('quitting while a game is open asks first: Enter keeps LevelUp, holding Q f
     if (!quit) await app.close()
   }
 })
-
-test('with no game open, closing just quits', async () => {
-  const { app, win } = await launch()
-  const closed = new Promise<void>((resolve) => app.on('close', () => resolve()))
-  await toLobby(win)
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close())
-  await closed
-})
