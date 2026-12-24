@@ -66,6 +66,7 @@ export const IPC = {
   coachBack: 'coach:back',
   coachBusy: 'coach:busy',
   quitGuard: 'app:quit-guard',
+  quitKeep: 'app:quit-keep',
   quitConfirm: 'app:quit-confirm',
   updateState: 'update:state',
   updateEvent: 'update:event',

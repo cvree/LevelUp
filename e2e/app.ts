@@ -12,13 +12,13 @@ export interface Launched {
   dir: string
 }
 
-export async function launch(opts: { userData?: string; env?: Record<string, string> } = {}): Promise<Launched> {
+export async function launch(opts: { userData?: string; env?: Record<string, string>; args?: string[] } = {}): Promise<Launched> {
   const dir = mkdtempSync(join(tmpdir(), 'readyup-e2e-'))
   const userData = opts.userData ?? join(dir, 'userData')
   const exportDir = join(dir, 'exports')
   const netlog = join(dir, 'netlog.json')
   const app = await electron.launch({
-    args: ['.'],
+    args: ['.', ...(opts.args ?? [])],
     cwd: process.cwd(),
     env: {
       ...process.env,

@@ -44,8 +44,8 @@ export interface AppStore {
   rankMoment: { tag: string; title: string; gear: string | null; key: number } | null
   /** The set that just finished, while its moment is on screen. */
   finished: FinishedSet | null
-  /** Quit was asked for while this game is open: the guard asks first. */
-  quitGuard: string | null
+  /** Quit was asked for: the guard asks first, and names the game if one is open. */
+  quitGuard: { game: string | null } | null
 }
 
 export const useStore = create<AppStore>(() => ({
