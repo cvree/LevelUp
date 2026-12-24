@@ -91,7 +91,7 @@ summaries of their taste from other chats; screenshots described in words._
 
 Lasting preferences from PR reviews, newest first. Format: `YYYY-MM-DD · rule · (PR link)`.
 
-- 2026-12-24 · Sound is part of the fun: "the site needs some audio effects that are fun. and enhance the user experience. add to my joy. add to the fun." Only sounds LevelUp made itself ship with it; anyone can swap in their own files. · (PR_LINK)
+- 2026-12-24 · Sound is part of the fun: "the site needs some audio effects that are fun. and enhance the user experience. add to my joy. add to the fun." Only sounds LevelUp made itself ship with it; anyone can swap in their own files. · ([PR 43](https://github.com/cvree/LevelUp/pull/43))
 - 2026-12-24 · First-time users get "utterly onboarded": every setup step has its own demo, "extremely short ... 2-8 seconds max each", paired with
   one plain instruction and the user's choices. "Super easy to follow." · ([PR 38](https://github.com/cvree/LevelUp/pull/38))
 - 2026-12-24 · No game open, no alarm: "If a game is not opened do not run the alarm by default. If opened let's get timers going on the user setup." LevelUp is something you "forget" until you play. · ([PR 37](https://github.com/cvree/LevelUp/pull/37))
