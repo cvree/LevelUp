@@ -148,8 +148,8 @@ test('home page: three push-ups in the hero are judged by the real counter, then
   }
   try {
     expect(await audit(page)).toEqual([])
-    // The download never waits for push-ups.
-    await expect(page.locator('#slot-play a')).toHaveAttribute('href', './get/')
+    // The download never waits for push-ups. On Windows the link also starts it.
+    await expect(page.locator('#slot-play a')).toHaveAttribute('href', /^\.\/get\/(#download)?$/)
     await page.locator('#hold').focus()
     await rep(150)
     await expect(page.locator('#hero-say')).toHaveText(/Go a little lower/)
