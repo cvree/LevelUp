@@ -9,11 +9,14 @@ What's built in the repo:
 
 - `build/appxmanifest.xml` and the `appx` section of `electron-builder.yml`: the package. Capabilities are only
   `runFullTrust` (a normal desktop app), `webcam` and `internetClient` (optional Twitch). A startup task starts LevelUp
-  in the tray at sign-in, like the installer does.
+  hidden in the tray at sign-in, like the installer does.
 - `scripts/store-package.mjs`: builds x64 and arm64, bundles them, writes `release/LevelUp-Store.msixupload`.
   Until `build/store-identity.json` is filled in it prints why and skips, so releases keep working.
-- Inside the Store copy (`src/main/distribution.ts`): LevelUp's own updater is off (the Store updates it) and the
-  start-with-Windows switch opens Windows Settings → Apps → Startup, where Windows keeps it for Store apps.
+- Inside the Store copy (`src/main/distribution.ts`): LevelUp's own updater is off (the Store updates it). The first
+  run asks whether to start with the PC, same as the installer. If the person picks "Only when I open it", the Store's
+  startup launch closes again at once, so nothing runs; Windows Settings → Apps → Startup switches it off completely.
+- When Windows signs out, restarts, or the Store closes LevelUp to update it, LevelUp closes straight away (no tray, no
+  quit hold).
 - CI builds the package with a test identity, installs it on Windows, starts it through its package identity and
   checks the manifest (`scripts/store-smoke.ps1`), then runs Microsoft's Windows App Certification Kit, the same checks
   certification runs (`scripts/store-wack.ps1`).
@@ -47,9 +50,10 @@ goes into release notes and the website.
 | Properties → Product declarations | Tick "uses the webcam". Leave the rest unticked. |
 | Age ratings | No violence, no user chat or sharing between users, no purchases, no location, no ads. Comes out 3+ / Everyone. |
 | Packages | Drag in `LevelUp-Store.msixupload`. It shows x64 and arm64. |
-| Store listings → English | Description, short description, features and search terms below. Screenshots: the six PNGs in the project's `levelup/store/screenshots/` folder, in order. |
-| Submission options → Restricted capabilities (runFullTrust) | `LevelUp is a desktop app (Electron) that runs in the tray, notices when the user's game starts and ends, and opens the user's own game shortcuts. Full trust is needed for the tray, process checks and launching games; the camera counts exercise reps and video stays in memory.` |
-| Submission options → Notes for certification | `No account or sign-in needed. Press Enter on Home to start a ready check; Settings → Diagnostics → Simulated runs the rep counter without a camera. Optional features change files outside the app only when the user switches them on: the FPS lock edits the chosen game's own frame-rate setting and restores it.` |
+| Store listings → English | Description, short description, features and search terms below. Screenshots: the PNGs in the project's `levelup/store/screenshots/` folder, in order (1920×1080). |
+| Store listings → System requirements | Minimum: **Camera** ticked. Notes: `A webcam, or a phone on the same Wi-Fi, that can see your whole body.` |
+| Submission options → Restricted capabilities (runFullTrust) | `LevelUp is a desktop app (Electron) that runs in the tray, notices when the user's game opens and a match ends, and opens the user's own game shortcuts. Full trust is needed for the tray, checking which game is running and launching games. The camera counts exercise reps; video stays in memory and is never saved or sent.` |
+| Submission options → Notes for certification | `No account or sign-in needed. First launch shows a six-step setup: press Enter to accept each step, or "Skip setup" at the top right. The last step is a real 5-rep set counted by the camera; with no camera, choose Skip setup, then Settings → Diagnostics → Simulated runs the counter without one. At sign-in LevelUp starts hidden in the tray only if the user chose "Start with my PC" in setup. Closing the window keeps it in the tray; to quit, use the tray menu's Quit and hold Q for 2 seconds (on purpose, so a reflex click doesn't end a session). Windows shutdown, sign-out and Store updates close it at once. Alarms only ring while a known game is open. Optional features change files outside the app only when the user switches them on: the FPS lock edits the chosen game's own frame-rate setting and restores it.` |
 
 ## Part 4 (optional): every release goes to the Store by itself
 
@@ -79,24 +83,29 @@ Earn your game. Focus, then a quick set your webcam counts, then play.
 LevelUp turns study and exercise into a ready check before you game.
 
 Focus: a calm timer for homework or work.
-Move: a short set of push-ups, squats or sit-ups. Your webcam counts every rep and shows you your skeleton in neon
-while you go. Every rep that doesn't count tells you why.
+Move: a short set of push-ups, squats or sit-ups. Your webcam (or your phone, no app needed) counts every rep and
+shows your skeleton in neon while you go. Every rep that doesn't count tells you why.
 Play: your game's Launch button lights up.
 
-Your fighter grows from the reps you really do, part by part, and fades if you stop. Earn XP, keep a daily quota and
-a streak, and level up. Skip your set and your game can be capped at a low frame rate until you earn it back (opt-in).
-LevelUp can notice when an Overwatch 2, Marvel Rivals or VALORANT match ends and call you up for a set between games,
-never mid-match.
+Set it up once and forget it. LevelUp starts hidden with your PC and stays quiet until you open a game. Then it
+times your play and calls you up for a set when a match ends, never mid-match. Lose a match and the set gets bigger.
+It reads the end of Overwatch 2 and Marvel Rivals matches, and VALORANT's match phase.
+
+Your fighter grows from the reps you really do, part by part, and fades if you stop. Earn XP, climb a gym rank, keep
+a daily quota and a streak. Only the camera counts: there's no way to type in reps.
 
 Private by design: no account, video never leaves your PC and is never saved. Twitch viewer challenges, Discord status
 and an OBS/Streamlabs widget are there if you want them, and off until you switch them on.
 
+Needs a webcam, or a phone on the same Wi-Fi, that can see your whole body.
+
 **Features** (one per line):
 Webcam rep counting with a live neon skeleton
-A fighter that grows from your real reps
+Use your phone as the camera, no app
+Starts hidden, quiet until you open a game
+Sets between matches, never mid-match
+A fighter and gym rank built from real reps
 XP, levels, daily quota and streaks
-Sets between games, never mid-match
-Optional FPS lock until you finish your set
 Twitch, Discord and stream widget, all opt-in
 No account. Video never leaves your PC
 
