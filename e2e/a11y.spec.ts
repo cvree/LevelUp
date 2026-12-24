@@ -6,6 +6,11 @@ const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 
 /** Runs axe-core (WCAG 2.1 A/AA rules) on the current screen. Returns serious and critical issues. */
 async function audit(win: Page, name: string): Promise<string[]> {
+  // Contrast is measured at rest: a screen that is still fading in reads paler than it is. Loops never end, so skip them.
+  await win.evaluate(async () => {
+    const arriving = document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+    await Promise.race([Promise.allSettled(arriving.map((a) => a.finished)), new Promise((r) => setTimeout(r, 2000))])
+  })
   await win.evaluate(AXE)
   const res = await win.evaluate(async () => {
     const axe = (window as unknown as { axe: { run(ctx: Document, o: object): Promise<{ violations: Array<{ id: string; impact: string; nodes: Array<{ target: string[] }> }> }> } }).axe
