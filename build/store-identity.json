@@ -1,0 +1,7 @@
+{
+  "_comment": "Paste from Partner Center → LevelUp → Product identity. Public values (every Store package shows them). Empty = the Store package is skipped. storeId (starts with 9) turns on the Store link in release notes.",
+  "identityName": "",
+  "publisher": "",
+  "publisherName": "",
+  "storeId": ""
+}

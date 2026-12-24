@@ -81,6 +81,16 @@ jobs:
       - name: Install the Store package and start it like Windows does
         shell: pwsh
         run: ./scripts/store-smoke.ps1 -Package release/store-bundle/LevelUp-Store-x64.msix
+      - name: Microsoft's certification checks on the Store package (WACK)
+        shell: pwsh
+        run: ./scripts/store-wack.ps1 -Package release/store-bundle/LevelUp-Store-x64.msix
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-certification-report
+          path: release/wack-report.xml
+          retention-days: 30
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: levelup-windows-installers
