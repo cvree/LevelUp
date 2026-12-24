@@ -2,6 +2,7 @@ import { LANDMARK_NAMES, type Landmark, type PoseFrame, type Side } from '@ready
 import { messageFor } from './messages'
 import { EXERCISE_NAMES } from './names'
 import { angle3Deg } from './geometry'
+import { FloorTracker } from './floor'
 import { LiftTracker } from './lift'
 import { OneEuroFilter } from './one-euro'
 import { SideSelector, meanVisibility, turnRatio } from './side'
@@ -21,6 +22,8 @@ interface Attempt {
    * to straight, so without one the "rep" was a tracking jump.
    */
   sawWayUp: boolean
+  /** When the model last put a joint somewhere it couldn't have moved to, after the bottom had been reached. */
+  doubtSince: number | null
 }
 
 /** Tracks movement while not in a countable state, so we can explain why it didn't count. */
@@ -44,6 +47,9 @@ export const DWELL_FRAMES = 2
 
 /** How long the camera angle is averaged over before it counts as turned (ms). */
 const TURN_SETTLE_MS = 800
+
+/** After a joint jumps at the bottom of a rep, nothing seen for this long can finish it: the pose is still settling (ms). */
+const DOUBT_MS = 200
 
 const FRIENDLY_JOINT: Record<string, string> = {
   SHOULDER: 'shoulder', ELBOW: 'elbow', WRIST: 'wrist', HIP: 'hips', KNEE: 'knee', ANKLE: 'feet'
@@ -78,6 +84,7 @@ export class RepCounter {
   private shadow: Shadow = freshShadow(0)
   private readonly stabilizer = new PoseStabilizer()
   private readonly lift: LiftTracker | null
+  private readonly floor: FloorTracker | null
   /** Frames in a row at or past the line the current phase is waiting for. */
   private dwell = 0
 
@@ -85,6 +92,7 @@ export class RepCounter {
     this.th = { ...def.defaultThresholds, ...thresholds }
     this.sides = new SideSelector((side) => def.requiredJoints(side))
     this.lift = def.lift ? new LiftTracker(def.lift) : null
+    this.floor = def.floor ? new FloorTracker(def.floor.flatDeg) : null
   }
 
   get thresholds(): Thresholds {
@@ -138,6 +146,7 @@ export class RepCounter {
     this.dwell = 0
     this.turn = null
     this.lift?.reset()
+    this.floor?.reset()
   }
 
   /**
@@ -151,6 +160,7 @@ export class RepCounter {
     this.filter.reset()
     this.stabilizer.reset()
     this.lift?.reset()
+    this.floor?.reset()
     this.lostSince = null
     this.gateFailSince = null
     return events[0] ?? null
@@ -165,7 +175,12 @@ export class RepCounter {
     const frame = st.frame
     const side0 = this.sides.side
     const relocated = side0 !== null && this.def.requiredJoints(side0).some((j) => st.relocated.includes(j))
-    if ((st.reacquired || relocated) && MID_REP.has(this.phase)) {
+    const provenBottom = this.phase === 'bottom' || this.phase === 'ascending'
+    if (relocated && !st.reacquired && provenBottom && this.attempt && this.lift) {
+      // Down there the pose can collapse for a few frames and come back. The bottom was already held, so keep the rep,
+      // but the way up has to be seen again from here, on a pose that has settled. Only where height backs up the joint.
+      this.attempt.doubtSince = t
+    } else if ((st.reacquired || relocated) && MID_REP.has(this.phase)) {
       // The model lost you and found you again (or locked on to something else). Don't finish a rep across it.
       this.emit(events, 'voided', 'tracking_lost', t, this.attemptMetrics(t, this.sides.side))
       this.toWaiting(t)
@@ -189,12 +204,18 @@ export class RepCounter {
     this.trackTurn(turnRatio(frame, side), t)
     const gates = this.def.gates(frame, side, this.th)
     const failing = gates.find((g) => !g.pass)
-    const raw = this.lift ? this.withLift(this.lift, frame, side, failing === undefined) : this.def.primary(frame, side)
+    const seen = this.lift ? this.withLift(this.lift, frame, side, failing === undefined) : this.def.primary(frame, side)
+    const raw = this.floor && this.def.floor
+      ? this.floor.update(seen, t, this.def.floor.turned(frame, side), (this.phase === 'waiting' || this.phase === 'top') && failing === undefined, this.th.top, this.th.bottom)
+      : seen
     const s = this.filter.filter(raw, t)
     const vis = meanVisibility(frame, required)
 
     let gatesOk = true
-    if (failing) {
+    if (failing && MID_REP.has(this.phase) && gates.every((g) => g.pass || g.guess)) {
+      // Hidden joints can't end a rep. They still can't finish one either: see `failingNow` in step().
+      this.gateFailSince = null
+    } else if (failing) {
       this.gateFailSince ??= t
       gatesOk = t - this.gateFailSince < this.th.toleranceMs
     } else {
@@ -208,7 +229,14 @@ export class RepCounter {
       this.attempt.visN += 1
     }
 
-    if (!gatesOk && failing) {
+    const doubt = this.attempt?.doubtSince ?? null
+    if (this.attempt && doubt !== null && t - doubt < DOUBT_MS) {
+      // Wait at the bottom.
+      this.phase = 'bottom'
+      this.dwell = 0
+      this.ascendMax = -Infinity
+      this.attempt.sawWayUp = false
+    } else if (!gatesOk && failing) {
       this.outOfPosition(s, t, failing, side, vis, events)
     } else {
       this.step(s, raw, t, side, vis, events, failing !== undefined)
@@ -262,7 +290,7 @@ export class RepCounter {
         if (s < top - th.hysteresisDeg) {
           this.phase = 'descending'
           this.dwell = 0
-          this.attempt = { start: this.lastTopT, min: s, max: top, visSum: vis, visN: 1, sawWayUp: false }
+          this.attempt = { start: this.lastTopT, min: s, max: top, visSum: vis, visN: 1, sawWayUp: false, doubtSince: null }
         } else {
           this.lastTopT = t
         }

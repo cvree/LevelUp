@@ -1,0 +1,79 @@
+/* The /get/ page. Base styles come from home.css; this is only what the page adds. */
+.get h1 { margin: 0 0 18px; font: 700 clamp(46px, 7.6vw, 112px)/.95 var(--display); letter-spacing: -.02em; text-wrap: balance; }
+.get h1:focus { outline: none; }
+.get h3 { margin: 0 0 6px; font: 700 clamp(22px, 2vw, 28px)/1.2 var(--display); }
+.get .wide { width: min(1240px, 100% - 2 * clamp(20px, 3.4vw, 56px)); }
+.get ol { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+
+.get .intro { display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px clamp(28px, 5vw, 80px); align-items: end; margin-top: clamp(36px, 5vw, 76px); }
+.intro > div:first-child p { font-size: clamp(18px, 1.6vw, 23px); max-width: 30em; }
+.act { display: grid; gap: 16px; justify-items: start; }
+.act .big { min-height: 76px; padding-inline: 36px; font-size: 24px; }
+.said { font-weight: 600; color: var(--gold); }
+.said:empty { display: none; }
+.type { color: var(--mist); }
+.type strong { display: block; margin-top: 2px; color: var(--paper); font: 700 clamp(21px, 6.2vw, 28px)/1.3 var(--display); user-select: all; -webkit-user-select: all; }
+.get .nojs { margin-top: 28px; }
+
+.get .steps { margin-top: clamp(56px, 6vw, 88px); }
+.steps h2, .why h2, .first h2 { font-size: clamp(32px, 3.8vw, 54px); }
+.steps ol { display: grid; grid-template-columns: 1fr 1fr; gap: 40px clamp(28px, 4vw, 64px); margin-top: 30px; }
+.steps li { position: relative; display: grid; grid-template-rows: auto 1fr auto; padding-left: 58px; counter-increment: step; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: -6px; font: 700 50px/1 var(--display); color: var(--gold); }
+.steps li:first-child { grid-column: 1 / -1; }
+.steps p { max-width: 36em; }
+.steps .fine { margin: 18px 0 0 58px; }
+
+/* Line drawings in the site's own colours, a little crooked on purpose: nobody should take one for the real window. */
+.sketch { display: block; width: calc(100% + 58px); height: auto; margin: 20px 0 0 -58px; }
+.sketch .frame { fill: var(--ink-2); stroke: var(--mist); stroke-width: 2.5; stroke-linejoin: round; }
+.sketch text { fill: var(--paper); font: 500 21px var(--body); }
+.sketch .title { font: 700 27px var(--display); }
+.sketch .scribble { fill: none; stroke: var(--line); stroke-width: 9; stroke-linecap: round; }
+.sketch .faint { fill: var(--mist); font-size: 19px; }
+.sketch .link { text-decoration: underline; }
+.sketch .key { fill: none; stroke: var(--line); stroke-width: 2; }
+.sketch .key.hit { stroke: var(--paper); }
+.sketch .press { font-size: 19px; }
+.sketch .ring { fill: none; stroke: var(--gold); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.sketch .hint { fill: var(--gold); font: 700 22px var(--display); }
+
+.get .why { display: grid; grid-template-columns: 1fr 1.7fr; gap: 24px clamp(28px, 5vw, 80px); margin-top: clamp(80px, 9vw, 130px); }
+.why > div { display: grid; gap: 18px; }
+.why > div > p { max-width: 38em; }
+.get .faq { margin-top: 18px; }
+.get .faq summary { padding: 16px 0; font-size: 20px; }
+.get .faq details { scroll-margin-top: 80px; }
+.get .faq details p { padding-bottom: 16px; }
+.get pre { margin: 0 0 16px 22px; padding: 14px 16px; overflow-x: auto; border-radius: var(--radius); background: var(--slate); font: 15px/1.5 Consolas, ui-monospace, monospace; user-select: all; -webkit-user-select: all; }
+.get code { font: inherit; }
+
+.get .first { margin-top: clamp(80px, 9vw, 130px); }
+.first-in { display: grid; grid-template-columns: 1fr 1.25fr; gap: 32px clamp(28px, 5vw, 80px); align-items: center; margin: 30px 0 34px; }
+.first ol { display: grid; gap: 24px; }
+.first h3 { font-size: 22px; }
+.first li p { color: color-mix(in srgb, var(--paper) 78%, var(--mist)); }
+.first figure { margin: 0; }
+.first img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.first figcaption { margin-top: 10px; color: var(--mist); font-size: 16px; }
+.first .after { max-width: 46em; }
+.get footer { margin-top: clamp(80px, 9vw, 130px); padding-inline: max(clamp(20px, 3.4vw, 56px), (100% - 1240px) / 2); border-top: 1px solid var(--line); }
+
+/* Started: the steps are the page now. */
+.started .intro { margin-top: 32px; }
+.started h1 { font-size: clamp(38px, 5vw, 68px); margin-bottom: 10px; }
+.started .steps { margin-top: 44px; }
+.started .steps h2 { font-size: 26px; }
+.started .steps ol { margin-top: 22px; gap: 26px clamp(28px, 4vw, 64px); }
+
+@media (max-width: 900px) {
+  .get .intro, .get .why, .first-in { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 680px) {
+  .steps ol { grid-template-columns: minmax(0, 1fr); }
+  .act { justify-items: stretch; }
+  .steps li { padding-left: 44px; }
+  .steps li::before { font-size: 40px; top: -4px; }
+  .steps .fine { margin-left: 0; }
+  .sketch { width: calc(100% + 44px); margin-left: -44px; }
+}

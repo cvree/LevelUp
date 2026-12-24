@@ -51,7 +51,6 @@ export function match(): void {
     list.replaceChildren(...beats(e, n).map((t) => Object.assign(document.createElement('li'), { textContent: t })))
     // A fresh widget, so nothing from the last ending counts as news to it.
     ready = false
-    reload()
   }
 
   const send = (at: 'owed' | 'moving' | 'done', count: number, beat: number): void => {
@@ -72,8 +71,13 @@ export function match(): void {
   const size = (): void => overlay.style.setProperty('--fit', String(overlay.clientWidth / 960))
   new ResizeObserver(size).observe(overlay)
   size()
-  for (const b of buttons) b.onclick = () => choose(b.dataset.ending as Ending)
+  for (const b of buttons) b.onclick = () => {
+    choose(b.dataset.ending as Ending)
+    reload()
+  }
   choose(ending)
+  // Lazy, and only now that somebody's listening for it.
+  frame.src = 'widget.html'
 
   whileVisible(overlay, (_now, dt) => {
     if (!ready) return

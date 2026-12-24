@@ -25,7 +25,7 @@ The website runs the app's own counter next to the one you'd write first: bend p
 | Joints jumping around in 8% of frames | 10 | 10 | 13 |
 | Push-ups on the knees, set to full ones | 0 | 0 | 10 |
 
-These are simulated movements, and a [test](web/test/lab.test.ts) keeps the table true. On 130 clips of real people (about 2,400 labelled reps), LevelUp finds 83% of side-on squats and 65% of side-on push-ups, with no double counts found. Most of the misses we looked at are reps it refuses on purpose, like shallow ones.
+These are simulated movements, and a [test](web/test/lab.test.ts) keeps the table true. On 130 clips of real people (about 2,400 labelled reps), LevelUp finds 85% of side-on squats and 65% of side-on push-ups, with no double counts found. Most of the misses we looked at are reps it refuses on purpose, like shallow ones.
 
 ## What's in it
 
@@ -42,7 +42,7 @@ These are simulated movements, and a [test](web/test/lab.test.ts) keeps the tabl
 
 ## Install
 
-1. [Download the installer](https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe) and open it. It isn't code-signed yet, so Windows asks first: **More info → Run anyway**.
+1. [Download the installer](https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe) and open it. It isn't code-signed yet, so Windows asks first: **More info → Run anyway**. [What that looks like, and how to check the file](https://cvree.github.io/LevelUp/get/).
 2. It installs in seconds, with no admin rights, and opens by itself.
 3. Press Enter through setup. It ends with five reps, counted live.
 
@@ -89,7 +89,7 @@ Install [Node.js 22.12 or newer](https://nodejs.org), then double-click **`Start
 | `npm run test:e2e` | Build, then drive the real Electron app with Playwright and Chromium's fake camera |
 | `npm run test:e2e:linux` | Same, under `xvfb-run` for Linux machines without a display |
 | CI (`.github/workflows/ci.yml`) | Linux checks + end-to-end, Windows end-to-end, unsigned installers as artifacts |
-| `npm run site` | Build the website into `dist/site`: the home page plus the Rep Lab at `/try/` |
+| `npm run site` | Build the website into `dist/site`: the home page, the download page at `/get/` and the Rep Lab at `/try/` |
 | `npm run dist:win` | Build unsigned Windows installers (x64 and arm64) into `release/` |
 | `npm run assets` | Fetch and hash-check the bundled MediaPipe runtime and pose models (runs automatically before `dev` and `build`) |
 
@@ -106,7 +106,7 @@ src/main              Electron main process: security, app:// protocol, settings
 src/preload           the only bridge between UI and main (typed, minimal)
 src/renderer          screens, session controller, camera service, pose worker (MediaPipe), engine
 e2e                   end-to-end tests against the built app
-web                   the website: a playable home page and the Rep Lab (/try/), both on the app's own code
+web                   the website: a playable home page, the download page (/get/) and the Rep Lab (/try/), both on the app's own code
 site                  pictures and fonts for the website
 scripts               asset preparation, notices, repository checks, icon
 ```

@@ -70,3 +70,9 @@ export function inclination3Deg(a: Point3, b: Point3): number {
   const up = Math.abs(b.y - a.y)
   return flat === 0 && up === 0 ? 0 : (Math.atan2(up, flat) * 180) / Math.PI
 }
+
+/** Signed height of b seen from a in 3D, in [-90, 90]. Below zero when b is lower than a. */
+export function elevation3Deg(a: Point3, b: Point3): number {
+  const flat = Math.hypot(b.x - a.x, b.z - a.z)
+  return flat === 0 && a.y === b.y ? 0 : (Math.atan2(a.y - b.y, flat) * 180) / Math.PI
+}

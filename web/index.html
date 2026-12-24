@@ -37,7 +37,7 @@
   <div class="arena" id="arena">
     <canvas id="hero-bones" role="img" aria-label="A neon stick figure in a push-up. It goes down while you hold the button."></canvas>
     <div class="pitch">
-      <h1 class="spray">EARN YOUR<br>GAME</h1>
+      <h1 class="spray">EARN YOUR <br>GAME</h1>
       <p>LevelUp is a free Windows app that puts a set of push-ups between you and your next game. Your webcam counts them. Half reps don't count.</p>
     </div>
     <p class="verdict" id="hero-say">Your turn. Three push-ups.</p>
@@ -110,7 +110,7 @@
   </div>
   <div class="night">
     <div class="overlay" id="overlay">
-      <iframe id="widget" src="./widget.html" title="LevelUp's stream widget, playing the ending you picked" width="960" height="240" tabindex="-1"></iframe>
+      <iframe id="widget" loading="lazy" title="LevelUp's stream widget, playing the ending you picked" width="960" height="240" tabindex="-1"></iframe>
     </div>
     <ol class="beats" id="beats"></ol>
   </div>
@@ -190,7 +190,7 @@
   <div class="faq">
     <details><summary>Where does my camera picture go?</summary><p>Nowhere. Your PC reads each frame in memory and throws it away. An automated test watches the network while the camera runs and fails if anything leaves. If you use your phone as the camera, the picture stays on your home Wi-Fi.</p></details>
     <details><summary>Does it touch my games?</summary><p>It opens your game's shortcut. While Overwatch 2 or Marvel Rivals runs, it glances at the screen for VICTORY or DEFEAT and listens for the match ending, all in memory. You can switch that off. It never reads or changes a game's memory. The optional FPS lock edits the frame limit in Overwatch 2's own settings file and puts yours back.</p></details>
-    <details><summary>Why does Windows warn me about the installer?</summary><p>It isn't code-signed yet. Choose More info, then Run anyway. All the code is <a href="https://github.com/cvree/LevelUp">on GitHub</a> if you'd like to read it first.</p></details>
+    <details><summary>Why does Windows warn me about the installer?</summary><p>It isn't code-signed yet, and signing costs money every month. Choose More info, then Run anyway. <a href="./get/">The download page</a> shows you where to press, and how to check the file first.</p></details>
     <details><summary>What does it send?</summary><p>Out of the box, only a check for new versions on GitHub, which you can switch off. Twitch, Discord and the rest are off until you turn them on, and they only ever get text.</p></details>
     <details><summary>What does it cost?</summary><p>Nothing. No account, no subscription, no ads.</p></details>
   </div>
@@ -203,7 +203,7 @@
     <a class="btn ink big" data-download href="https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe">Download for Windows</a>
     <a class="btn line big" href="https://github.com/cvree/LevelUp">Read the code</a>
   </div>
-  <p class="small">On an ARM PC? <a href="https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-arm64.exe">Get the ARM version</a>.</p>
+  <p class="small"><a href="./get/">What happens when you install it</a>, on Intel, AMD and ARM PCs.</p>
 </section>
 
 </main>

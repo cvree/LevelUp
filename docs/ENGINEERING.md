@@ -66,6 +66,11 @@ with known rep counts, from public research datasets. Full details and before-an
   crash recovery, camera failures, and an accessibility audit of each screen.
 - **CI** runs them on Linux and Windows for every push, then builds the installers.
 
+Dataset labels say a rep happened, not that it was a full one, so 65 more clips were labelled rep by rep: full, half or
+can't tell. Of the full push-ups facing the camera, 95 of 117 count (7 of the rest are knee push-ups, a separate exercise),
+and none of the 16 half ones do. Sit-ups seen from the front or an angle are still the weak spot
+([PR 35](https://github.com/cvree/LevelUp/pull/35)).
+
 The clips cover some bodies, rooms and cameras, not all of them, and the counting rules were tuned on the same clips. A
 fresh set of footage would be the fairer test.
 
@@ -112,7 +117,8 @@ As of December 2026:
   very fast sets with half lockouts. From the side it's about two thirds, and most misses we looked at are too shallow.
 - Sit-ups need a side view. Filmed at an angle, few count.
 - Sit-ups are marked Beta.
-- The installer isn't code-signed, so Windows warns before running it.
+- The installer isn't code-signed, so Windows warns before running it. [The download page](https://cvree.github.io/LevelUp/get/)
+  shows what to press. PCs that only run signed apps can't install it yet.
 - Someone holding your feet, or exercising right beside you, can still take over the tracking.
 
 ## How it was made

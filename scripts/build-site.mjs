@@ -14,4 +14,8 @@ await build({ configFile: join(root, 'web/vite.config.ts') })
 for (const f of ['wasm', 'models/pose_landmarker_lite.task']) {
   cpSync(join(root, 'src/renderer/public/mediapipe', f), join(out, 'try/mediapipe', f), { recursive: true })
 }
+// Browsers whose workers can't use WebGL (Safari 16) track on the page, which needs MediaPipe's non-module build.
+for (const f of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm']) {
+  cpSync(join(root, 'node_modules/@mediapipe/tasks-vision/wasm', f), join(out, 'try/mediapipe/wasm', f))
+}
 console.log('Site ready in dist/site')

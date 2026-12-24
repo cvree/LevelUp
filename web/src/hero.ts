@@ -1,5 +1,5 @@
 import { drawFighter } from './fighter'
-import { Driver, bodyBox, framesFor, SCENARIOS, zoomTo } from './lab'
+import { Driver, zoomTo, type Box } from './lab'
 import { Stage, restart, text } from './stage'
 import { firstSet } from './model'
 import { whileVisible } from './visible'
@@ -10,6 +10,36 @@ const READY_AFTER_MS = 700
 /** One small dip after the page settles, so you see it's alive and what the button does. */
 const NUDGE = { afterMs: 1100, forMs: 420, depth: 0.4 }
 
+/** Everywhere the body gets to between the top and the bottom of a push-up. */
+function reach(): Box {
+  const d = new Driver()
+  d.target = 1
+  const seen = Array.from({ length: 10 }, (_, i) => d.frame(i, 33)).flatMap((f) => f.landmarks ?? []).filter((l) => l.visibility >= 0.5)
+  const [xs, ys] = [seen.map((l) => l.x), seen.map((l) => l.y)]
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }
+}
+
+/** The part of the arena the figure may fill. On upright and small screens that's whatever the words leave free. */
+function whereToDraw(arena: HTMLElement): () => Box {
+  const pitch = arena.querySelector<HTMLElement>('.pitch')!
+  let area: Box = { x0: 0, y0: 0, x1: 1, y1: 1 }
+  const measure = (): void => {
+    const { clientWidth: w, clientHeight: h } = arena
+    if (getComputedStyle(arena).getPropertyValue('--figure').trim() === 'under') {
+      const bottom = h - Math.min(90, Math.max(54, h * 0.1))
+      const top = Math.min(bottom - 40, pitch.offsetTop + pitch.offsetHeight + 26)
+      area = { x0: 0.06, y0: top / h, x1: 0.94, y1: bottom / h }
+    // A wide, low window has no room under the headline, so the figure moves right of it.
+    } else if (w / h > 2.6) area = { x0: 0.51, y0: 0.2, x1: 0.97, y1: 0.84 }
+    else area = { x0: 0.38, y0: 0.26, x1: 0.96, y1: 0.85 }
+  }
+  const watch = new ResizeObserver(measure)
+  watch.observe(arena)
+  watch.observe(pitch)
+  measure()
+  return () => area
+}
+
 const $ = <T extends Element = HTMLElement>(id: string): T => document.getElementById(id) as unknown as T
 
 /** The top of the page: three push-ups, judged by the app's own counter. Hold to go down, let go to push up. */
@@ -19,7 +49,8 @@ export function hero(): void {
   const hold = $<HTMLButtonElement>('hold')
   const driver = new Driver()
   const stage = new Stage($<HTMLCanvasElement>('hero-bones'), 'push_up')
-  const box = bodyBox(framesFor(SCENARIOS[0]!))
+  const box = reach()
+  const inside = whereToDraw(arena)
   let missed = 0
   let done = false
   let touched = false
@@ -57,6 +88,8 @@ export function hero(): void {
   }
 
   const frame = (now: number, dt: number): void => {
+    // READY covers the figure.
+    if (!$('ready').hidden) return
     const { step, last } = stage.step(driver.frame(now, dt), now)
     if (last && touched) {
       const counted = last.outcome === 'counted'
@@ -72,11 +105,7 @@ export function hero(): void {
     }
     // Until somebody touches it, keep the invitation up instead of coaching nobody.
     if (touched && !done) text($('hero-say'), stage.say)
-    const phone = arena.clientWidth < 760
-    // A wide, low window has no room under the headline, so the figure moves right of it.
-    const low = arena.clientWidth / arena.clientHeight > 2.6
-    const inside = phone ? { x0: 0.06, y0: 0.6, x1: 0.94, y1: 0.86 } : low ? { x0: 0.51, y0: 0.2, x1: 0.97, y1: 0.84 } : { x0: 0.38, y0: 0.26, x1: 0.96, y1: 0.85 }
-    stage.draw((w, h, f) => zoomTo(box, w, h, f.width / f.height, inside))
+    stage.draw((w, h, f) => zoomTo(box, w, h, f.width / f.height, inside()))
   }
   whileVisible(section, frame)
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -85,11 +114,27 @@ export function hero(): void {
     window.setTimeout(dip(0), NUDGE.afterMs + NUDGE.forMs)
   }
 
+  // Only the finger that pressed can let go: a second one resting on the screen changes nothing.
+  let holder: number | null = null
+  const letGo = (e: PointerEvent): void => {
+    if (e.pointerId !== holder) return
+    holder = null
+    press(false)
+  }
   hold.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || holder !== null) return
+    holder = e.pointerId
+    // Keeps the hold when the finger drifts off the button.
     hold.setPointerCapture(e.pointerId)
     press(true)
   })
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'] as const) hold.addEventListener(type, () => press(false))
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) hold.addEventListener(type, letGo)
+  hold.addEventListener('blur', () => {
+    holder = null
+    press(false)
+  })
+  // iOS has no contextmenu event: this is what keeps a long press there from picking up text or a magnifier.
+  hold.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault() }, { passive: false })
   // A long press on a phone would otherwise open the text menu.
   hold.addEventListener('contextmenu', (e) => e.preventDefault())
   hold.addEventListener('keydown', (e) => {
@@ -99,8 +144,15 @@ export function hero(): void {
   })
   hold.addEventListener('keyup', () => press(false))
   // With a mouse, the picture itself works too. On a touch screen it has to stay free for scrolling.
-  arena.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button === 0 && !(e.target as Element).closest('a')) press(true) })
-  window.addEventListener('pointerup', () => press(false))
+  arena.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return
+    holder = e.pointerId
+    press(true)
+  })
+  // A click on the picture would take focus from the button, and losing focus lets go.
+  arena.addEventListener('mousedown', (e) => e.preventDefault())
+  window.addEventListener('pointerup', letGo)
+  window.addEventListener('pointercancel', letGo)
   $('again').addEventListener('click', () => {
     reset()
     hold.focus({ preventScroll: true })

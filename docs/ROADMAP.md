@@ -96,7 +96,13 @@ The phases below are ordered for that.
   Fighter: level 1 is bones only; 12 body parts unlock at rep milestones per group and fill out (`FIGHTER_PARTS`).
   Bones are clipped to the picture for users; joints predicted off-picture only show in Diagnostics (cv 12-17).
 
-- [~] **A website you play.** ([PR 31](https://github.com/cvree/LevelUp/pull/31)) cv (2026-12-23): make "the site undeniably good, usable, interesting, powerful". The home page
+- [~] **The site on any device, and an easy way in.** ([PR 34](https://github.com/cvree/LevelUp/pull/34)) cv (2026-12-24): "Getting friends to install it is hard ... it hasn't been tried in
+  Safari or on a real phone." The camera demo waited forever in Safari's engine when workers had no WebGL (Safari 16); it now
+  tracks on the page there. Touch, notch, sideways and small-screen fixes on the home page. New `/get/` page: starts the right
+  installer and shows what to press when Windows asks, or gets the link from a phone to the PC. Still `needs-cv`: a real iPhone, a
+  real Android phone and a real SmartScreen prompt.
+
+- [x] **A website you play.** ([PR 31](https://github.com/cvree/LevelUp/pull/31)) cv (2026-12-23): make "the site undeniably good, usable, interesting, powerful". The home page
   (`web/index.html`) is a ready check: hold a button for three push-ups, judged by the app's own `RepCounter`, and the page turns
   acid green with READY. Below it: six tricks next to a simple counter, a match won, lost or skipped on the real stream widget, and
   two sliders that run the app's fighter, level and gym-rank code over days shown up and days skipped. `web/test/model.test.ts` and
@@ -143,6 +149,11 @@ cv recorded a full set with the phone camera on the floor and asked for these as
   person being followed for a few frames before the set to see whether somebody else is in position, then hides everything outside
   the space you move in. Squats: anybody standing is "in position", so it follows the first person and checks again if they never
   start a rep. Still open: a second person exercising right beside you, or holding your feet.
+- [~] **Weak angles, checked rep by rep.** ([PR 35](https://github.com/cvree/LevelUp/pull/35)) 65 more real clips, each rep judged full or half by looking at
+  it. Push-ups facing the camera: 95 of 117 full reps counted, none of the 16 half ones, and lifting a hand in a plank no longer
+  fakes one. Sit-ups learn how the camera is tilted from how you lie down (`packages/exercise/src/floor.ts`), so a camera at an
+  angle or up on a desk works; most angled clips still fail when part of you leaves the picture or a helper is nearer. Known
+  leniency: a sit-up that stops with the shoulders just off the floor can count.
 - [ ] `needs-cv` Record another set on the new build (push-ups, squats, sit-ups) so thresholds can be checked on a clean recording.
 - [ ] **Replay a recording in Diagnostics.** Load an exported pose log and run it through the counter, so a real set can
   become a regression test without storing video.
@@ -251,6 +262,14 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
   word (8 to 17 dB, the biggest drop in each clip), which happens with music off. That cue (`quietCue`) makes the screen check
   look every 0.4 s for 6 s; otherwise it glances every 2.5 s (was every 1 s), so it still works with no game audio. The
   cue never ends a match alone. Loudness numbers from the clips are a test fixture; no audio is in the repo.
+- [~] **Match end v4: defeats as tested as victories.** ([PR 33](https://github.com/cvree/LevelUp/pull/33)) cv (2026-12-24):
+  "Defeat detection is less tested than wins ... a defeat is when the app matters most." No OW2 defeat footage could be
+  downloaded, so the reader was run on real Overwatch 1 end screens (public test samples of an open-source tracker) and on
+  the real DEFEAT word laid over cv's real OW2 gameplay (3 sizes, dimmed or not, blurred or not, 1/2/10 reads a second).
+  Fixed: a glowing 1080p DEFEAT was missed (red gets a second read with only its bright part as ink); the gold "NEXT MATCH"
+  line after a defeat read as a win (the word must stand 5% of the screen; the real one is 11-13%); red trees on Kings Row
+  read as red (red needs contrast, measured by its brightest channel). Real-size defeats: 72 of 72 runs counted once.
+  Real OW2 defeats are still wanted.
 - [ ] `needs-cv` **Tune match end on real games:** record a few more Overwatch 2 / Marvel Rivals match endings (three victories received 12-23; still need defeats, and one with music off,
   the last ~20 s each, OBS or Win+Alt+R) and drop them in the project files; the agent runs the check script and tunes.
 - [~] **Rank-linked goals: "Gym rat to Grandmaster" (Overwatch).** ([PR 16](https://github.com/cvree/LevelUp/pull/16)) cv (2026-12-18): "is it okay to just

@@ -1,4 +1,4 @@
-import { Player, SCENARIOS, bodyBox, framesFor, zoomTo, type Scenario } from './lab'
+import { Player, SCENARIOS, bodyBox, framesFor, zoomTo, type Box, type Scenario } from './lab'
 import { Stage, restart, text } from './stage'
 import { whileVisible } from './visible'
 
@@ -15,7 +15,7 @@ export function cheat(): void {
   const rows = new Map<string, { row: HTMLElement; button: HTMLButtonElement; simple: HTMLElement; ours: HTMLElement }>()
   let current: Scenario = SCENARIOS.find((s) => s.id === 'hips')!
   let player: Player | null = null
-  let box = bodyBox(framesFor(current))
+  let box: Box = { x0: 0, y0: 0, x1: 1, y1: 1 }
   let clock = 0
   let paused = matchMedia('(prefers-reduced-motion: reduce)').matches
   let doneAt = 0
@@ -37,7 +37,8 @@ export function cheat(): void {
     result(current)
     current = s
     const frames = framesFor(s)
-    box = bodyBox(frames)
+    // Every fourth frame is plenty to find where the body goes, and a phone notices the difference.
+    box = bodyBox(frames.filter((_, i) => i % 4 === 0))
     stage.begin(s.exerciseId)
     clock = 0
     doneAt = 0
@@ -95,9 +96,11 @@ export function cheat(): void {
     if (wasPaused && clock === 0) play(current)
   }
   setPaused(paused)
-  play(current)
+  text($('lesson'), paused ? current.lesson : current.blurb)
 
   whileVisible(screen, (_now, dt) => {
+    // The first run is only worked out once somebody gets here, so it doesn't slow down the top of the page.
+    if (!player) play(current)
     if (!paused && player) {
       clock += dt
       const r = rows.get(current.id)!
