@@ -4,6 +4,7 @@
  *
  *   node scripts/match-screen-check.mjs <clip.mp4> [--fps 1] [--from 0] [--every] [--crop w:h:x:y]
  *
+ * A screenshot works too (png, jpg, webp): it is held for two seconds.
  * --crop cuts the game picture out of a recording that holds more (a phone filming a stream, black bars).
  *
  * Prints each second's read (banner, strokes, rows, spread, height on screen) and where the app would count a match
@@ -29,7 +30,9 @@ const W = 384
 const H = 216
 const size = W * H * 4
 
-const ff = spawn('ffmpeg', ['-v', 'error', '-ss', String(from), '-i', file, '-vf', `${crop}fps=${fps},scale=${W}:${H}`, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'], { stdio: ['ignore', 'pipe', 'inherit'] })
+// A still (a screenshot) is held for two seconds so the two-read rule can see it.
+const still = /\.(png|jpe?g|webp|bmp)$/i.test(file) ? ['-loop', '1', '-t', '2'] : []
+const ff = spawn('ffmpeg', ['-v', 'error', ...still, '-ss', String(from), '-i', file, '-vf', `${crop}fps=${fps},scale=${W}:${H}`, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'], { stdio: ['ignore', 'pipe', 'inherit'] })
 let buf = Buffer.alloc(0)
 let n = 0
 let watch = newEndWatch()

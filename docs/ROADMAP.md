@@ -251,6 +251,14 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
   word (8 to 17 dB, the biggest drop in each clip), which happens with music off. That cue (`quietCue`) makes the screen check
   look every 0.4 s for 6 s; otherwise it glances every 2.5 s (was every 1 s), so it still works with no game audio. The
   cue never ends a match alone. Loudness numbers from the clips are a test fixture; no audio is in the repo.
+- [~] **Match end v4: defeats as tested as victories.** ([PR 33](https://github.com/cvree/LevelUp/pull/33)) cv (2026-12-24):
+  "Defeat detection is less tested than wins ... a defeat is when the app matters most." No OW2 defeat footage could be
+  downloaded, so the reader was run on real Overwatch 1 end screens (public test samples of an open-source tracker) and on
+  the real DEFEAT word laid over cv's real OW2 gameplay (3 sizes, dimmed or not, blurred or not, 1/2/10 reads a second).
+  Fixed: a glowing 1080p DEFEAT was missed (red gets a second read with only its bright part as ink); the gold "NEXT MATCH"
+  line after a defeat read as a win (the word must stand 5% of the screen; the real one is 11-13%); red trees on Kings Row
+  read as red (red needs contrast, measured by its brightest channel). Real-size defeats: 72 of 72 runs counted once.
+  Real OW2 defeats are still wanted.
 - [ ] `needs-cv` **Tune match end on real games:** record a few more Overwatch 2 / Marvel Rivals match endings (three victories received 12-23; still need defeats, and one with music off,
   the last ~20 s each, OBS or Win+Alt+R) and drop them in the project files; the agent runs the check script and tunes.
 - [~] **Rank-linked goals: "Gym rat to Grandmaster" (Overwatch).** ([PR 16](https://github.com/cvree/LevelUp/pull/16)) cv (2026-12-18): "is it okay to just
