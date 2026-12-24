@@ -37,12 +37,15 @@ export function isLocalUrl(url: string, devServer: string | null): boolean {
   if (/^(data|blob|devtools|chrome-extension|chrome):/i.test(url)) return true
   if (devServer) {
     const u = new URL(devServer)
-    if (url.startsWith(`${u.protocol}//${u.host}`) || url.startsWith(`ws://${u.host}`)) return true
+    if (sameOrigin(url, u.origin) || sameOrigin(url, `ws://${u.host}`)) return true
   }
   return false
 }
 
 export function isTrustedOrigin(url: string, devServer: string | null): boolean {
-  if (url.startsWith(APP_ORIGIN)) return true
-  return devServer !== null && url.startsWith(new URL(devServer).origin)
+  if (sameOrigin(url, APP_ORIGIN)) return true
+  return devServer !== null && sameOrigin(url, new URL(devServer).origin)
 }
+
+/** The whole origin has to match: "app://bundle.evil" and "http://localhost:51730" only start the same way. */
+const sameOrigin = (url: string, origin: string): boolean => url === origin || url.startsWith(`${origin}/`)

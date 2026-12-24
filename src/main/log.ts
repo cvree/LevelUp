@@ -18,6 +18,10 @@ export class EventLog {
     if (this.events.length > this.capacity) this.events.splice(0, this.events.length - this.capacity)
   }
 
+  clear(): void {
+    this.events.length = 0
+  }
+
   all(): StoredEvent[] {
     return [...this.events]
   }
@@ -45,6 +49,22 @@ export function sanitize(value: unknown, depth = 0): unknown {
     return out
   }
   return undefined
+}
+
+/** Who you are isn't needed to fix a bug, and people attach these files to public issues. */
+export function redactSettings(s: Settings): Settings {
+  return {
+    ...s,
+    camera: s.camera && { ...s.camera, deviceId: '[removed]' },
+    games: s.games.map((g) => ({ ...g, target: g.kind === 'file' ? '[removed: path]' : g.target })),
+    owRank: { ...s.owRank, battleTag: s.owRank.battleTag && '[removed]' }
+  }
+}
+
+/** Takes the account name out of file paths in messages ("C:\\Users\\Sam\\…"). */
+export function redactPaths<T>(value: T): T {
+  const text = JSON.stringify(value).replace(/((?:\\\\|\/)(?:Users|home)(?:\\\\|\/))[^\\/"]+/gi, '$1[you]')
+  return JSON.parse(text) as T
 }
 
 export interface ExportDocument {
@@ -75,15 +95,15 @@ export function buildExport(args: {
     format: 'ready-up-diagnostics',
     formatVersion: 1,
     exportedAt: new Date().toISOString(),
-    note: 'Contains no video or images. ' + (payload.includePose ? 'Includes recent pose landmarks (numbers only), by your choice.' : 'Pose landmarks not included.'),
+    note: 'Contains no video or images, and no BattleTag, file paths or camera id. ' + (payload.includePose ? 'Includes recent pose landmarks (numbers only), by your choice.' : 'Pose landmarks not included.'),
     system: args.system,
     startup: args.startup,
-    settings: args.settings,
+    settings: redactSettings(args.settings),
     thresholds: payload.thresholds,
     metrics: payload.metrics,
     repEvents: sanitize(payload.repEvents) as unknown[],
     corrections: sanitize(payload.corrections) as unknown[],
-    events: args.events
+    events: redactPaths(args.events)
   }
   if (payload.includePose && payload.pose) doc.pose = payload.pose
   return doc

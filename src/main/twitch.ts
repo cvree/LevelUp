@@ -122,6 +122,8 @@ export class TwitchAuth {
     const res = await this.http(`${this.host}/oauth2/token`, this.form({ client_id: this.clientId, grant_type: 'refresh_token', refresh_token: t.refreshToken }))
     if (!res.ok) { this.forget(); this.status = { state: 'signed_out' }; this.onEvent('twitch.signed_out', { reason: 'refresh_failed' }); return null }
     const b = (await res.json()) as { access_token: string; refresh_token: string; expires_in?: number }
+    // Signed out while Twitch was answering: don't bring the sign-in back.
+    if (this.token !== t) return null
     this.save({ ...t, accessToken: b.access_token, refreshToken: b.refresh_token, expiresAt: Date.now() + (b.expires_in ?? 3600) * 1000 })
     return b.access_token
   }
@@ -137,10 +139,10 @@ export class TwitchAuth {
     this.cancel()
     const t = this.token
     this.forget()
+    this.status = this.clientId ? { state: 'signed_out' } : { state: 'not_configured' }
     if (t) {
       try { await this.http(`${this.host}/oauth2/revoke`, this.form({ client_id: this.clientId, token: t.accessToken })) } catch { /* deleted locally anyway */ }
     }
-    this.status = this.clientId ? { state: 'signed_out' } : { state: 'not_configured' }
     this.onEvent('twitch.signed_out', {})
     return this.status
   }
