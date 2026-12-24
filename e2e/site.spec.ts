@@ -81,6 +81,44 @@ test('Rep Lab: the real counter runs in the browser, by trick, by keyboard and b
   }
 })
 
+test('Rep Lab camera: where workers have no WebGL it tracks on the page, and where nothing works it says so', async () => {
+  const noWebgl = (alsoOnPage: boolean): void => {
+    OffscreenCanvas.prototype.getContext = (() => null) as unknown as OffscreenCanvas['getContext']
+    if (!alsoOnPage) return
+    const real = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, type: string, o?: unknown) => RenderingContext | null
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, o?: unknown) {
+      return type === '2d' ? real.call(this, type, o) : null
+    } as HTMLCanvasElement['getContext']
+  }
+  // Safari before 17: the model used to load in the worker, then fail on every frame without a word.
+  const { page, errors, close } = await open('/try/')
+  try {
+    await page.evaluate(noWebgl, false)
+    asked.length = 0
+    await page.getByRole('button', { name: 'Count me with my camera' }).click()
+    await expect(page.locator('#say')).toContainText('Step into view', { timeout: 60_000 })
+    expect(asked.some((p) => p.endsWith('vision_wasm_internal.wasm'))).toBe(true)
+    expect(asked.some((p) => p.endsWith('vision_wasm_module_internal.wasm'))).toBe(false)
+    await page.waitForTimeout(1500)
+    await expect(page.locator('#card')).toBeHidden()
+
+    // Off and on again keeps working.
+    await page.getByRole('button', { name: 'Turn my camera off' }).click()
+    await page.getByRole('button', { name: 'Count me with my camera' }).click()
+    await expect(page.locator('#card')).toBeHidden()
+    await expect(page.locator('#say')).toContainText('Step into view')
+    expect(errors).toEqual([])
+
+    await page.reload()
+    await page.evaluate(noWebgl, true)
+    await page.getByRole('button', { name: 'Count me with my camera' }).click()
+    await expect(page.getByRole('heading', { name: 'The tracker couldn\'t start' })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeFocused()
+  } finally {
+    await close()
+  }
+})
+
 test('home page: three push-ups in the hero are judged by the real counter, then READY', async () => {
   const { page, errors, close } = await open('/')
   const rep = async (ms: number): Promise<void> => {
