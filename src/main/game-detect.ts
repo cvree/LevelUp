@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { detectInstalled, gameKeyFor, parseSteamLibraries, steamAppIdFromManifest, urlFromShortcutFile, type DetectedGame, type InstallFacts } from '@readyup/session'
+import { system32 } from './windows-info'
 
 /**
  * Finds installed games, read-only and local: Steam's own manifests, Start Menu and desktop shortcut names, and the
@@ -10,7 +11,7 @@ import { detectInstalled, gameKeyFor, parseSteamLibraries, steamAppIdFromManifes
  */
 function regQuery(args: string[]): Promise<string> {
   return new Promise((resolve) => {
-    execFile('reg', ['query', ...args], { windowsHide: true, maxBuffer: 8 * 1024 * 1024 }, (err, out) => resolve(err ? '' : out))
+    execFile(system32('reg.exe'), ['query', ...args], { windowsHide: true, maxBuffer: 8 * 1024 * 1024 }, (err, out) => resolve(err ? '' : out))
   })
 }
 

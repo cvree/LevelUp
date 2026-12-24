@@ -2,6 +2,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { execFile } from 'node:child_process'
 import { clampCap, readFpsLimit, writeFpsLimit } from '@readyup/session'
 import { writeFileAtomic } from './storage'
+import { system32 } from './windows-info'
 
 /**
  * Overwatch FPS lock, no admin (cv, 2026-12-16): "if you don't do the stuff it caps your FPS", and "after you play a
@@ -45,7 +46,7 @@ export interface LockDeps {
 export function listWindowsProcesses(): Promise<string[]> {
   if (process.platform !== 'win32') return Promise.resolve([])
   return new Promise((resolve) => {
-    execFile('tasklist', ['/FO', 'CSV', '/NH'], { windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, out) => {
+    execFile(system32('tasklist.exe'), ['/FO', 'CSV', '/NH'], { windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, out) => {
       if (err) return resolve([])
       resolve(out.split(/\r?\n/).map((l) => /^"([^"]+)"/.exec(l)?.[1]?.toLowerCase()).filter((x): x is string => Boolean(x)))
     })
@@ -75,7 +76,10 @@ export class OverwatchLock {
     this.fps = clampCap(fps)
     if (!enabled) {
       this.stopWatch()
-      this.restoreForGood()
+      // Overwatch rewrites this file from memory when it exits, so a limit put back while it runs would be lost and
+      // the cap would stay for good. Wait for it to close.
+      if (this.load() && await this.running()) this.startWatch(true)
+      else this.restoreForGood()
       return this.set({ state: 'off' })
     }
     if (!existsSync(this.d.file)) return this.set({ state: 'no_file' })
@@ -98,9 +102,10 @@ export class OverwatchLock {
     if (await this.running()) return this.status.state === 'locked'
     if (earned) {
       const saved = this.load()
-      const ok = this.writeLimit(saved ? saved.original : readFpsLimit('overwatch', this.read()))
+      const original = saved ? saved.original : readFpsLimit('overwatch', this.read())
+      const ok = this.writeLimit(original)
       if (!ok) return true
-      this.save({ version: 1, original: saved ? saved.original : null, unlocked: true })
+      this.save({ version: 1, original, unlocked: true })
       this.d.onEvent?.('fpslock.unlocked', {})
       this.set({ state: 'unlocked', running: false })
     } else {
@@ -109,6 +114,12 @@ export class OverwatchLock {
     }
     this.startWatch(false)
     return !earned
+  }
+
+  /** Uninstalling: the cap has to go back now, because nothing will be here to do it later. */
+  restoreNow(): void {
+    this.stopWatch()
+    this.restoreForGood()
   }
 
   stop(): void { this.stopWatch() }
@@ -198,13 +209,14 @@ export class OverwatchLock {
     }
     if (!this.seen && (this.d.now ?? Date.now)() - this.watchStarted < APPEAR_MS) return
     this.stopWatch()
-    if (!this.enabled) return
     // The game closed (or never opened). If this was an earned session, keep any limit the player chose in-game.
     const saved = this.load()
     if (saved?.unlocked && existsSync(this.d.file)) {
       const now = readFpsLimit('overwatch', this.read())
       if (now !== this.fps) this.save({ ...saved, original: now })
     }
+    // Switched off while the game was open: hand the limit back now, and leave it there.
+    if (!this.enabled) return this.restoreForGood()
     const wasSeen = this.seen
     this.lock()
     this.d.onEvent?.('fpslock.game_closed', { seen: wasSeen })

@@ -21,8 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -35,7 +35,7 @@ jobs:
       - name: End-to-end tests (Electron, fake camera, virtual display)
         run: xvfb-run -a -s "-screen 0 1600x1000x24" npx playwright test
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: linux-test-results
           path: test-results
@@ -46,8 +46,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -58,7 +58,7 @@ jobs:
       - name: End-to-end tests on Windows
         run: npx playwright test
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows-test-results
           path: test-results
@@ -69,6 +69,9 @@ jobs:
         run: |
           npx electron-builder --win nsis --x64 --publish never
           npx electron-builder --win nsis --arm64 --publish never --config.publish.channel=arm64
+      - name: Install, cap Overwatch, uninstall, and check the player's own limit came back
+        shell: pwsh
+        run: ./scripts/uninstall-smoke.ps1 -Installer release/LevelUp-Setup-x64.exe
       - name: Build the Microsoft Store package (test identity)
         # Same script as the release, with a throwaway identity. The OID marks it as unsigned-on-purpose, so Windows
         # can install it below without a certificate (the real one is signed by the Store).
@@ -85,13 +88,13 @@ jobs:
         shell: pwsh
         run: ./scripts/store-wack.ps1 -Package release/store-bundle/LevelUp-Store-x64.msix
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: store-certification-report
           path: release/wack-report.xml
           retention-days: 30
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: levelup-windows-installers
           path: release/*.exe

@@ -32,7 +32,7 @@ test('Store copy: with "Only when I open it" picked, the startup launch leaves a
   const { app: first, win, userData } = await launch({ env: { READYUP_E2E_DISTRIBUTION: 'store' } })
   try {
     await toLobby(win)
-    await win.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(win, 'App and data')
     await win.getByTestId('autostart').uncheck()
     await expect.poll(() => JSON.parse(readFileSync(join(userData, 'settings.json'), 'utf8')).autoStart).toBe(false)
   } finally {

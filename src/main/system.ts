@@ -2,11 +2,11 @@ import { app, systemPreferences } from 'electron'
 import { execFile } from 'node:child_process'
 import os from 'node:os'
 import type { SystemInfo } from '../shared/ipc'
-import { describeWindows, normalizeArch, parseRegQuery } from './windows-info'
+import { describeWindows, normalizeArch, parseRegQuery, system32 } from './windows-info'
 
 function reg(args: string[]): Promise<string> {
   return new Promise((resolve) => {
-    execFile('reg', args, { timeout: 4000, windowsHide: true }, (err, stdout) => resolve(err ? '' : stdout))
+    execFile(system32('reg.exe'), args, { timeout: 4000, windowsHide: true }, (err, stdout) => resolve(err ? '' : stdout))
   })
 }
 

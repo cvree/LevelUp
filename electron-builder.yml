@@ -61,5 +61,7 @@ electronFuses:
   enableNodeOptionsEnvironmentVariable: false
   enableNodeCliInspectArguments: false
   onlyLoadAppFromAsar: true
+  # LevelUp won't start if its own code file was changed after it was built.
+  enableEmbeddedAsarIntegrityValidation: true
   enableCookieEncryption: true
   grantFileProtocolExtraPrivileges: false
