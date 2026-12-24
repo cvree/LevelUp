@@ -156,7 +156,7 @@ function onCoachView(v: CoachView, startedRinging: boolean, startedCountdown: bo
     mainWindow?.flashFrame(true)
     alarmOnTop = true
     if (Notification.isSupported() && !E2E) {
-      const n = new Notification({ title: 'Set time', body: v.reason === 'work' ? 'Time to move. Your set is waiting.' : 'Game over. Get up and do your set.' })
+      const n = new Notification({ title: 'Set time', body: v.reason === 'work' || v.reason === 'play' ? 'Time to move. Your set is waiting.' : 'Game over. Get up and do your set.' })
       n.on('click', focusMain)
       n.show()
     }
@@ -960,7 +960,10 @@ app.whenReady().then(() => {
     },
     rules: () => {
       const c = store.get().coach
-      return E2E && process.env.READYUP_E2E_WORK_MS ? { ...c, workMinutes: Number(process.env.READYUP_E2E_WORK_MS) / 60_000 } : c
+      if (!E2E) return c
+      const mins = (ms: string | undefined, usual: number): number => (ms ? Number(ms) / 60_000 : usual)
+      // Tests can't wait 45 minutes, or keep a game open for three before closing it.
+      return { ...c, minPlayMs: Number(process.env.READYUP_E2E_MIN_PLAY_MS ?? 0), workMinutes: mins(process.env.READYUP_E2E_WORK_MS, c.workMinutes), playMinutes: mins(process.env.READYUP_E2E_PLAY_MS, c.playMinutes) }
     },
     capture: E2E ? e2eScreens : captureScreens,
     // The first work-loop set comes an hour after the PC starts (tests can pretend it started a while ago).

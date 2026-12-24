@@ -85,7 +85,16 @@ describe('settings storage', () => {
   it('a coach saved before the end-screen check gets it on, with a 10 second countdown, keeping its other choices', () => {
     const d = dir()
     writeFileSync(join(d, 'settings.json'), JSON.stringify({ ...DEFAULT_SETTINGS, coach: { enabled: true, everyGames: 2, workLoop: false, workMinutes: 60, sounds: false } }))
-    expect(new SettingsStore(d).get().coach).toEqual({ enabled: true, everyGames: 2, workLoop: false, workMinutes: 60, sounds: false, countdownSeconds: 10, matchScreen: true, matchSound: true, resultReps: { enabled: true, win: 8, loss: 15 }, ringOn: 'games', firstWorkMinutes: 60, handsFree: null })
+    expect(new SettingsStore(d).get().coach).toEqual({ enabled: true, everyGames: 2, ringWithoutGame: false, playMinutes: 45, workMinutes: 60, sounds: false, countdownSeconds: 10, matchScreen: true, matchSound: true, resultReps: { enabled: true, win: 8, loss: 15 }, ringOn: 'games', firstWorkMinutes: 60, handsFree: null })
+  })
+  it('a file from when the work loop was on by default goes quiet with no game open, and remembers switching it back on', () => {
+    const d = dir()
+    const { ringWithoutGame: _w, playMinutes: _p, ...early } = DEFAULT_SETTINGS.coach
+    writeFileSync(join(d, 'settings.json'), JSON.stringify({ ...DEFAULT_SETTINGS, coach: { ...early, everyGames: 2, workLoop: true, workMinutes: 30 } }))
+    const s = new SettingsStore(d)
+    expect(s.get().coach).toMatchObject({ enabled: true, everyGames: 2, ringWithoutGame: false, playMinutes: 45, workMinutes: 30 })
+    s.update(SettingsPatchSchema.parse({ coach: { ...s.get().coach, ringWithoutGame: true } }))
+    expect(new SettingsStore(d).get().coach.ringWithoutGame).toBe(true)
   })
   it('a coach saved before "after every loss" keeps its game count, and its first set after start-up comes after an hour', () => {
     const d = dir()
