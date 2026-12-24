@@ -1014,7 +1014,9 @@ app.whenReady().then(() => {
     idle: () => {
       const a = active.load()
       const c = coach.view()
-      return !mainWindow?.isVisible() && (a === null || a.phase === 'ready') && c.mode !== 'game' && !c.ringing
+      // A window that is still opening isn't "in the tray". A minute in, it isn't coming, and an update may be the cure.
+      const opening = startup.windowReadyMs === null && Date.now() - processStart < 60_000
+      return !opening && !mainWindow?.isVisible() && (a === null || a.phase === 'ready') && c.mode !== 'game' && !c.ringing
     },
     beforeQuietInstall: () => writeFileAtomic(relaunchHiddenFile, ''),
     createEngine: (events) => {
@@ -1026,7 +1028,8 @@ app.whenReady().then(() => {
     },
     onView: (v) => mainWindow?.webContents.send(IPC.updateEvent, v),
     onEvent: (type, data) => log.add({ type, data }),
-    firstCheckMs: e2eUpdate ? 300 : undefined,
+    // Tests answer before the window can be up, so an update that arrives mid-start is always covered.
+    firstCheckMs: e2eUpdate ? 0 : undefined,
     idlePollMs: e2eUpdate ? 300 : undefined
   })
   phone = new PhoneServer(
