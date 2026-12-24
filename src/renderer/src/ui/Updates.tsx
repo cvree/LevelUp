@@ -76,12 +76,12 @@ export function StartWithWindows(): React.JSX.Element {
   if (store) {
     return (
       <div className="row tight" data-testid="autostart-store">
-        <p className="fine">LevelUp starts with Windows and waits in the tray. Switch it in Windows Settings under Apps, then Startup.</p>
+        <p className="fine">LevelUp starts with Windows, hidden in the tray by the clock. Switch it in Windows Settings under Apps, then Startup.</p>
         <button className="btn ghost small" onClick={() => void window.readyup.openStartupSettings()} data-testid="autostart-open">Open startup settings</button>
       </div>
     )
   }
   return (
-    <label className="check"><input type="checkbox" checked={settings.autoStart} onChange={(e) => void C.updateSettings({ autoStart: e.target.checked })} data-testid="autostart" /> Start LevelUp when I sign in to Windows. It waits in the tray and notices when you play.</label>
+    <label className="check"><input type="checkbox" checked={settings.autoStart} onChange={(e) => void C.updateSettings({ autoStart: e.target.checked })} data-testid="autostart" /> Start LevelUp hidden when I sign in to Windows. No window opens: it waits in the tray by the clock and notices when you play.</label>
   )
 }

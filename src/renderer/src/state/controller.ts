@@ -51,7 +51,7 @@ export async function boot(): Promise<void> {
   reportBusy(active)
   listener = new MatchListener(api(), runtime.e2e)
   api().onCoach(onCoach)
-  api().onQuitGuard((game) => set({ quitGuard: game }))
+  api().onQuitGuard((game) => set({ quitGuard: { game } }))
   void api().coachState().then(onCoach)
   api().onUpdate((update) => set({ update }))
   void api().updateState().then((update) => set({ update }))
@@ -232,7 +232,7 @@ export async function snoozeAlarm(): Promise<void> {
 /** The quit guard: keep LevelUp running (the default), or quit after the hold. */
 export function keepRunning(): void {
   set({ quitGuard: null })
-  api().log('app.quit_kept', {})
+  void api().quitKeep()
 }
 export async function quitAnyway(): Promise<void> {
   set({ quitGuard: null })
