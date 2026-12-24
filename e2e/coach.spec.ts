@@ -108,8 +108,9 @@ test('the alarm never rings over a set under way', async () => {
   const { app, win } = await launch({ env: { READYUP_E2E_WORK_MS: '3000' } })
   try {
     await toLobby(win)
-    await win.evaluate((p) => (window as unknown as Ctl).__readyup.controller.updateSettings(p), coachRules({ ringWithoutGame: true }))
+    // The set first, then the work loop: its clock runs from launch, so on a slow start it could ring before Enter.
     await startSet(win)
+    await win.evaluate((p) => (window as unknown as Ctl).__readyup.controller.updateSettings(p), coachRules({ ringWithoutGame: true }))
     await win.waitForTimeout(4000)
     await expect(win.locator('.alarm')).toHaveCount(0)
   } finally {
