@@ -149,6 +149,11 @@ cv recorded a full set with the phone camera on the floor and asked for these as
   person being followed for a few frames before the set to see whether somebody else is in position, then hides everything outside
   the space you move in. Squats: anybody standing is "in position", so it follows the first person and checks again if they never
   start a rep. Still open: a second person exercising right beside you, or holding your feet.
+- [~] **Weak angles, checked rep by rep.** ([PR 35](https://github.com/cvree/LevelUp/pull/35)) 65 more real clips, each rep judged full or half by looking at
+  it. Push-ups facing the camera: 95 of 117 full reps counted, none of the 16 half ones, and lifting a hand in a plank no longer
+  fakes one. Sit-ups learn how the camera is tilted from how you lie down (`packages/exercise/src/floor.ts`), so a camera at an
+  angle or up on a desk works; most angled clips still fail when part of you leaves the picture or a helper is nearer. Known
+  leniency: a sit-up that stops with the shoulders just off the floor can count.
 - [ ] `needs-cv` Record another set on the new build (push-ups, squats, sit-ups) so thresholds can be checked on a clean recording.
 - [ ] **Replay a recording in Diagnostics.** Load an exported pose log and run it through the counter, so a real set can
   become a regression test without storing video.
