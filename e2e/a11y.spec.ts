@@ -6,13 +6,11 @@ const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 
 /** Runs axe-core (WCAG 2.1 A/AA rules) on the current screen. Returns serious and critical issues. */
 async function audit(win: Page, name: string): Promise<string[]> {
-  // Contrast is measured at rest: a screen that is still fading in reads paler than it is. Loops never end, so skip them.
-  await win.evaluate(async () => {
-    const arriving = document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-    await Promise.race([Promise.allSettled(arriving.map((a) => a.finished)), new Promise((r) => setTimeout(r, 2000))])
-  })
   await win.evaluate(AXE)
   const res = await win.evaluate(async () => {
+    // Contrast is measured at rest: a screen still fading in reads paler than it is. Jump arrivals to their end rather
+    // than waiting, since a slow machine may not draw them in time. Loops have no end, so leave them.
+    for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish()
     const axe = (window as unknown as { axe: { run(ctx: Document, o: object): Promise<{ violations: Array<{ id: string; impact: string; nodes: Array<{ target: string[] }> }> }> } }).axe
     const r = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })
     return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.slice(0, 3).map((n) => n.target.join(' ')) }))
