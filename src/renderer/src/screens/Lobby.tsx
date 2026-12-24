@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
-import { FEEDS, PLACEMENT_MATCHES, formatGymRank, formatRank, decayOf, elapsedMs, fighterAt, fighterState, nextGear, nextPart, peakOf, type FighterState, type SessionRecord, type ProgressState, type MuscleGroup, homeLead, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
+import { FEEDS, PLACEMENT_MATCHES, formatGymRank, formatRank, decayOf, fighterAt, fighterState, nextGear, nextPart, peakOf, type FighterState, type SessionRecord, type ProgressState, type MuscleGroup, progressState, weekTotals } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { CoachLine } from '../ui/CoachLine'
@@ -11,15 +11,13 @@ import { ShareCardSheet } from '../ui/ShareCardSheet'
 import { UpdateBanner } from '../ui/Updates'
 import { QuotaRow, XpBar } from '../ui/Progress'
 import { Kbd, ReadyCheck, Shell, useKeys } from '../ui/kit'
-import { partOfDay, routineMove, slotsFor } from './common'
+import { partOfDay, slotsFor } from './common'
 
 export function Lobby(): React.JSX.Element {
   const settings = useStore((s) => s.settings)
-  const challengeView = useStore((s) => s.challenges)
+  useStore((s) => s.challenges) // a waiting viewer challenge changes the set on offer
   const active = useStore((s) => s.active)
-  const recovered = useStore((s) => s.recovered)
   const history = useStore((s) => s.history)
-  const [task, setTask] = useState('')
   const [sharing, setSharing] = useState(false)
   const [recapping, setRecapping] = useState(false)
   const t = C.now()
@@ -35,34 +33,20 @@ export function Lobby(): React.JSX.Element {
   const game = C.chosenGame(settings)
   const isReady = active?.phase === 'ready'
   const inProgress = active && !isReady
-  // With a game open nobody is about to study: the next action is a set.
+  // With a game open, a set goes back to it. One you owe comes before anything.
   const playing = useStore((s) => s.coach?.mode === 'game')
-
-  // A set you owe comes first. After that Home leads with what you actually do: sets, or focus.
   const isOwed = useStore((s) => s.coach?.owedSince != null)
-  const [wantsFocus, setWantsFocus] = useState(false)
-  const setFirst = playing || isOwed || (!wantsFocus && homeLead(history) === 'set')
 
   useKeys({
-    Enter: () => (isReady ? void C.launch() : inProgress ? C.continueActive() : setFirst ? void C.startJustASet() : void C.startFocus(task)),
-    d: () => { if (!active) void C.startJustASet() },
-    f: () => { if (!active && setFirst && !playing && !isOwed) setWantsFocus(true) },
+    Enter: () => (isReady ? void C.launch() : inProgress ? C.continueActive() : void C.startSet()),
     h: () => C.go('history'),
     e: () => C.go('settings'),
     r: () => setRecapping(true),
     t: () => C.go('season')
   }, ['Enter'])
 
-  useEffect(() => {
-    if (!inProgress && !isReady && !setFirst) document.getElementById('task')?.focus()
-  }, [inProgress, isReady, setFirst])
-
-  // A waiting viewer challenge is the next Move set, so Home shows that set rather than the usual routine.
-  const head = settings.challenges.enabled ? challengeView?.state.queue[0] : undefined
-  const next = head ? { ...settings, routine: routineForChallenge(settings.routine, head) } : settings
   const owed = C.homeSet()
   const owedUnit = exerciseById(owed.exerciseId).copy.unit
-  const slots = slotsFor(next, active, t)
   useStore((s) => s.rank) // re-render when rank readings arrive
   const track = C.track()
   return (
@@ -77,10 +61,10 @@ export function Lobby(): React.JSX.Element {
         {isReady && (
           <>
             <h1 className="display">Ready.</h1>
-            <ReadyCheck {...slots} />
+            <ReadyCheck {...slotsFor(settings, active)} />
             <div className="row">
               <button className="btn gold big" onClick={() => void C.launch()}>{game ? `Launch ${game.name}` : 'Pick a game'} <Kbd>Enter</Kbd></button>
-              <button className="btn" onClick={() => void C.discardActive()}>Start a new ready check</button>
+              <button className="btn" onClick={() => void C.startSet()}>Do another set</button>
             </div>
           </>
         )}
@@ -88,59 +72,32 @@ export function Lobby(): React.JSX.Element {
         {inProgress && active && (
           <>
             <h1 className="display">Pick up where you left off.</h1>
-            <ReadyCheck {...slots} />
+            <ReadyCheck {...slotsFor(settings, active)} />
             <div className="card resume" role="region" aria-label="Session in progress">
-              {active.phase === 'focus' ? (
-                <p><strong>{formatClock(remainingMs(active.focus, t))}</strong> left on {active.task ? <em>{active.task}</em> : 'your focus session'}. {formatClock(elapsedMs(active.focus, t))} measured so far.{recovered && active.focus.pauses.at(-1)?.reason === 'crash' ? ' LevelUp closed unexpectedly, so only time up to its last save was counted.' : ''}</p>
-              ) : (
-                <p>Your focus is done{active.task ? <> for <em>{active.task}</em></> : ''}. Next: {active.phase === 'review' ? 'a quick question' : active.phase === 'move' ? 'move' : 'play'}.</p>
-              )}
+              <p><strong>{active.move.cameraCounted} of {active.move.target}</strong> {exerciseById(active.move.exerciseId).copy.unit} done. Your reps are safe.</p>
               <div className="row">
-                <button className="btn primary big" onClick={() => C.continueActive()}>{active.phase === 'focus' ? 'Resume focus' : 'Continue'} <Kbd>Enter</Kbd></button>
+                <button className="btn primary big" onClick={() => C.continueActive()}>Finish the set <Kbd>Enter</Kbd></button>
                 <button className="btn" onClick={() => void C.discardActive()}>Discard</button>
               </div>
             </div>
           </>
         )}
 
-        {!active && setFirst && (
+        {!active && (
           <>
             <h1 className="display">{isOwed ? 'One set owed.' : playing ? 'Between games?' : `Next up: ${owed.reps} ${owedUnit}.`}</h1>
             <QuotaRow p={progress} />
             <p className="lead">{isOwed
               ? `${owed.reps} ${owedUnit} and you're clear. Get it done before the alarm asks again.`
               : playing ? 'Get a set in while you queue. It counts for your gym rank, and the next alarm starts over.'
+              : game ? `The camera counts. Then ${game.name}.`
               : 'The camera counts, your gym rank moves, and your fighter grows.'}</p>
             <div className="row">
-              <button className="btn primary big" onClick={() => void C.startJustASet()} data-testid="just-a-set">Do {owed.reps} {owedUnit} <Kbd>Enter</Kbd></button>
-              {playing || isOwed
-                ? <button className="btn ghost" onClick={() => void C.startFocus(task)}>Start focus instead</button>
-                : <button className="btn" onClick={() => setWantsFocus(true)} data-testid="focus-first">Focus first <Kbd>F</Kbd></button>}
+              <button className="btn primary big" onClick={() => void C.startSet()} data-testid="just-a-set">Do {owed.reps} {owedUnit} <Kbd>Enter</Kbd></button>
+              {!game && !playing && !isOwed && <button className="btn" onClick={() => C.goSettings('games')}>Pick your game</button>}
               <button className="btn ghost" onClick={() => C.goSettings('routine')}>Edit routine</button>
             </div>
-          </>
-        )}
-
-        {!active && !setFirst && (
-          <>
-            <h1 className="display">Next up: focus.</h1>
-            <QuotaRow p={progress} />
-            <label className="task-field">
-              <span className="field-label">What are you studying?</span>
-              <input id="task" value={task} maxLength={200} placeholder="Chapter 4 problems, essay outline, flashcards…" onChange={(e) => setTask(e.target.value)} autoComplete="off" />
-            </label>
-            <ReadyCheck {...slots} />
-            <div className="row">
-              <button className="btn primary big" onClick={() => void C.startFocus(task)}>Start focus <Kbd>Enter</Kbd></button>
-              <button className="btn" onClick={() => void C.startJustASet()} data-testid="just-a-set">Just a set <Kbd>D</Kbd></button>
-              <button className="btn ghost" onClick={() => C.goSettings('routine')}>Edit routine</button>
-            </div>
-            <p className="quiet-line">
-              {week.readyChecks === 0
-                ? 'Your first ready check is waiting.'
-                : `${week.readyChecks} ready check${week.readyChecks === 1 ? '' : 's'} this week · ${Math.round(week.focusMs / 60000)} min focused`}
-              {' · '}{settings.routine.focusMinutes} min focus, then {routineMove(next)}
-            </p>
+            <p className="quiet-line">{week.readyChecks === 0 ? 'Your first set this week is waiting.' : `${week.readyChecks} set${week.readyChecks === 1 ? '' : 's'} this week`}</p>
           </>
         )}
       </section>

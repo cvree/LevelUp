@@ -3,13 +3,10 @@ import { launch, toLobby, openSettings } from './app'
 
 type Hooks = { __readyup: { engine: { updateSim(p: object): void; setSource(s: string): Promise<void> } } }
 
-/** Runs an accelerated focus block and answers the task, landing on camera setup for Move. */
+/** Starts a set from Home, landing on camera setup for Move. */
 async function toSetup(win: Page): Promise<void> {
   await toLobby(win)
-  await win.keyboard.type('Read chapter 3')
   await win.keyboard.press('Enter')
-  await expect(win.getByText('Did you finish')).toBeVisible({ timeout: 20_000 })
-  await win.keyboard.press('1')
   await expect(win.getByText("Let's set up your camera")).toBeVisible()
 }
 
@@ -20,7 +17,7 @@ const simulate = (win: Page): Promise<void> => win.evaluate(() => {
 })
 
 test('camera view: status line, quick controls, on-picture count and fill-the-window mode', async () => {
-  const { app, win } = await launch({ env: { READYUP_E2E_TIME_SCALE: '600' } })
+  const { app, win } = await launch()
   try {
     await toSetup(win)
     // Setup: the status line names the camera, and M mirrors without touching the mouse.
@@ -56,7 +53,7 @@ test('camera view: status line, quick controls, on-picture count and fill-the-wi
 })
 
 test('hands-free setup: holding a good position starts the set without a keypress', async () => {
-  const { app, win } = await launch({ env: { READYUP_E2E_TIME_SCALE: '600' } })
+  const { app, win } = await launch()
   try {
     await toSetup(win)
     await expect(win.getByTestId('hands-free')).toBeVisible()
@@ -69,7 +66,7 @@ test('hands-free setup: holding a good position starts the set without a keypres
 })
 
 test('hands-free setup also works outside a ready check: hold still and it saves without a click', async () => {
-  const { app, win } = await launch({ env: { READYUP_E2E_TIME_SCALE: '600' } })
+  const { app, win } = await launch()
   try {
     await toLobby(win)
     await openSettings(win, 'Camera and phone')

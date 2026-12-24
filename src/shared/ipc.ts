@@ -219,8 +219,6 @@ export interface SystemInfo {
 }
 
 export interface RuntimeConfig {
-  /** Test-only time acceleration for the focus timer. Always 1 in normal use. */
-  timeScale: number
   e2e: boolean
   /** How this copy was installed: 'store' (Microsoft Store), 'installer' (GitHub) or 'source' (dev and tests). */
   distribution: 'store' | 'installer' | 'source'
@@ -228,7 +226,6 @@ export interface RuntimeConfig {
   flexSlot?: FlexSlot
 }
 
-export type PowerEvent = 'suspend' | 'resume'
 
 export type LaunchResult = { ok: true; capped?: number } | { ok: false; error: string }
 
@@ -327,9 +324,7 @@ export type ExportResult = { ok: true; path: string; bytes: number } | { ok: fal
 
 /** What the stream widget shows. Text and numbers only. */
 export const WidgetStateSchema = z.object({
-  phase: z.enum(['idle', 'focus', 'review', 'move', 'ready']),
-  focusRemainingMs: z.number().min(0).nullable(),
-  focusTotalMs: z.number().min(0).nullable(),
+  phase: z.enum(['idle', 'move', 'ready']),
   count: z.number().int(),
   target: z.number().int().min(0),
   unit: z.string().max(40),

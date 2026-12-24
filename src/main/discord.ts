@@ -20,14 +20,10 @@ export interface DiscordActivity {
 export type DiscordStatus = 'off' | 'not_configured' | 'connecting' | 'connected' | 'no_discord'
 
 /** Turns the shared widget state into what friends see on your Discord profile. */
-export function activityFor(s: WidgetState, now: number): DiscordActivity {
+export function activityFor(s: WidgetState): DiscordActivity {
   const state = `${s.gymRank ? `Gym ${s.gymRank.name} · ` : ''}LV ${s.level}${s.streak > 0 ? ` · ${s.streak}-day streak` : ''} · ${s.quotaReps}/${s.quota} reps today`
   const assets = { large_image: 'levelup', large_text: 'LevelUp' }
   switch (s.phase) {
-    case 'focus':
-      return { details: 'Focusing', state, assets, ...(s.focusRemainingMs ? { timestamps: { end: Math.round((now + s.focusRemainingMs) / 1000) * 1000 } } : {}) }
-    case 'review':
-      return { details: 'Focus done, about to move', state, assets }
     case 'move':
       return { details: `${s.exercise} ${s.count}/${s.target}`, state, assets }
     case 'ready':

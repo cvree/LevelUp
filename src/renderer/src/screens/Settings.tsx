@@ -67,7 +67,6 @@ export function Settings(): React.JSX.Element {
               <div className="set-group" aria-labelledby="set-routine">
                 <h2 id="set-routine" className="h2">Your routine</h2>
                 <div className="set-grid">
-                  <Stepper label="Focus" value={r.focusMinutes} min={5} max={120} step={5} unit="min" onChange={(v) => setRoutine({ focusMinutes: v })} />
                   <Stepper label="Reps" value={r.reps} min={1} max={100} unit="reps" onChange={(v) => setRoutine({ reps: v })} />
                   <Stepper label="Daily quota" value={settings.dailyQuota} min={5} max={500} step={5} unit="reps a day" onChange={(v) => void C.updateSettings({ dailyQuota: v })} />
                   <label className="field">

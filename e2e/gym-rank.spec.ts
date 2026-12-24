@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { blockedRequests, launch, toLobby } from './app'
+import { blockedRequests, launch, pickGame, toLobby } from './app'
 
 type Ctl = { __readyup: { controller: { updateSettings(p: object): Promise<unknown> }; engine: { updateSim(p: object): void; setSource(s: string): Promise<void> } } }
 
@@ -25,18 +25,14 @@ function seed(): string {
 }
 
 test('gym rank: the fifth ready check places you, the Ready screen shows the SR and why, and Overwatch rank becomes a rivalry', async () => {
-  const { app, win } = await launch({ userData: seed(), env: { READYUP_E2E_TIME_SCALE: '600' } })
+  const { app, win } = await launch({ userData: seed() })
   try {
     await toLobby(win)
     await win.evaluate(() => (window as unknown as Ctl).__readyup.controller.updateSettings({ motion: 'full' }))
     await expect(win.getByTestId('lobby-gym')).toContainText('4/5 placements')
 
-    // Four sets and no focus: Home leads with the set, and F brings the focus block up.
-    await win.keyboard.press('f')
-    await win.locator('#task').fill('Chapter 5')
+    await pickGame(win)
     await win.keyboard.press('Enter')
-    await expect(win.getByText('Did you finish')).toBeVisible({ timeout: 20_000 })
-    await win.keyboard.press('1')
     await expect(win.getByText("Let's set up your camera")).toBeVisible()
     await win.keyboard.press('Escape')
     await expect(win.getByTestId('move-total')).toBeVisible()
@@ -53,7 +49,6 @@ test('gym rank: the fifth ready check places you, the Ready screen shows the SR 
     const gain = win.getByTestId('rank-gain')
     await expect(gain).toContainText(/Gym (Bronze|Silver|Gold) \d/)
     await expect(gain).toContainText('Full set')
-    await expect(gain).toContainText('Full focus')
     await expect(gain).toContainText('Placement ×2')
     await expect(win.getByTestId('sr-gain')).toHaveText(/^\+\d+ SR$/)
     await expect(gain.locator('svg.emblem')).toBeVisible()

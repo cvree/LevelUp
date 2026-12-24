@@ -42,10 +42,10 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
 .card.owing .ring .arc { stroke: var(--ember); filter: drop-shadow(0 0 7px var(--ember)); }
 .quota.owed { color: var(--ember); } .quota.clean { color: var(--hype); }
 .phase.ready { color: var(--accent); text-shadow: 0 0 24px var(--accent); }
-.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.slots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 .slot { padding: 7px 12px; background: color-mix(in srgb, var(--accent) 6%, var(--ink-2)); clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
   font: 600 11px/1 var(--mono); letter-spacing: .16em; color: var(--mist); border-bottom: 3px solid transparent; }
-.slot.on { color: var(--paper); border-color: currentColor; } .slot.f.on { color: var(--moon); } .slot.m.on { color: var(--ember); }
+.slot.on { color: var(--paper); border-color: currentColor; } .slot.m.on { color: var(--ember); }
 .slot.done { color: var(--ink); background: var(--accent); }
 .stats { display: flex; align-items: center; gap: 18px; }
 .lv { font-size: 30px; } .xp { flex: 1; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; min-width: 80px; }
@@ -77,7 +77,7 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
   </div>
   <div class="mid">
     <div class="top"><div class="brand">LEVEL <b>UP</b></div><div class="phase" id="phase">WAITING</div></div>
-    <div class="slots"><div class="slot f" id="sf">FOCUS</div><div class="slot m" id="sm">MOVE</div><div class="slot p" id="sp">PLAY</div></div>
+    <div class="slots"><div class="slot m" id="sm">MOVE</div><div class="slot p" id="sp">PLAY</div></div>
     <div class="stats">
       <div class="lv" id="lv">LV 1</div><div class="xp"><i id="xp" style="width:0%"></i></div>
       <div class="streak" id="streak"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 2c1 3.5 5 5.6 5 10.5A5 5 0 0 1 12 18a5 5 0 0 1-5-5.5c0-2 1-3.4 2.2-4.6.2 1.6 1 2.6 2 3C11 8 11.2 4.8 12 2Z"/></svg><span id="sn">0</span></div>
@@ -114,19 +114,16 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
   function render(s) {
     if (!s) return;
     var counting = s.phase === 'move' || s.phase === 'ready';
-    $('n').textContent = counting ? s.count : (s.phase === 'focus' ? clock(s.focusRemainingMs || 0) : '0');
-    $('n').style.fontSize = counting ? '' : (s.phase === 'focus' ? '46px' : '');
-    var owed = !counting && s.phase !== 'focus' ? s.owed : null;
+    $('n').textContent = counting ? s.count : '0';
+    var owed = !counting ? s.owed : null;
     if (owed) $('n').textContent = owed.reps;
     $('card').className = 'card' + (owed ? ' owing' : '');
-    $('of').textContent = owed ? 'OWED' : counting ? 'OF ' + s.target : (s.phase === 'focus' ? 'FOCUS LEFT' : 'READY CHECK');
-    var done = counting && s.target ? Math.min(1, s.count / s.target) : (s.phase === 'focus' && s.focusTotalMs ? 1 - (s.focusRemainingMs || 0) / s.focusTotalMs : 0);
+    $('of').textContent = owed ? 'OWED' : counting ? 'OF ' + s.target : 'READY CHECK';
+    var done = counting && s.target ? Math.min(1, s.count / s.target) : 0;
     $('arc').setAttribute('stroke-dashoffset', C * (1 - (owed ? 1 : done)));
-    var phaseText = { idle: 'WAITING', focus: 'FOCUS', review: 'FOCUS DONE', move: 'MOVE · ' + s.exercise, ready: 'READY.' }[s.phase] || '';
+    var phaseText = { idle: 'WAITING', move: 'MOVE · ' + s.exercise, ready: 'READY.' }[s.phase] || '';
     $('phase').textContent = owed ? (owed.lost ? 'TILT TAX' : 'SET OWED') : phaseText; $('phase').className = 'phase' + (owed ? ' owed' : s.phase === 'ready' ? ' ready' : '');
-    var order = ['focus', 'review', 'move', 'ready'], at = order.indexOf(s.phase);
-    $('sf').className = 'slot f' + (s.phase === 'focus' ? ' on' : at > 0 ? ' done' : '');
-    $('sm').className = 'slot m' + (s.phase === 'move' ? ' on' : at > 2 ? ' done' : '');
+    $('sm').className = 'slot m' + (s.phase === 'move' ? ' on' : s.phase === 'ready' ? ' done' : '');
     $('sp').className = 'slot p' + (s.phase === 'ready' ? ' done' : '');
     $('lv').textContent = 'LV ' + s.level + (s.gymRank ? ' · ' + s.gymRank.name.toUpperCase() : '');
     $('xp').style.width = Math.round(100 * s.xpIntoLevel / Math.max(1, s.xpForNextLevel)) + '%';

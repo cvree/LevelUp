@@ -9,6 +9,7 @@ import { localDayKey } from './stats'
 export const DEFAULT_DAILY_QUOTA = 30
 /** XP rules. */
 export const XP_PER_REP = 2
+/** Study time from older versions keeps the XP it earned. */
 export const XP_PER_FOCUS_MINUTE = 1
 export const XP_QUOTA_BONUS = 25
 export const XP_STREAK_BONUS_PER_DAY = 5

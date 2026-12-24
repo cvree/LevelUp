@@ -1,6 +1,6 @@
 import type { ActiveSession, GameKey, OwRole, OwTier, SessionRecord, SoundPrint } from '@readyup/session'
 import type {
-  ChallengeView, CoachView, DetectGamesResult, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PhoneCameraOffer, PhoneStatus, PickedShortcut, PowerEvent, RankView, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, UpdateView, WidgetState
+  ChallengeView, CoachView, DetectGamesResult, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PhoneCameraOffer, PhoneStatus, PickedShortcut, RankView, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, UpdateView, WidgetState
 } from '../shared/ipc'
 
 export interface ReadyUpApi {
@@ -16,8 +16,6 @@ export interface ReadyUpApi {
   /** Windows Settings → Apps → Startup (the Store package's sign-in switch lives there). */
   openStartupSettings(): Promise<boolean>
   notify(title: string, body: string): Promise<boolean>
-  /** Subscribes to system sleep and wake. Returns an unsubscribe function. */
-  onPower(cb: (e: PowerEvent) => void): () => void
 
   listHistory(): Promise<SessionRecord[]>
   saveRecord(record: SessionRecord): Promise<SessionRecord[]>

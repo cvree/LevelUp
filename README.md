@@ -1,14 +1,13 @@
 # LevelUp
 
-**Earn your game.** LevelUp is a Windows app that puts a ready check in front of gaming: focus first, then a short exercise set your webcam counts, then your game's Launch button unlocks.
+**Earn your game.** LevelUp is a Windows app that puts a ready check in front of gaming: a short exercise set your webcam counts, then your game's Launch button unlocks.
 
 ### [Do three push-ups in your browser](https://cvree.github.io/LevelUp/) · [Download for Windows](https://github.com/cvree/LevelUp/releases/latest/download/LevelUp-Setup-x64.exe) · [How it's built](docs/ENGINEERING.md)
 
-<p align="center"><img src="docs/media/level-up.gif" width="720" alt="Finishing a set: the counter hits 31 of 31, LEVEL UP slams onto the screen with LV 10 and new gear, then the Ready screen."></p>
+<p align="center"><img src="docs/media/level-up.gif" width="720" alt="Finishing a set: the counter hits 10 of 10, LEVEL UP slams onto the screen with LV 10 and new gear, then the Ready screen."></p>
 
-1. **Focus.** Name what you're studying and start the timer. Pauses don't count.
-2. **Move.** Push-ups, knee push-ups, squats or sit-ups. You see yourself with your bones drawn on in neon. Every rep that doesn't count tells you why.
-3. **Play.** Press Enter and your game opens.
+1. **Move.** Push-ups, knee push-ups, squats or sit-ups. You see yourself with your bones drawn on in neon. Every rep that doesn't count tells you why.
+2. **Play.** Press Enter and your game opens.
 
 ## Try to cheat it
 
@@ -38,7 +37,7 @@ These are simulated movements, and a [test](web/test/lab.test.ts) keeps the tabl
 - **Your phone as the camera, no app.** Scan a code and it streams over your home Wi-Fi. [Step by step](docs/PHONE-CAMERA.md).
 - **Made for streams.** An OBS and Streamlabs widget, Discord status, and push-up challenges from Twitch chat.
 
-<p align="center"><img src="docs/media/fighter.gif" width="720" alt="The home screen: a glowing stick-figure fighter at LV 33 breathes and flexes, wearing a halo, headband, sparks and an aura earned from real reps."></p>
+<p align="center"><img src="docs/media/fighter.gif" width="720" alt="The home screen: a glowing stick-figure fighter at LV 25 breathes and flexes, wearing a halo, headband, sparks and an aura earned from real reps."></p>
 
 ## Install
 
@@ -101,7 +100,7 @@ Building Windows installers on Linux needs Wine (32-bit and 64-bit), because NSI
 packages/pose-types   33-landmark pose types (no DOM, no Node)
 packages/exercise     geometry, smoothing, side selection, position checks, rep state machine
 packages/sim          synthetic skeleton generator and named movement presets
-packages/session      focus timer, sessions, XP, ranks, fighter, set coach, match-end reading
+packages/session      sessions, XP, ranks, fighter, set coach, match-end reading
 src/main              Electron main process: security, app:// protocol, settings, logs, system info
 src/preload           the only bridge between UI and main (typed, minimal)
 src/renderer          screens, session controller, camera service, pose worker (MediaPipe), engine

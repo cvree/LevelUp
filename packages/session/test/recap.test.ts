@@ -109,7 +109,7 @@ describe('weekly recap: what it says', () => {
   it('tells a comeback after missed weeks, and stays kind about a soft one', () => {
     const base = [rec(-60, 900), rec(-40, 30)]
     expect(weeklyRecap([...base, rec(-1, 40), rec(0, 40)], NOW, 30).arc).toBe('comeback')
-    const soft = weeklyRecap([...base, rec(0, 0, { focus: 10 })], NOW, 30)
+    const soft = weeklyRecap([rec(-8, 300), rec(-7, 300), rec(-5, 5)], NOW, 30)
     expect(soft.arc).toBe('soft')
     expect(soft.verdict.line).toBe('Next week is the revenge arc.')
   })
@@ -124,7 +124,7 @@ describe('weekly recap: what it says', () => {
   it('always has three stat slams and prefers logged wins and losses', () => {
     const r = weeklyRecap([rec(-30, 1), rec(0, 30, { matches: [{ at: NOW, result: 'win' }, { at: NOW, result: 'loss' }, { at: NOW, result: 'win' }] })], NOW, 30)
     expect(r.stats).toHaveLength(3)
-    expect(r.stats[2]).toEqual({ value: '2-1', label: 'Wins-losses' })
+    expect(r.stats[1]).toEqual({ value: '2-1', label: 'Wins-losses' })
     expect(weeklyRecap([], NOW, 30).stats).toHaveLength(3)
   })
 

@@ -126,11 +126,6 @@ export function challengeReply(v: ChallengeVerdict, viewer: string, exerciseName
   }
 }
 
-/** The next ready check's Move set: the queue head's exercise and reps, everything else from the routine. */
-export function routineForChallenge<R extends { exerciseId: string; reps: number }>(routine: R, head: Challenge | undefined): R {
-  return head ? { ...routine, exerciseId: head.exerciseId, reps: head.reps } : routine
-}
-
 /**
  * A viewer's challenge joins a set you already owe: their exercise, and whichever count is higher. Chat can raise the
  * price of a loss, never talk it down.
