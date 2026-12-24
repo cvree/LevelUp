@@ -242,6 +242,10 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
   `packages/session/src/coach.ts`); any loss since your last set makes it a defeat set. Unknown results (hotkey, game closed,
   sound alone, VALORANT) keep your usual set, and the alarm offers "I lost" (L) (no "I won" since match end v2). The result is kept on the
   record, marked "end screen" or "you said". Numbers in Settings, on by default.
+- [~] **Hidden until needed.** ([PR 36](https://github.com/cvree/LevelUp/pull/36)) cv (2026-12-24): "Launch on startup but be hidden, I don't want to see it on startup,
+  I want to forget." A window last closed maximized no longer pops up at sign-in. Quit always asks and takes a 2-second hold on Q
+  (3 with a game open). After an alarm or a kept quit, LevelUp returns to the tray if it came from there. Until setup is done it
+  always shows. `needs-cv`: check a real Windows sign-in and the tray after an alarm.
 - [~] **Match end v2: read the word, every loss, harder to quit, an hour after start-up.** ([PR 23](https://github.com/cvree/LevelUp/pull/23)) cv (2026-12-21): "THE NEXT
   UTTER BIGGEST ROI is making the overwatch thing happen on victory or defeat. currently the system is really innacurate".
   The screen reader now reads the result *word*, not a coloured band: 384 px frames once a second, pale-to-orange gold and red,
