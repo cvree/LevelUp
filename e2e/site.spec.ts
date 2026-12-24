@@ -81,6 +81,63 @@ test('Rep Lab: the real counter runs in the browser, by trick, by keyboard and b
   }
 })
 
+test('Rep Lab camera: where workers have no WebGL it tracks on the page, and where nothing works it says so', async () => {
+  const noWebgl = (alsoOnPage: boolean): void => {
+    OffscreenCanvas.prototype.getContext = (() => null) as unknown as OffscreenCanvas['getContext']
+    if (!alsoOnPage) return
+    const real = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, type: string, o?: unknown) => RenderingContext | null
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, o?: unknown) {
+      return type === '2d' ? real.call(this, type, o) : null
+    } as HTMLCanvasElement['getContext']
+  }
+  // Safari 16: the model used to load in the worker, then fail on every frame without a word.
+  const { page, errors, close } = await open('/try/')
+  try {
+    await page.evaluate(noWebgl, false)
+    asked.length = 0
+    await page.getByRole('button', { name: 'Count me with my camera' }).click()
+    await expect(page.locator('#say')).toContainText('Step into view', { timeout: 60_000 })
+    expect(asked.some((p) => p.endsWith('vision_wasm_internal.wasm'))).toBe(true)
+    expect(asked.some((p) => p.endsWith('vision_wasm_module_internal.wasm'))).toBe(false)
+    await page.waitForTimeout(1500)
+    await expect(page.locator('#card')).toBeHidden()
+
+    // Off and on again keeps working.
+    await page.getByRole('button', { name: 'Turn my camera off' }).click()
+    await page.getByRole('button', { name: 'Count me with my camera' }).click()
+    await expect(page.locator('#card')).toBeHidden()
+    await expect(page.locator('#say')).toContainText('Step into view')
+    expect(errors).toEqual([])
+
+    // Off, on, off while the browser is still asking: no camera stays on behind the page's back.
+    await page.reload()
+    await page.evaluate(() => {
+      const w = window as unknown as { streams: MediaStream[]; allow: () => void }
+      w.streams = []
+      const asking = new Promise<void>((r) => { w.allow = r })
+      const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+      navigator.mediaDevices.getUserMedia = async (c) => {
+        await asking
+        const s = await real(c)
+        w.streams.push(s)
+        return s
+      }
+    })
+    for (const name of ['Count me with my camera', 'Turn my camera off', 'Count me with my camera', 'Turn my camera off']) await page.getByRole('button', { name }).click()
+    await page.evaluate(() => (window as unknown as { allow: () => void }).allow())
+    await expect.poll(() => page.evaluate(() => (window as unknown as { streams: MediaStream[] }).streams.map((s) => s.getTracks()[0]!.readyState))).toEqual(['ended', 'ended'])
+    await expect(page.locator('#card')).toBeHidden()
+
+    await page.reload()
+    await page.evaluate(noWebgl, true)
+    await page.getByRole('button', { name: 'Count me with my camera' }).click()
+    await expect(page.getByRole('heading', { name: 'The tracker couldn\'t start' })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeFocused()
+  } finally {
+    await close()
+  }
+})
+
 test('home page: three push-ups in the hero are judged by the real counter, then READY', async () => {
   const { page, errors, close } = await open('/')
   const rep = async (ms: number): Promise<void> => {
@@ -91,8 +148,8 @@ test('home page: three push-ups in the hero are judged by the real counter, then
   }
   try {
     expect(await audit(page)).toEqual([])
-    // The download never waits for push-ups.
-    await expect(page.locator('#slot-play a')).toHaveAttribute('href', /LevelUp-Setup-x64\.exe$/)
+    // The download never waits for push-ups. On Windows the link also starts it.
+    await expect(page.locator('#slot-play a')).toHaveAttribute('href', /^\.\/get\/(#download)?$/)
     await page.locator('#hold').focus()
     await rep(150)
     await expect(page.locator('#hero-say')).toHaveText(/Go a little lower/)
@@ -139,6 +196,66 @@ test('home page: tricks, match endings and the season sliders all answer', async
     await page.locator('#show').fill('0')
     await expect(page.locator('#miss')).toBeDisabled()
     await expect(page.locator('#s-rank')).toHaveText('Unranked')
+    expect(errors).toEqual([])
+  } finally {
+    await close()
+  }
+})
+
+test('home page on a phone: a thumb can hold, drift and share the screen, and nothing falls off it', async () => {
+  const { page, errors, close } = await open('/')
+  try {
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+    const size = async (width: number, height: number): Promise<void> => {
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true })
+      await page.waitForTimeout(200)
+    }
+    const inside = (id: string): Promise<boolean> => page.evaluate((i) => {
+      const r = document.getElementById(i)!.getBoundingClientRect()
+      return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth
+    }, id)
+    // An iPhone SE with Safari's bars, a tall phone, a phone on its side, an iPad.
+    for (const [w, h] of [[375, 553], [412, 839], [844, 340], [768, 1024], [320, 568]] as const) {
+      await size(w, h)
+      expect(await inside('hold'), `${w}x${h}`).toBe(true)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w}x${h}`).toBe(true)
+    }
+
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: Array<[number, number, number]>): Promise<unknown> =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y, id]) => ({ x, y, id })) })
+    const b = (await page.locator('#hold').boundingBox())!
+    const [x, y] = [b.x + b.width / 2, b.y + b.height / 2]
+    for (let i = 1; i <= 3; i++) {
+      await touch('touchStart', [x, y, 0])
+      await page.waitForTimeout(300)
+      // The thumb slides off the button, and another finger taps the page.
+      await touch('touchMove', [x + 20, y - 150, 0])
+      await touch('touchStart', [x + 20, y - 150, 0], [60, 200, 1])
+      await touch('touchEnd', [60, 200, 1])
+      await page.waitForTimeout(600)
+      await expect(page.locator('#hero')).toHaveClass(/down/)
+      await touch('touchEnd')
+      await expect(page.locator('#hero-n')).toHaveText(String(i))
+      await page.waitForTimeout(300)
+    }
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    // READY makes room for all of itself, even on the smallest phone.
+    await expect(page.locator('#ready-word')).toBeFocused()
+    expect(await page.evaluate(() => {
+      const at = (q: string): DOMRect => document.querySelector(q)!.getBoundingClientRect()
+      return at('#ready-fighter').top >= at('#hero').top && at('#ready .small').bottom <= at('#hero').bottom
+    })).toBe(true)
+
+    // A swipe up the page that starts on a slider scrolls, and leaves the slider alone.
+    await page.locator('#show').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const s = (await page.locator('#show').boundingBox())!
+    const before = await page.evaluate(() => scrollY)
+    await touch('touchStart', [s.x + s.width * 0.8, s.y + 20, 0])
+    for (let i = 1; i <= 8; i++) await touch('touchMove', [s.x + s.width * 0.8, s.y + 20 - i * 15, 0])
+    await touch('touchEnd')
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 50)
+    await expect(page.locator('#show')).toHaveValue('21')
     expect(errors).toEqual([])
   } finally {
     await close()

@@ -112,7 +112,8 @@ As of December 2026:
   very fast sets with half lockouts. From the side it's about two thirds, and most misses we looked at are too shallow.
 - Sit-ups need a side view. Filmed at an angle, few count.
 - Sit-ups are marked Beta.
-- The installer isn't code-signed, so Windows warns before running it.
+- The installer isn't code-signed, so Windows warns before running it. [The download page](https://cvree.github.io/LevelUp/get/)
+  shows what to press. PCs that only run signed apps can't install it yet.
 - Someone holding your feet, or exercising right beside you, can still take over the tracking.
 
 ## How it was made
