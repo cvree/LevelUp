@@ -601,7 +601,7 @@ svg.fighter.shrinking .fighter-muscles ellipse { animation: deflate 1000ms ease-
 .lane i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--gold) 16%, transparent); z-index: -1; }
 .lane.on { color: var(--gold-ink); background: var(--t); border-color: var(--t); }
 .lane-gym.on { background: var(--gold); border-color: var(--gold); }
-.rung.is-locked { opacity: .72; }
+.rung.is-locked:not(.is-goal) { opacity: .72; } /* the goal is what you are climbing to: never dimmed */
 .rung.is-worn { border-color: color-mix(in srgb, var(--t) 60%, var(--line)); border-left-color: var(--t); background: linear-gradient(90deg, color-mix(in srgb, var(--t) 14%, var(--ink-2)), var(--ink-2) 70%);
   box-shadow: 0 0 22px -10px var(--t); }
 .rung.is-worn .rung-tier { color: var(--t); text-shadow: 0 0 12px color-mix(in srgb, var(--t) 60%, transparent); }
