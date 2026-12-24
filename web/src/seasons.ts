@@ -44,5 +44,14 @@ export function seasons(): void {
     text($('s-parts'), `${s.shown} of ${FIGHTER_PARTS.length}`)
   }
   show.oninput = miss.oninput = update
+  // A swipe that starts on a slider and turns out to be a scroll shouldn't leave the days somewhere else.
+  for (const i of [show, miss]) {
+    let before = i.value
+    i.addEventListener('pointerdown', () => { before = i.value })
+    i.addEventListener('pointercancel', () => {
+      i.value = before
+      update()
+    })
+  }
   update()
 }
