@@ -154,15 +154,15 @@ function tick(now: number): void {
 
 // ---------------------------------------------------------------- camera
 
-const camera = new WebCamera(video, (f) => { if (mode === 'camera') step(f) }, () => problem('busy'))
+const camera = new WebCamera(video, (f) => { if (mode === 'camera') step(f) }, problem)
 
 const PROBLEMS: Record<CameraProblem, [string, string]> = {
   denied: ['Your browser blocked the camera', 'Allow the camera for this site from the address bar, then try again.'],
   none: ['No camera found', 'Plug one in, or open this page on your phone.'],
   busy: ['The camera stopped', 'Another app may be using it. Close that app and try again.'],
   download: ['The pose model didn\'t download', 'Check your connection and try again.'],
-  model: ['The tracker couldn\'t start', 'This browser may not support it. Try a recent Chrome or Edge.'],
-  unsupported: ['This browser can\'t do it', 'Try a recent Chrome, Edge or Safari.']
+  model: ['The tracker couldn\'t start', 'Update your browser or try another one, then come back.'],
+  unsupported: ['This browser can\'t do it', 'Open this page in Chrome, Edge or Safari. Browsers inside other apps often block the camera.']
 }
 
 function show(title: string, body: string, actions: Array<[string, () => void]> = [], progress = false): void {
