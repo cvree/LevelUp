@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { createServer } from 'node:net'
-import { launch, toLobby } from './app'
+import { launch, toLobby, openSettings } from './app'
 
 async function freePort(): Promise<number> {
   return new Promise((resolve) => {
@@ -19,7 +19,7 @@ test('the phone view is off by default, then pairs by QR code and serves live st
     await toLobby(win)
     await expect(fetch(`http://127.0.0.1:${port}/`)).rejects.toThrow()
 
-    await win.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(win, 'Camera and phone')
     await win.getByLabel(/See your ready check on your phone/).check()
     await expect(win.getByText(/Phone view is on/)).toBeVisible()
     await expect(win.getByTestId('phone-qr')).toBeVisible()

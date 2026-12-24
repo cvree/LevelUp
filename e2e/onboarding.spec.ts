@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { launch } from './app'
+import { launch, openSettings } from './app'
 
 interface Hooks { store: { getState(): { settings: Record<string, never> } }; controller: { updateSettings(p: object): Promise<unknown> } }
 const settings = (win: Page): Promise<Record<string, unknown>> => win.evaluate(() => (window as unknown as { __readyup: Hooks }).__readyup.store.getState().settings)
@@ -96,7 +96,7 @@ test('every step fits the smallest window without sideways scrolling, and Settin
       if (i < 5) await win.keyboard.press('Enter')
     }
     await win.getByRole('button', { name: 'Not now' }).click()
-    await win.getByRole('button', { name: 'Settings', exact: true }).click()
+    await openSettings(win, 'App and data')
     await win.getByRole('button', { name: 'Play the intro again' }).click()
     await heading(win, /Match ends/)
   } finally {

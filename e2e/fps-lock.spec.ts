@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import electronPath from 'electron'
-import { launch, toLobby } from './app'
+import { launch, openSettings, toLobby } from './app'
 
 const INI = '[Render.13]\r\nFrameRateCap = "240"\r\nFullScreenRefresh = "144"\r\n'
 const cap = (file: string): string | undefined => /FrameRateCap = "(\d+)"/.exec(readFileSync(file, 'utf8'))?.[1]
@@ -28,7 +28,7 @@ test('Overwatch FPS lock: off by default, caps a skipped set, re-locks when the 
     await toLobby(win)
     expect(cap(ini)).toBe('240')
     await win.evaluate(() => window.readyup.updateSettings({ games: [{ id: 'ow', name: 'Overwatch 2', kind: 'url', target: 'battlenet://Pro' }], routine: { focusMinutes: 25, exerciseId: 'push_up', reps: 10, gameId: 'ow' }, coach: { enabled: false, everyGames: 1, ringOn: 'games', playMinutes: 45, ringWithoutGame: false, workMinutes: 45, firstWorkMinutes: 60, handsFree: null, sounds: true, countdownSeconds: 10, matchScreen: true, matchSound: true, resultReps: { enabled: true, win: 8, loss: 15 } } }))
-    await win.getByRole('button', { name: 'Settings', exact: true }).click()
+    await openSettings(win, 'Games')
     await win.getByTestId('fps-lock-setting').check()
     await expect(win.getByTestId('fps-lock-status')).toContainText('Locked at 20 FPS')
     expect(cap(ini)).toBe('20')
@@ -53,7 +53,7 @@ test('Overwatch FPS lock: off by default, caps a skipped set, re-locks when the 
     writeFileSync(procs, 'explorer.exe\n')
     await expect(win.getByText(/Overwatch closed. Your next game is locked at 20 FPS/)).toBeVisible({ timeout: 5000 })
 
-    await win.getByRole('button', { name: 'Settings', exact: true }).click()
+    await openSettings(win, 'Games')
     await win.getByTestId('fps-lock-setting').uncheck()
     await expect.poll(() => readFileSync(ini, 'utf8')).toBe(INI)
   } finally {
@@ -70,7 +70,7 @@ test('Overwatch FPS lock: switched off mid-game, the frame rate comes back when 
   const { app, win } = await launch({ env: { READYUP_E2E_OW_SETTINGS: ini, READYUP_E2E_PROCESSES: procs } })
   try {
     await toLobby(win)
-    await win.getByRole('button', { name: 'Settings', exact: true }).click()
+    await openSettings(win, 'Games')
     await win.getByTestId('fps-lock-setting').check()
     await expect.poll(() => cap(ini)).toBe('20')
     writeFileSync(procs, 'overwatch.exe\n')

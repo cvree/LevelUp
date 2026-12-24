@@ -31,6 +31,8 @@ test('gym rank: the fifth ready check places you, the Ready screen shows the SR 
     await win.evaluate(() => (window as unknown as Ctl).__readyup.controller.updateSettings({ motion: 'full' }))
     await expect(win.getByTestId('lobby-gym')).toContainText('4/5 placements')
 
+    // Four sets and no focus: Home leads with the set, and F brings the focus block up.
+    await win.keyboard.press('f')
     await win.locator('#task').fill('Chapter 5')
     await win.keyboard.press('Enter')
     await expect(win.getByText('Did you finish')).toBeVisible({ timeout: 20_000 })

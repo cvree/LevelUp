@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
-import { FEEDS, PLACEMENT_MATCHES, formatGymRank, formatRank, decayOf, elapsedMs, fighterAt, fighterState, nextGear, nextPart, peakOf, type FighterState, type SessionRecord, type ProgressState, type MuscleGroup, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
+import { FEEDS, PLACEMENT_MATCHES, formatGymRank, formatRank, decayOf, elapsedMs, fighterAt, fighterState, nextGear, nextPart, peakOf, type FighterState, type SessionRecord, type ProgressState, type MuscleGroup, homeLead, routineForChallenge, formatClock, progressState, remainingMs, weekTotals } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { CoachLine } from '../ui/CoachLine'
@@ -38,9 +38,15 @@ export function Lobby(): React.JSX.Element {
   // With a game open nobody is about to study: the next action is a set.
   const playing = useStore((s) => s.coach?.mode === 'game')
 
+  // A set you owe comes first. After that Home leads with what you actually do: sets, or focus.
+  const isOwed = useStore((s) => s.coach?.owedSince != null)
+  const [wantsFocus, setWantsFocus] = useState(false)
+  const setFirst = playing || isOwed || (!wantsFocus && homeLead(history) === 'set')
+
   useKeys({
-    Enter: () => (isReady ? void C.launch() : inProgress ? C.continueActive() : playing ? void C.startJustASet() : void C.startFocus(task)),
+    Enter: () => (isReady ? void C.launch() : inProgress ? C.continueActive() : setFirst ? void C.startJustASet() : void C.startFocus(task)),
     d: () => { if (!active) void C.startJustASet() },
+    f: () => { if (!active && setFirst && !playing && !isOwed) setWantsFocus(true) },
     h: () => C.go('history'),
     e: () => C.go('settings'),
     r: () => setRecapping(true),
@@ -48,13 +54,14 @@ export function Lobby(): React.JSX.Element {
   }, ['Enter'])
 
   useEffect(() => {
-    if (!inProgress && !isReady && !playing) document.getElementById('task')?.focus()
-  }, [inProgress, isReady, playing])
+    if (!inProgress && !isReady && !setFirst) document.getElementById('task')?.focus()
+  }, [inProgress, isReady, setFirst])
 
   // A waiting viewer challenge is the next Move set, so Home shows that set rather than the usual routine.
   const head = settings.challenges.enabled ? challengeView?.state.queue[0] : undefined
   const next = head ? { ...settings, routine: routineForChallenge(settings.routine, head) } : settings
   const owed = C.homeSet()
+  const owedUnit = exerciseById(owed.exerciseId).copy.unit
   const slots = slotsFor(next, active, t)
   useStore((s) => s.rank) // re-render when rank readings arrive
   const track = C.track()
@@ -96,19 +103,25 @@ export function Lobby(): React.JSX.Element {
           </>
         )}
 
-        {!active && playing && (
+        {!active && setFirst && (
           <>
-            <h1 className="display">Between games?</h1>
+            <h1 className="display">{isOwed ? 'One set owed.' : playing ? 'Between games?' : `Next up: ${owed.reps} ${owedUnit}.`}</h1>
             <QuotaRow p={progress} />
-            <p className="lead">Get a set in while you queue. It counts for your gym rank, and the next alarm starts over.</p>
+            <p className="lead">{isOwed
+              ? `${owed.reps} ${owedUnit} and you're clear. Get it done before the alarm asks again.`
+              : playing ? 'Get a set in while you queue. It counts for your gym rank, and the next alarm starts over.'
+              : 'The camera counts, your gym rank moves, and your fighter grows.'}</p>
             <div className="row">
-              <button className="btn primary big" onClick={() => void C.startJustASet()} data-testid="just-a-set">Do {owed.reps} {exerciseById(owed.exerciseId).copy.unit} <Kbd>Enter</Kbd></button>
-              <button className="btn ghost" onClick={() => void C.startFocus(task)}>Start focus instead</button>
+              <button className="btn primary big" onClick={() => void C.startJustASet()} data-testid="just-a-set">Do {owed.reps} {owedUnit} <Kbd>Enter</Kbd></button>
+              {playing || isOwed
+                ? <button className="btn ghost" onClick={() => void C.startFocus(task)}>Start focus instead</button>
+                : <button className="btn" onClick={() => setWantsFocus(true)} data-testid="focus-first">Focus first <Kbd>F</Kbd></button>}
+              <button className="btn ghost" onClick={() => C.goSettings('routine')}>Edit routine</button>
             </div>
           </>
         )}
 
-        {!active && !playing && (
+        {!active && !setFirst && (
           <>
             <h1 className="display">Next up: focus.</h1>
             <QuotaRow p={progress} />
@@ -120,7 +133,7 @@ export function Lobby(): React.JSX.Element {
             <div className="row">
               <button className="btn primary big" onClick={() => void C.startFocus(task)}>Start focus <Kbd>Enter</Kbd></button>
               <button className="btn" onClick={() => void C.startJustASet()} data-testid="just-a-set">Just a set <Kbd>D</Kbd></button>
-              <button className="btn ghost" onClick={() => C.go('settings')}>Edit routine</button>
+              <button className="btn ghost" onClick={() => C.goSettings('routine')}>Edit routine</button>
             </div>
             <p className="quiet-line">
               {week.readyChecks === 0
@@ -150,7 +163,6 @@ export function Lobby(): React.JSX.Element {
         <div className="row">
           <button className="btn ghost small share-btn" onClick={() => setSharing(true)} data-testid="share-open">Make a share card</button>
           <button className="btn ghost small" onClick={() => setRecapping(true)} data-testid="recap-open" aria-keyshortcuts="R">Weekly recap clip</button>
-          <button className="btn ghost small" onClick={() => C.go('season')} data-testid="season-open" aria-keyshortcuts="T">Season track</button>
           <button className="btn ghost small" onClick={() => C.go('flex')} data-testid="flex-open">{settings.flexCheck.enabled ? 'Flex timeline' : 'Flex check'}</button>
         </div>
         <ShareCardSheet open={sharing} onClose={() => setSharing(false)} />
@@ -205,13 +217,13 @@ function DecayNote({ f, p, groups, unit }: { f: FighterState; p: ProgressState; 
   // Muscle memory in your routine's reps when it feeds a group that shrank, otherwise in the group that shrank most.
   const memory = Math.max(0, ...groups.map((g) => d.memoryReps[g]))
   const other = (['legs', 'arms', 'chest', 'core'] as const).reduce((a, b) => (d.memoryReps[b] > d.memoryReps[a] ? b : a))
-  const memoryWhat = memory > 0 ? `${memory} ${unit}` : `${d.memoryReps[other]} ${other} reps`
+  const memoryWhat = memory > 0 ? `${memory} ${unit}` : `${d.memoryReps[other]} ${other === 'legs' ? 'leg' : other === 'arms' ? 'arm' : other} reps`
   const hit = f.missedRun > 0
     ? `${f.missedRun} missed day${f.missedRun === 1 ? '' : 's'}. Shrank ${pct(d.lostThisRun)}%.`
     : `${pct(d.lost)}% off your best.`
   const lost = f.missedRun > 0 ? d.lostThisRunParts : d.lostParts
   return (
-    <div className="decay" data-testid="decay" role="status">
+    <div className="decay-note" data-testid="decay" role="status">
       <span className="decay-hit">{hit}</span>
       {lost.length > 0 && <span>Lost: {list(lost)}. It comes back.</span>}
       <span className="decay-memory">Muscle memory: your next <b>{memoryWhat}</b> rebuild double.</span>

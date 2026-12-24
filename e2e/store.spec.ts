@@ -2,14 +2,14 @@ import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync, mkdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launch, mainEvents, toLobby } from './app'
+import { launch, mainEvents, openSettings, toLobby } from './app'
 
 // The Microsoft Store package: the Store signs and updates it; its manifest startup task starts it with Windows.
 test('Store copy: no self-update, no GitHub, and one start-with-Windows switch plus the Windows Settings link', async () => {
   const { app, win, userData } = await launch({ env: { READYUP_E2E_DISTRIBUTION: 'store' } })
   try {
     await toLobby(win)
-    await win.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(win, 'App and data')
     await expect(win.getByTestId('update-status')).toContainText('The Microsoft Store keeps LevelUp up to date')
     await expect(win.getByTestId('autoupdate')).toHaveCount(0)
     await expect(win.getByTestId('update-check')).toHaveCount(0)
@@ -32,7 +32,7 @@ test('Store copy: with "Only when I open it" picked, the startup launch leaves a
   const { app: first, win, userData } = await launch({ env: { READYUP_E2E_DISTRIBUTION: 'store' } })
   try {
     await toLobby(win)
-    await win.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(win, 'App and data')
     await win.getByTestId('autostart').uncheck()
     await expect.poll(() => JSON.parse(readFileSync(join(userData, 'settings.json'), 'utf8')).autoStart).toBe(false)
   } finally {

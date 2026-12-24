@@ -333,7 +333,7 @@ export function drawShareCard(canvas: HTMLCanvasElement, card: ShareCard): void 
   ctx.fillRect(-170, -170, 340, 340)
   ctx.restore()
   fighter(ctx, card.fighter, 790, 84, 440)
-  sticker(ctx, `LV ${card.fighter.level}`, 1086, 470)
+  sticker(ctx, `LV ${card.level}`, 1086, 470)
 
   // Wordmark and the honest small print.
   ctx.font = `700 28px ${TECH}`

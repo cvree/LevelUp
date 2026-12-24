@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_ROUTINE, ActiveSessionSchema, answerTask, applyOverride, elapsedMs, endFocus, finishTimer, formatClock, isDone, markReady,
-  moveComplete, moveTotal, newSession, skipSet, pauseTimer, recoverSession, remainingMs, resumeTimer, startTimer, toRecord, weekStrip, weekTotals,
+  moveComplete, moveTotal, newSession, skipSet, pauseTimer, recoverSession, remainingMs, resumeTimer, startTimer, toRecord, weekTotals, activityWeeks, careerTotals, homeLead,
   type SessionRecord
 } from '@readyup/session'
 
@@ -100,13 +100,6 @@ describe('weekly stats', () => {
     ...toRecord(markReady(answerTask(endFocus(newSession(DEFAULT_ROUTINE, 't', T0, `r${daysAgo}`), T0 + 25 * MIN, false), 'done'), T0), 'ready', T0 - daysAgo * 86_400_000),
     ...over
   })
-  it('builds a 7-day strip ending today', () => {
-    const w = weekStrip([rec(0), rec(0), rec(2), rec(9)], T0)
-    expect(w).toHaveLength(7)
-    expect(w[6]!.isToday).toBe(true)
-    expect(w[6]!.readyChecks).toBe(2)
-    expect(w[4]!.readyChecks).toBe(1)
-  })
   it('totals only camera-counted reps, and counts corrections and overrides separately', () => {
     const a = rec(1)
     a.move = { ...a.move, cameraCounted: 8, corrections: [{ t: 1, delta: 1, cameraCountAtTime: 8 }, { t: 2, delta: 1, cameraCountAtTime: 8 }] }
@@ -149,5 +142,42 @@ describe('quick set (set coach)', () => {
     delete old.match
     const parsed = ActiveSessionSchema.parse(old)
     expect(parsed.match).toBeUndefined()
+  })
+})
+
+describe('match history', () => {
+  const at = (t: number, reps: number, over: Partial<SessionRecord> = {}): SessionRecord => {
+    const r = toRecord(markReady(answerTask(endFocus(newSession(DEFAULT_ROUTINE, 't', T0, `h${t}-${reps}`), T0 + 25 * MIN, false), 'done'), T0), 'ready', t)
+    return { ...r, move: { ...r.move, cameraCounted: reps }, ...over }
+  }
+  const setOnly = { focus: { measuredMs: 0, targetMs: 0, pauseCount: 0, endedEarly: false } }
+
+  it('lays out whole weeks from Monday, with today in the last one and the days after it marked', () => {
+    const now = new Date(2026, 11, 24, 18).getTime() // a Thursday
+    const weeks = activityWeeks([at(now, 30), at(new Date(2026, 11, 21, 9).getTime(), 14), at(new Date(2026, 11, 20, 9).getTime(), 60)], now, 30, 3)
+    expect(weeks.map((w) => w.length)).toEqual([7, 7, 7])
+    expect(weeks[2]!.map((d) => d.level)).toEqual([1, 0, 0, 3, 0, 0, 0])
+    expect(weeks[2]!.map((d) => d.future)).toEqual([false, false, false, false, true, true, true])
+    expect(weeks[2]![3]!.isToday).toBe(true)
+    expect(weeks[1]![6]).toMatchObject({ key: '2026-12-20', reps: 60, level: 4 })
+  })
+  it('never repeats or drops a day across a clock change', () => {
+    for (const now of [new Date(2026, 2, 31, 0, 30), new Date(2026, 10, 3, 23, 30)]) {
+      const keys = activityWeeks([], now.getTime(), 30, 12).flat().map((d) => d.key)
+      expect(new Set(keys).size).toBe(84)
+    }
+  })
+  it('totals a career from camera-counted reps, and a skipped set is not a set', () => {
+    const c = careerTotals([
+      at(T0, 15, { matches: [{ at: T0, result: 'loss' }] }), at(T0, 8, { matches: [{ at: T0, result: 'win' }] }), at(T0 - 3 * 86_400_000, 20), at(T0, 0)
+    ])
+    expect(c).toMatchObject({ reps: 43, sets: 3, bestDay: 23, wins: 1, losses: 1 })
+  })
+  it('Home leads with the set once your last three sessions had no focus block, and one focus session brings focus back', () => {
+    const sets = [1, 2, 3].map((k) => at(T0 + k, 10, setOnly))
+    expect(homeLead([])).toBe('focus')
+    expect(homeLead(sets.slice(0, 2))).toBe('focus')
+    expect(homeLead([at(T0, 10), ...sets])).toBe('set')
+    expect(homeLead([...sets, at(T0 + 9, 10)])).toBe('focus')
   })
 })

@@ -15,7 +15,7 @@ body::before {
   content: ''; position: fixed; inset: 0; z-index: 100; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
-body { background: radial-gradient(1200px 600px at 85% -10%, color-mix(in srgb, var(--gold) 7%, transparent), transparent 60%), var(--ink); }
+body { background: radial-gradient(1200px 600px at 85% -10%, color-mix(in srgb, var(--gold) 7%, transparent), transparent 60%) no-repeat, var(--ink); }
 
 /* Buttons: the next action glows. */
 .btn { border-radius: var(--radius); transition: box-shadow .2s ease, border-color .2s ease, transform .12s ease; }
@@ -29,7 +29,6 @@ input, select, textarea { border-radius: var(--radius); }
 /* Ready-check bar: nearly level 3° slant, a glow on the active and the ready slot. */
 .rc-slot { clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); border-radius: 2px; }
 .rc-slim .rc-slot { clip-path: polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%); }
-.day-mark { clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
 .rc-slot.is-active .rc-fill { box-shadow: 0 0 12px var(--t); }
 .rc-slot.is-ready { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold-ink) 20%, transparent); filter: drop-shadow(0 0 14px color-mix(in srgb, var(--gold) 55%, transparent)); }
 

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import type { Duplex } from 'node:stream'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { launch, toLobby } from './app'
+import { launch, toLobby, openSettings } from './app'
 
 let server: Server | null = null
 test.afterEach(() => { server?.close(); server = null })
@@ -49,7 +49,7 @@ test('Twitch sign-in is off until asked, then uses a device code and signs out c
   const { app, win, userData } = await launch({ env: { READYUP_E2E_TWITCH_CLIENT_ID: 'test', READYUP_E2E_TWITCH_BASE: base, READYUP_E2E_FLEX_TEST_KEY: '1' } })
   try {
     await toLobby(win)
-    await win.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(win, 'Streaming')
     await win.getByTestId('twitch-sign-in').click()
     await expect(win.getByTestId('twitch-code')).toHaveText('LVUP-2026')
     await expect(win.getByTestId('twitch-status')).toHaveText('Signed in as cvstreams.', { timeout: 10_000 })
@@ -68,7 +68,7 @@ test('without a Twitch app configured, Settings says so and offers nothing to cl
   const { app, win } = await launch({ env: { READYUP_E2E_TWITCH_CLIENT_ID: '' } })
   try {
     await toLobby(win)
-    await win.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(win, 'Streaming')
     await expect(win.getByTestId('twitch-status')).toContainText('arrives with the first release')
     await expect(win.getByTestId('twitch-sign-in')).toHaveCount(0)
   } finally {
@@ -89,7 +89,7 @@ test('viewer challenges stay off until switched on, then a chat command lands in
   } })
   try {
     await toLobby(win)
-    await win.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(win, 'Streaming')
     await win.getByTestId('twitch-sign-in').click()
     await expect(win.getByTestId('twitch-status')).toHaveText('Signed in as cvstreams.', { timeout: 10_000 })
     // Signed in is not enough: nothing connects until the streamer switches challenges on.
@@ -111,7 +111,7 @@ test('viewer challenges stay off until switched on, then a chat command lands in
     // The head shows on Home and becomes the next ready check's set.
     await win.getByRole('button', { name: 'LevelUp, go to home' }).click()
     await expect(win.getByTestId('challenge-banner')).toContainText('nightowl challenged you: 25 push-ups')
-    await win.getByRole('button', { name: 'Settings', exact: true }).click()
+    await openSettings(win, 'Streaming')
     await win.getByTestId('challenge-reset').click()
     await expect(win.getByTestId('challenge-status')).not.toContainText('waiting')
     // Switching it off hangs up.
@@ -126,7 +126,7 @@ test('the real Twitch app is built in: Sign in is offered, and nothing talks to 
   const { app, win } = await launch()
   try {
     await toLobby(win)
-    await win.getByRole('button', { name: 'Settings', exact: true }).click()
+    await openSettings(win, 'Streaming')
     await expect(win.getByTestId('twitch-sign-in')).toBeVisible()
   } finally {
     await app.close()

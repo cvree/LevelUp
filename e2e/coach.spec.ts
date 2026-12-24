@@ -52,7 +52,7 @@ test('by default nothing rings with no game open; on the play timer, the set com
     await expect(win.locator('.alarm')).toHaveCount(0)
     // Settings: pick the play timer with the switch a person would use.
     await win.keyboard.press('Escape')
-    await win.evaluate(() => (window as unknown as { __readyup: { controller: { go(s: string): void } } }).__readyup.controller.go('settings'))
+    await win.evaluate(() => (window as unknown as { __readyup: { controller: { goSettings(s: string): void } } }).__readyup.controller.goSettings('alarms'))
     await expect(win.getByTestId('coach-without-game')).not.toBeChecked()
     await win.getByTestId('coach-ring-time').check()
     await expect(win.getByText('min of play')).toBeVisible()

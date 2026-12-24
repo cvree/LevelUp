@@ -60,6 +60,12 @@ export async function toLobby(win: Page): Promise<void> {
   await win.locator('.lobby').waitFor()
 }
 
+/** Opens Settings on one of its tabs, the way a person does. */
+export async function openSettings(win: Page, tab: 'Routine' | 'Games' | 'Alarms' | 'Camera and phone' | 'Streaming' | 'App and data'): Promise<void> {
+  await win.getByRole('button', { name: 'Settings', exact: true }).click()
+  await win.getByRole('tab', { name: tab }).click()
+}
+
 /** Waits until the pose model is ready and frames have been processed. */
 export async function waitForTracking(win: Page): Promise<void> {
   await win.locator('[data-panel="model"] h2 em', { hasText: 'ready' }).waitFor({ timeout: 60_000 })

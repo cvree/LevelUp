@@ -224,7 +224,7 @@ function FlexTimeline(): React.JSX.Element {
     <section className="flex-timeline" aria-label="Your flex check timeline">
       <div className="flex-tl-head">
         <h2>Timeline <span className="fine">{entries.length === 1 ? '1 photo' : `${entries.length} photos`}</span></h2>
-        <button className="btn ghost small" onClick={() => C.go('settings')}>Flex check settings</button>
+        <button className="btn ghost small" onClick={() => C.goSettings('camera')}>Flex check settings</button>
       </div>
       {entries.length === 0
         ? <p className="fine">Your first flex check shows up here. Compare week one with week ten.</p>

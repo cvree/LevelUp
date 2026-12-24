@@ -9,7 +9,7 @@ import type { CoachView, RankView, Settings, SettingsPatch } from '@shared/ipc'
 import { engine, type TallyView } from '../engine/engine'
 import { useApp } from '../engine/store'
 import { playFanfare, playReadyChord } from './sound'
-import { useStore, type Screen } from './store'
+import { useStore, type Screen, type SettingsTab } from './store'
 import { startWidgetFeed } from './widget-feed'
 import { MatchListener } from '../engine/match-listen'
 
@@ -159,7 +159,16 @@ export async function newSeason(): Promise<void> {
 // ---------------------------------------------------------------- navigation and settings
 
 export function go(screen: Screen, returnTo: Screen | null = null): void {
-  set({ screen, returnTo, toast: null })
+  // An alarm that started where it couldn't take over (camera setup from Settings) is waiting at the next screen it can.
+  const { coach, settings, screen: from } = get()
+  const waited = coach?.ringing === true && settings.onboarded && from !== 'alarm' && !ALARM_OK.has(from) && ALARM_OK.has(screen)
+  set({ screen: waited ? 'alarm' : screen, returnTo, toast: null })
+}
+
+/** Opens Settings on the tab that holds what you came for. */
+export function goSettings(settingsTab: SettingsTab): void {
+  set({ settingsTab })
+  go('settings')
 }
 
 export function toast(text: string, tone: 'info' | 'error' = 'info'): void {
@@ -211,7 +220,7 @@ function reportBusy(a: ActiveSession | null): void {
 }
 
 /** Screens the alarm may take over. Never Focus, a set, camera setup or onboarding. */
-const ALARM_OK: ReadonlySet<Screen> = new Set(['lobby', 'history', 'settings', 'ready', 'setdone', 'flex', 'diagnostics'])
+const ALARM_OK: ReadonlySet<Screen> = new Set(['lobby', 'history', 'settings', 'ready', 'setdone', 'flex', 'diagnostics', 'season'])
 
 let listener: MatchListener | null = null
 function onCoach(v: CoachView): void {
@@ -558,7 +567,7 @@ export async function launch(): Promise<void> {
   const a = get().active
   const game = chosenGame()
   if (!game) {
-    go('settings')
+    goSettings('games')
     return
   }
   const res = await api().launchGame(game.id, a?.id ?? null)
@@ -619,5 +628,5 @@ export function exerciseLabel(id: string): string {
 
 const exported = {
   startFocus, togglePause, completeFocus, answer, setupPassed, switchExercise, skip, launch, notNow, continueActive, discardActive,
-  logMatch, updateSettings, finishOnboarding, go, now, startCoachSet, startJustASet, backFromSet, stayAfterSet, snoozeAlarm, stillInMatch
+  logMatch, updateSettings, finishOnboarding, go, goSettings, now, startCoachSet, startJustASet, backFromSet, stayAfterSet, snoozeAlarm, stillInMatch
 }

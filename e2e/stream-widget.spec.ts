@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { createServer } from 'node:net'
-import { launch, toLobby } from './app'
+import { launch, toLobby, openSettings } from './app'
 
 async function freePort(): Promise<number> {
   return new Promise((resolve) => {
@@ -19,7 +19,7 @@ test('the stream widget is off by default, then serves live state on 127.0.0.1 o
     await toLobby(win)
     await expect(fetch(`http://127.0.0.1:${port}/state`)).rejects.toThrow()
 
-    await win.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(win, 'Streaming')
     await win.getByLabel(/Show your ready check on stream/).check()
     await expect(win.getByText('Widget is live on this PC.')).toBeVisible()
     await expect(win.getByTestId('widget-url')).toHaveText(`http://127.0.0.1:${port}/widget`)

@@ -866,7 +866,7 @@ function createWindow(): void {
     minWidth: Math.min(MIN_SIZE.width, place.width),
     minHeight: Math.min(MIN_SIZE.height, place.height),
     show: false,
-    backgroundColor: '#0C0F15',
+    backgroundColor: '#0A1509',
     title: 'LevelUp',
     autoHideMenuBar: true,
     webPreferences: {

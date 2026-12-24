@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { launch, mainEvents, toLobby } from './app'
+import { launch, mainEvents, toLobby, openSettings } from './app'
 
 test('auto-update is on by default: downloads quietly, then Restart now installs', async () => {
   const { app, win } = await launch({ env: { READYUP_E2E_UPDATE: 'ready:0.9.0' } })
@@ -11,7 +11,7 @@ test('auto-update is on by default: downloads quietly, then Restart now installs
     // Home stays about the next action: the update is one calm line with its own button.
     await expect(win.getByTestId('update-banner')).toContainText('LevelUp 0.9.0 is ready', { timeout: 10_000 })
     await expect(win.getByRole('button', { name: /Start focus/ })).toBeVisible()
-    await win.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(win, 'App and data')
     await expect(win.getByTestId('autoupdate')).toBeChecked()
     await expect(win.getByTestId('update-status')).toContainText('LevelUp 0.9.0 is downloaded')
     // The window is open, so nothing installs by itself.
@@ -29,7 +29,7 @@ test('auto-update: switched off in Settings, it stays off and checks nothing', a
   const { app, win, userData } = await launch({ env: { READYUP_E2E_UPDATE: 'none' } })
   try {
     await toLobby(win)
-    await win.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(win, 'App and data')
     await win.getByTestId('autoupdate').uncheck()
     await expect(win.getByTestId('update-status')).toContainText('Updates are off')
   } finally {
@@ -51,7 +51,7 @@ test('auto-update: offline says so in Settings and Home stays quiet', async () =
   const { app, win } = await launch({ env: { READYUP_E2E_UPDATE: 'offline' } })
   try {
     await toLobby(win)
-    await win.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(win, 'App and data')
     await expect(win.getByTestId('update-status')).toContainText("Couldn't reach GitHub. LevelUp tries again later.", { timeout: 10_000 })
     await win.getByRole('button', { name: 'Home', exact: true }).click()
     await expect(win.getByTestId('update-banner')).toHaveCount(0)
@@ -64,7 +64,7 @@ test('a copy run from source has nothing to update', async () => {
   const { app, win } = await launch()
   try {
     await toLobby(win)
-    await win.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(win, 'App and data')
     await expect(win.getByTestId('update-status')).toContainText('runs from source')
     await expect(win.getByTestId('autoupdate')).toHaveCount(0)
   } finally {

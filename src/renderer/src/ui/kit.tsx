@@ -70,7 +70,7 @@ function stateWord(s: SlotState): string {
 
 // ---------------------------------------------------------------- shell
 
-const NAV: Array<[Screen, string]> = [['lobby', 'Home'], ['history', 'History'], ['settings', 'Settings']]
+const NAV: Array<[Screen, string]> = [['lobby', 'Home'], ['season', 'Rank'], ['history', 'History'], ['settings', 'Settings']]
 
 export function Shell({ children, bar, quiet = false, title }: { children: ReactNode; bar?: ReactNode; quiet?: boolean; title: string }): React.JSX.Element {
   const screen = useStore((s) => s.screen)
@@ -132,7 +132,11 @@ export function Sheet({ open, title, onClose, children, actions, wide = false }:
   useEffect(() => {
     const d = ref.current
     if (!d) return
-    if (open && !d.open) d.showModal()
+    if (open && !d.open) {
+      d.showModal()
+      // The browser focuses the first button. Where that one changes something, the sheet names a calmer one.
+      d.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+    }
     if (!open && d.open) d.close()
   }, [open])
   return (

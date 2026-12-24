@@ -8,6 +8,9 @@ const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 async function audit(win: Page, name: string): Promise<string[]> {
   await win.evaluate(AXE)
   const res = await win.evaluate(async () => {
+    // Contrast is measured at rest: a screen still fading in reads paler than it is. Jump arrivals to their end rather
+    // than waiting, since a slow machine may not draw them in time. Loops have no end, so leave them.
+    for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish()
     const axe = (window as unknown as { axe: { run(ctx: Document, o: object): Promise<{ violations: Array<{ id: string; impact: string; nodes: Array<{ target: string[] }> }> }> } }).axe
     const r = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })
     return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.slice(0, 3).map((n) => n.target.join(' ')) }))
@@ -51,7 +54,13 @@ test('every screen passes automated WCAG 2.1 AA checks (serious and critical)', 
     issues.push(...(await audit(win, 'history')))
     await win.getByRole('button', { name: 'Settings', exact: true }).click()
     await win.locator('.settings').waitFor()
-    issues.push(...(await audit(win, 'settings')))
+    for (const tab of ['Routine', 'Games', 'Alarms', 'Camera and phone', 'Streaming', 'App and data']) {
+      await win.getByRole('tab', { name: tab }).click()
+      issues.push(...(await audit(win, `settings: ${tab}`)))
+    }
+    await win.getByRole('button', { name: 'Rank', exact: true }).click()
+    await win.getByTestId('gym-panel').waitFor()
+    issues.push(...(await audit(win, 'rank')))
     await win.keyboard.press('Control+Shift+D')
     await win.getByRole('heading', { name: 'Diagnostics' }).waitFor()
     issues.push(...(await audit(win, 'diagnostics')))

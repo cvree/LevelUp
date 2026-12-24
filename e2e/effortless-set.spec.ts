@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launch, mainEvents, toLobby } from './app'
+import { launch, mainEvents, toLobby, openSettings } from './app'
 import { syntheticScreen } from '../packages/sim/src/screens'
 
 type Ctl = { __readyup: { controller: { updateSettings(p: object): Promise<unknown> }; store: { setState(p: object): void }; engine: { updateSim(p: object): void; setSource(s: string): Promise<void> } } }
@@ -91,7 +91,7 @@ test('the first finish offers hands-free once, Y keeps it, and reduced motion sa
     await expect(win.getByTestId('hands-free-offer')).toHaveCount(0)
     await win.getByTestId('set-back').click()
     await expect(win.locator('.lobby')).toBeVisible()
-    await win.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(win, 'Alarms')
     await expect(win.getByTestId('coach-hands-free')).toBeChecked()
   } finally {
     await app.close()

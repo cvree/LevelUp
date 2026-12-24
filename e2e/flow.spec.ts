@@ -76,7 +76,7 @@ test('first run → focus → task → move → ready → launch → history, us
     // The cursor is back in the task field (so typing works); reach History by keyboard.
     await win.getByRole('button', { name: 'History', exact: true }).focus()
     await win.keyboard.press('Enter')
-    await expect(win.getByRole('heading', { name: '1 ready check this week' })).toBeVisible()
+    await expect(win.getByRole('heading', { name: '10 reps', exact: true })).toBeVisible()
   } finally {
     await app.close()
   }

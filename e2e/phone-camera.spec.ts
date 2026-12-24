@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer } from 'node:net'
 import { request } from 'node:https'
-import { launch, toLobby } from './app'
+import { launch, toLobby, openSettings } from './app'
 
 async function freePort(): Promise<number> {
   return new Promise((resolve) => {
@@ -42,7 +42,7 @@ test('a phone scans the QR code, streams its camera over Wi-Fi, and LevelUp swit
     // Off until asked for: nothing listens.
     await expect(get(`https://127.0.0.1:${port}/`)).rejects.toThrow()
 
-    await win.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(win, 'Camera and phone')
     await win.getByRole('button', { name: 'Open camera setup' }).click()
     await expect(win.locator('.setup')).toBeVisible()
     // The phone is always in the camera list, even before it's connected; picking it shows the code.

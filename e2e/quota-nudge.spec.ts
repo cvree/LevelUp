@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { launch, mainEvents, toLobby } from './app'
+import { launch, mainEvents, toLobby, openSettings } from './app'
 
 test('the evening nudge is off by default, then fires once a day when switched on', async () => {
   const { app, win, userData } = await launch({ env: { READYUP_E2E_NUDGE_NOW: '1' } })
@@ -10,7 +10,7 @@ test('the evening nudge is off by default, then fires once a day when switched o
     await win.waitForTimeout(500)
     expect((await mainEvents(app)).some((e) => e.type === 'nudge.sent')).toBe(false)
 
-    await win.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(win, 'Routine')
     await win.getByTestId('nudge-setting').check()
     await expect.poll(async () => (await mainEvents(app)).filter((e) => e.type === 'nudge.sent').length).toBe(1)
     const sent = (await mainEvents(app)).find((e) => e.type === 'nudge.sent')
