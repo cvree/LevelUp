@@ -173,7 +173,7 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
 - [x] **Chat sees the debt.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) The stream widget shows the set owed, how long it has waited and the snoozes, then PAID, FLAWLESS or DODGED.
   A viewer's challenge joins the set you owe: their exercise, the higher count.
 - [x] **Just a set.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) From Home (D) without a focus block; Home's main action while a game is open.
-- [~] **No more focus timer.** (PR_LINK) cv (2026-12-24): "this focus stuff has to go. terrible. not intuitive." The study timer, the
+- [~] **No more focus timer.** ([PR 44](https://github.com/cvree/LevelUp/pull/44)) cv (2026-12-24): "this focus stuff has to go. terrible. not intuitive." The study timer, the
   "What are you studying?" field and the did-you-finish question are gone from the app, the widget, the phone page, Discord and the website. Home is one
   big set; with a game picked it ends in Launch. Old study time, XP and SR stay in history; a study session left open by an older version opens at its
   set. Setup asks to start with your PC, and "Only when I open it" sits under "Other ways to start".
