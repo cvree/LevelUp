@@ -368,7 +368,7 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
   and Store ID live in `build/store-identity.json` (public values) instead of repository variables; `docs/STORE.md` has a
   paste-ready submission kit. Re-checked 2026-12-24: the Store is still the only $0 route with no warning (Artifact
   Signing $9.99/month and still builds reputation; unsigned reputation resets every version).
-- [~] **Store kit matches the finished app.** (PR TBD) cv (2026-12-24): "Give me all steps to get on Microsoft App Store".
+- [~] **Store kit matches the finished app.** ([PR 39](https://github.com/cvree/LevelUp/pull/39)) cv (2026-12-24): "Give me all steps to get on Microsoft App Store".
   Certification notes describe the six-step first run, hidden start, tray and quit hold; description, features and
   system requirements cover game-only alarms and the camera need (Store policy 10.1.1). The Store copy now honours
   "Only when I open it" at sign-in (Store policy 10.2.8: consent for startup), and Windows shutdown or a Store update
