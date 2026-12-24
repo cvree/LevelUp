@@ -59,6 +59,9 @@ async function visit(path: string, v: Visitor): Promise<Seen> {
     set('clipboard', { writeText: async (t: string) => { if (who.clipboard === false) throw new Error('no'); sent.push(`copy ${t}`) } })
   }, v)
   await page.goto(base + path)
+  // On a busy machine the page can load before Electron takes the init script, and then it's a plain PC. Load it again as the visitor.
+  if (!(await page.evaluate(() => 'sent' in window))) await page.reload()
+  expect(await page.evaluate(() => navigator.userAgent)).toBe(v.ua)
   return { page, outside, sent: () => page.evaluate(() => (window as unknown as { sent: string[] }).sent), close: () => app.close() }
 }
 
