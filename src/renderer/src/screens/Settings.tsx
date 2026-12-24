@@ -518,7 +518,7 @@ function RankSettings(): React.JSX.Element {
   )
 }
 
-/** Set coach: a set after every game (never mid-match), and a work loop when no game is open. */
+/** Set coach: a set after every game (never mid-match), or on a play timer. Quiet with no game open, unless switched on. */
 function CoachSettings(): React.JSX.Element {
   const settings = useStore((s) => s.settings)
   const c = settings.coach
@@ -531,7 +531,7 @@ function CoachSettings(): React.JSX.Element {
   return (
     <div className="set-group" aria-labelledby="set-coach">
       <h2 id="set-coach" className="h2">Sets between games</h2>
-      <label className="check"><input type="checkbox" checked={c.enabled} onChange={(e) => set({ enabled: e.target.checked })} data-testid="coach-enabled" /> Ring for a set after games and during work</label>
+      <label className="check"><input type="checkbox" checked={c.enabled} onChange={(e) => set({ enabled: e.target.checked })} data-testid="coach-enabled" /> Ring for a set while you're gaming</label>
       {c.enabled && (
         <>
           <fieldset className="radios">
@@ -540,9 +540,16 @@ function CoachSettings(): React.JSX.Element {
               <label key={n} className="radio"><input type="radio" name="every-games" checked={c.ringOn !== 'loss' && c.everyGames === n} onChange={() => set({ everyGames: n, ringOn: 'games' })} /> {label}</label>
             ))}
             <label className="radio"><input type="radio" name="every-games" checked={c.ringOn === 'loss'} onChange={() => set({ ringOn: 'loss' })} data-testid="coach-ring-loss" /> After every loss</label>
+            <label className="radio"><input type="radio" name="every-games" checked={c.ringOn === 'time'} onChange={() => set({ ringOn: 'time' })} data-testid="coach-ring-time" /> On a play timer</label>
           </fieldset>
+          {c.ringOn === 'time' && (
+            <>
+              <Stepper label="Set after" value={c.playMinutes} min={15} max={180} step={5} unit="min of play" onChange={(v) => set({ playMinutes: v })} />
+              <p className="fine">The timer starts when you open a game and stops when you close it. When time's up, your set comes at the end of that match.</p>
+            </>
+          )}
           {c.ringOn === 'loss' && <p className="fine">Wins are free. Three games in a row without a loss still ring once, so a hot streak earns its set too.</p>}
-          <p className="fine">Never mid-match. VALORANT tells LevelUp when a match ends through the Riot Client on this PC. For Overwatch 2 and Marvel Rivals, LevelUp spots the Victory or Defeat screen. <span className="mono">Ctrl+Alt+M</span> always works too, and closing the game counts it. While a game is open, quitting LevelUp takes a 3-second hold.</p>
+          <p className="fine">Never mid-match. VALORANT tells LevelUp when a match ends through the Riot Client on this PC. For Overwatch 2 and Marvel Rivals, LevelUp spots the Victory or Defeat screen. <span className="mono">Ctrl+Alt+M</span> always works too, and closing the game counts it if it was open for a few minutes. While a game is open, quitting LevelUp takes a 3-second hold.</p>
           <label className="check"><input type="checkbox" checked={c.matchScreen} onChange={(e) => set({ matchScreen: e.target.checked })} data-testid="coach-match-screen" /> Spot the end-of-match screen</label>
           <p className="fine">While Overwatch 2 or Marvel Rivals is open, LevelUp glances at a small copy of your screen every few seconds for the result word, and looks closely when the game's sound cuts out the way it does when a match ends. It stays in memory and is never saved or sent.</p>
           <label className="check"><input type="checkbox" checked={c.matchSound} onChange={(e) => set({ matchSound: e.target.checked })} data-testid="coach-match-sound" /> Learn the end-of-match sound</label>
@@ -563,8 +570,9 @@ function CoachSettings(): React.JSX.Element {
           </fieldset>
           <label className="check"><input type="checkbox" checked={c.handsFree === true} onChange={(e) => set({ handsFree: e.target.checked })} data-testid="coach-hands-free" /> Hands-free sets</label>
           <p className="fine">When the alarm rings, LevelUp turns your camera on and the set starts once you're in position. No key to press. If nobody gets into position within {HANDS_FREE_CAMERA_MINUTES} minutes, the camera switches off again. The picture stays on this PC and is never saved.</p>
-          <label className="check"><input type="checkbox" checked={c.workLoop} onChange={(e) => set({ workLoop: e.target.checked })} /> With no game open, ring on a work loop</label>
-          {c.workLoop && (
+          <label className="check"><input type="checkbox" checked={c.ringWithoutGame} onChange={(e) => set({ ringWithoutGame: e.target.checked })} data-testid="coach-without-game" /> Also ring when no game is open</label>
+          {!c.ringWithoutGame && <p className="fine">Off: LevelUp stays quiet until you open a game. A set that's due when you close one still rings.</p>}
+          {c.ringWithoutGame && (
             <>
               <Stepper label="First set after the PC starts" value={c.firstWorkMinutes} min={15} max={180} step={5} unit="min" onChange={(v) => set({ firstWorkMinutes: v })} />
               <Stepper label="Then every" value={c.workMinutes} min={15} max={180} step={5} unit="min" onChange={(v) => set({ workMinutes: v })} />

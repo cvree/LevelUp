@@ -1,5 +1,5 @@
 import {
-  MAX_SNOOZES, coachStep, endWatchNoted, endWatchQuiet, endWatchSound, endWatchStep, isRinging, knownGame, loopMinutes, newCoach, newEndWatch, nextWorkAlarm,
+  DEFAULT_COACH, MAX_SNOOZES, coachStep, endWatchNoted, endWatchQuiet, endWatchSound, endWatchStep, isRinging, knownGame, loopMinutes, newCoach, newEndWatch, nextWorkAlarm, playLeftMs,
   readEndScreen, resultOfBanner, runningGame,
   type CoachInput, type CoachRules, type CoachState, type EndScreenRead, type EndWatch, type Frame, type GameKey, type MatchPhase
 } from '@readyup/session'
@@ -110,6 +110,7 @@ export class CoachRunner {
   view(): CoachView {
     const r = this.d.rules()
     const g = this.s.game ? knownGame(this.s.game) : null
+    const playLeft = playLeftMs(this.s, r)
     return {
       enabled: r.enabled,
       mode: !r.enabled ? 'off' : g ? 'game' : 'work',
@@ -120,6 +121,8 @@ export class CoachRunner {
       results: [...this.s.results],
       everyGames: r.everyGames,
       ringOn: r.ringOn ?? 'games',
+      playMinutes: r.playMinutes ?? DEFAULT_COACH.playMinutes,
+      playLeft: playLeft === null ? null : Math.ceil(playLeft / 60_000),
       loopMinutes: loopMinutes(this.s, r),
       nextWorkAt: nextWorkAlarm(this.s, r),
       ringing: isRinging(this.s, this.now()),

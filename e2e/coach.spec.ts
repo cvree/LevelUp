@@ -7,7 +7,7 @@ import { syntheticScreen } from '../packages/sim/src/screens'
 import { syntheticSound } from '../packages/sim/src/sounds'
 
 type Ctl = { __readyup: { controller: { updateSettings(p: object): Promise<unknown> } } }
-const coachRules = (extra: object): object => ({ coach: { enabled: true, everyGames: 1, workLoop: true, workMinutes: 45, sounds: false, countdownSeconds: 0, matchScreen: true, matchSound: true, ...extra } })
+const coachRules = (extra: object): object => ({ coach: { enabled: true, everyGames: 1, workMinutes: 45, sounds: false, countdownSeconds: 0, matchScreen: true, matchSound: true, ...extra } })
 
 /** Skips the set, the quickest way through Move in a test. */
 async function finishWithOverride(win: import('@playwright/test').Page): Promise<void> {
@@ -16,11 +16,11 @@ async function finishWithOverride(win: import('@playwright/test').Page): Promise
   await win.getByRole('button', { name: 'Skip set' }).click()
 }
 
-test('work loop: with no game open the alarm takes over Home, Enter starts a set, and finishing it goes back', async () => {
+test('work loop, switched on: with no game open the alarm takes over Home, Enter starts a set, and finishing it goes back', async () => {
   const { app, win, userData } = await launch({ env: { READYUP_E2E_WORK_MS: '2500' } })
   try {
     await toLobby(win)
-    await win.evaluate(() => (window as unknown as { __readyup: { controller: { updateSettings(p: object): Promise<unknown> } } }).__readyup.controller.updateSettings({ lastSetupOkAt: Date.now() }))
+    await win.evaluate((p) => (window as unknown as { __readyup: { controller: { updateSettings(p: object): Promise<unknown> } } }).__readyup.controller.updateSettings({ ...p, lastSetupOkAt: Date.now() }), coachRules({ ringWithoutGame: true }))
     await expect(win.getByTestId('coach-line')).toContainText('Work loop')
     await expect(win.getByRole('heading', { name: /SET TIME/ })).toBeVisible({ timeout: 10_000 })
     await expect(win.getByTestId('alarm-start')).toBeFocused()
@@ -36,6 +36,37 @@ test('work loop: with no game open the alarm takes over Home, Enter starts a set
   const history = JSON.parse(readFileSync(join(userData, 'history.json'), 'utf8'))
   expect(history.sessions[0].task).toBe('Work-loop set')
   expect(history.sessions[0].focus.measuredMs).toBe(0)
+})
+
+test('by default nothing rings with no game open; on the play timer, the set comes at the match end after time is up', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'readyup-play-'))
+  const procs = join(d, 'processes.txt')
+  const phase = join(d, 'phase.txt')
+  writeFileSync(procs, 'explorer.exe\n')
+  writeFileSync(phase, '')
+  const { app, win } = await launch({ env: { READYUP_E2E_WORK_MS: '500', READYUP_E2E_PLAY_MS: '2000', READYUP_E2E_PROCESSES: procs, READYUP_E2E_MATCH_PHASE: phase } })
+  try {
+    await toLobby(win)
+    await expect(win.getByTestId('coach-line')).toHaveText('No alarms until you open a game.')
+    await win.waitForTimeout(1500)
+    await expect(win.locator('.alarm')).toHaveCount(0)
+    // Settings: pick the play timer with the switch a person would use.
+    await win.keyboard.press('Escape')
+    await win.evaluate(() => (window as unknown as { __readyup: { controller: { go(s: string): void } } }).__readyup.controller.go('settings'))
+    await expect(win.getByTestId('coach-without-game')).not.toBeChecked()
+    await win.getByTestId('coach-ring-time').check()
+    await expect(win.getByText('min of play')).toBeVisible()
+    await win.evaluate(() => (window as unknown as { __readyup: { controller: { go(s: string): void } } }).__readyup.controller.go('lobby'))
+    writeFileSync(phase, 'ingame\n')
+    writeFileSync(procs, 'explorer.exe\nVALORANT-Win64-Shipping.exe\n')
+    await expect(win.getByTestId('coach-line')).toContainText('in a match · set at the end of this match', { timeout: 8000 })
+    await expect(win.locator('.alarm')).toHaveCount(0)
+    writeFileSync(phase, 'menus\n')
+    await expect(win.getByTestId('coach-line')).toContainText('opens in', { timeout: 5000 })
+    await expect(win.getByRole('heading', { name: /SET TIME/ })).toBeVisible({ timeout: 15_000 })
+  } finally {
+    await app.close()
+  }
 })
 
 test('VALORANT: never rings mid-match, rings when the match ends, and Home says what it is waiting for', async () => {
@@ -77,6 +108,7 @@ test('the alarm never interrupts a focus block', async () => {
   const { app, win } = await launch({ env: { READYUP_E2E_WORK_MS: '3000' } })
   try {
     await toLobby(win)
+    await win.evaluate((p) => (window as unknown as Ctl).__readyup.controller.updateSettings(p), coachRules({ ringWithoutGame: true }))
     await win.keyboard.press('Enter')
     await expect(win.locator('.focus')).toBeVisible()
     await win.waitForTimeout(4000)

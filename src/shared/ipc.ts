@@ -30,8 +30,14 @@ export const CoachSchema = z.object({
   /** 1 = a set after every game, 2 = after every other game, 3 = every third. */
   everyGames: z.number().int().min(1).max(3),
   /** 'loss' = a set after every lost match (and every third game anyway). Added inside v4, so it has a default. */
-  ringOn: z.enum(['games', 'loss']).default('games'),
-  workLoop: z.boolean(),
+  ringOn: z.enum(['games', 'loss', 'time']).default('games'),
+  /** 'time' = a set after this many minutes of play, at the next match end. Added inside v4, so it has a default. */
+  playMinutes: z.number().int().min(15).max(180).default(45),
+  /**
+   * Also ring with no game open (the work loop). Off by default (cv, 2026-12-24). Replaces `workLoop`, which was on by
+   * default and saved in every file: an old value is dropped on purpose, so installed copies go quiet too.
+   */
+  ringWithoutGame: z.boolean().default(false),
   workMinutes: z.number().int().min(15).max(180),
   /** The first work-loop set comes this long after the PC starts. Added inside v4, so it has a default. */
   firstWorkMinutes: z.number().int().min(15).max(180).default(60),
@@ -124,7 +130,7 @@ export const SettingsSchema = SettingsV3Schema.extend({
   autoStart: z.boolean().default(true),
   /** Installed games were looked for once and added. The Games editor can look again. */
   gamesScanned: z.boolean().default(false),
-  /** Set coach: an alarm and a set after every game (never mid-match), and a work loop with no game open. On by default (cv). */
+  /** Set coach: an alarm and a set after games (never mid-match). On by default (cv). With no game open it stays quiet unless `ringWithoutGame` is on. */
   coach: CoachSchema.default({ ...DEFAULT_COACH }),
   /** Auto-update from GitHub Releases. On by default (cv, 2026-12-18); the switch is in Settings → Updates. */
   autoUpdate: z.boolean().default(true),
@@ -250,7 +256,10 @@ export interface CoachView {
   /** What each of those games' end screens said (win, loss, or null when unknown), oldest first. */
   results: Array<MatchResult | null>
   everyGames: number
-  ringOn: 'games' | 'loss'
+  ringOn: 'games' | 'loss' | 'time'
+  playMinutes: number
+  /** Minutes of play left on the play timer (0 = the set comes at the next match end), or null when it isn't running. */
+  playLeft: number | null
   /** How long the work loop running now lasts (the first after start-up is longer). */
   loopMinutes: number
   nextWorkAt: number | null

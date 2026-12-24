@@ -173,6 +173,10 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
 - [x] **Chat sees the debt.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) The stream widget shows the set owed, how long it has waited and the snoozes, then PAID, FLAWLESS or DODGED.
   A viewer's challenge joins the set you owe: their exercise, the higher count.
 - [x] **Just a set.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) From Home (D) without a focus block; Home's main action while a game is open.
+- [~] **Alarms only while a game is open, and a play timer.** ([PR 37](https://github.com/cvree/LevelUp/pull/37)) cv (2026-12-24): "If a game is not opened do not run the
+  alarm by default. If opened let's get timers going on the user setup." The work loop is off unless switched on
+  (`coach.ringWithoutGame`; the old always-on value is dropped). New choice "On a play timer" (`ringOn: 'time'`, 45 min default):
+  runs only while a game is open, and the set comes at the next match end. Opening and closing a game within 3 minutes owes nothing.
 - [ ] `needs-cv` Try a hands-free set from the real desk: does it wait while you're sitting, and start once you're down?
 - [ ] **Friend rivalries.** Clean streak and gym rank against friends (with the Discord bot, Phase 2).
 

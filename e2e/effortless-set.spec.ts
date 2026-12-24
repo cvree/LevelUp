@@ -8,7 +8,7 @@ import { syntheticScreen } from '../packages/sim/src/screens'
 
 type Ctl = { __readyup: { controller: { updateSettings(p: object): Promise<unknown> }; store: { setState(p: object): void }; engine: { updateSim(p: object): void; setSource(s: string): Promise<void> } } }
 const rules = (extra: object): object => ({
-  enabled: true, everyGames: 1, workLoop: true, workMinutes: 45, sounds: false, countdownSeconds: 0, matchScreen: true, matchSound: true,
+  enabled: true, everyGames: 1, workMinutes: 45, sounds: false, countdownSeconds: 0, matchScreen: true, matchSound: true,
   handsFree: null, resultReps: { enabled: true, win: 3, loss: 5 }, ...extra
 })
 const update = (win: Page, p: object): Promise<unknown> => win.evaluate((x) => (window as unknown as Ctl).__readyup.controller.updateSettings(x), p)
