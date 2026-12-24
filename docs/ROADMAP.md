@@ -331,8 +331,14 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
   skips cleanly until then; CI installs a test-identity build on Windows and starts it. Inside the Store copy LevelUp's
   updater is off and start-with-Windows is a manifest startup task (in the tray). Privacy policy in `docs/PRIVACY.md`,
   steps and listing copy in `docs/STORE.md`. The GitHub installer stays unsigned.
-- [ ] `needs-cv` **Store account and first submission** (`docs/STORE.md` parts 1–3): register, reserve the name, add
-  three repository variables, run Release, upload, submit. Then check on a real PC: starts in the tray at sign-in, camera prompt.
+- [~] **Store-ready without cv's accounts.** (PR 32) cv (2026-12-24): "Getting friends to install it is hard. The installer
+  isn't signed". CI runs Microsoft's certification kit (WACK) on the Store package every push; the Partner Center identity
+  and Store ID live in `build/store-identity.json` (public values) instead of repository variables; `docs/STORE.md` has a
+  paste-ready submission kit. Re-checked 2026-12-24: the Store is still the only $0 route with no warning (Artifact
+  Signing $9.99/month and still builds reputation; unsigned reputation resets every version).
+- [ ] `needs-cv` **Store account and first submission** (`docs/STORE.md`, three sittings): register (free, ID + selfie),
+  reserve the name, paste the Product identity page to Claude; then run Release, upload, paste the kit, submit. Then check
+  on a real PC: starts in the tray at sign-in, camera prompt.
 - [~] **One-click release and auto-update.** ([PR 12](https://github.com/cvree/LevelUp/pull/12)) cv (2026-12-18): "one click release with auto update ... utterly make
   the program so simple and easy to use." Actions → Release → Run workflow picks the next version, tests, builds both installers
   and publishes them with `latest.yml` / `arm64.yml`. Auto-update is on by default (cv chose it 2026-12-18; switch in Settings → Updates):
