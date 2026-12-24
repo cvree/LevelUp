@@ -29,10 +29,10 @@ foreach ($t in $x.SelectNodes('//TEST')) {
       $text = if ($m.TEXT) { $m.TEXT } else { $m.InnerText.Trim() }
       if ($text) { Write-Host "         $text" }
     }
-    if ($optional) { Write-Host "::warning::WACK optional check '$name' flagged something (doesn't block certification)." }
-    else { $blocking += $name }
+    $blocking += $name
+    Write-Host "::warning::WACK check '$name' flagged something$(if ($optional) { ' (optional)' } else { '' })."
   }
 }
 Write-Host "WACK overall: $overall"
-# Partner Center goes by the overall result; a non-optional FAIL always makes it FAIL too.
-if ($overall -ne 'PASS' -or $blocking.Count -gt 0) { throw "WACK failed: overall $overall; $($blocking -join ', ')" }
+# Partner Center goes by the overall result: a required test failing makes it FAIL, optional ones don't.
+if ($overall -ne 'PASS') { throw "WACK failed: overall $overall; flagged: $($blocking -join ', ')" }
