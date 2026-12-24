@@ -30,6 +30,8 @@ import { OverwatchLock, isOverwatch, listWindowsProcesses } from './game-lock'
 import { detectGames, mergeDetected } from './game-detect'
 import { CoachRunner, MATCH_OVER_HOTKEY } from './coach'
 import { SoundPrintStore } from './sound-prints'
+import { SoundPackStore } from './sound-pack'
+import { CueSchema, type SoundPackResult } from '../shared/sounds'
 import { OW_PROFILE_HOST, RankService, RankStore, fetchProfileRanks } from './rank'
 import { valorantMatchPhase } from './riot-local'
 import { UpdateRunner, type UpdateEngine } from './updater'
@@ -104,6 +106,7 @@ let owLock: OverwatchLock
 let coach: CoachRunner
 let updater: UpdateRunner
 let prints: SoundPrintStore
+let soundPack: SoundPackStore
 let rankStore: RankStore
 let rank: RankService
 let rankChecking = false
@@ -545,6 +548,24 @@ function registerIpc(): void {
     return p
   })
   // "Keep LevelUp running": back to the tray if that's where Quit was clicked.
+  // ---- your own sounds: the person picks the file here, so the page never names a path ----
+  const pickSound = async (title: string, name: string, extensions: string[], use: (path: string) => SoundPackResult): Promise<SoundPackResult> => {
+    let path = E2E ? process.env.READYUP_E2E_SOUND_FILE : undefined
+    if (!path) {
+      const opts = { title, properties: ['openFile' as const], filters: [{ name, extensions }] }
+      const res = mainWindow ? await dialog.showOpenDialog(mainWindow, opts) : await dialog.showOpenDialog(opts)
+      path = res.canceled ? undefined : res.filePaths[0]
+    }
+    return path ? use(path) : { ok: false, error: null }
+  }
+  handle(IPC.soundPackGet, () => soundPack.get())
+  handle(IPC.soundPackLoad, () => pickSound('Load a sound pack', 'LevelUp sound pack', ['levelup-sounds'], (p) => soundPack.load(p)))
+  handle(IPC.soundPick, (_e, raw) => {
+    const cue = CueSchema.parse(raw)
+    return pickSound('Choose a sound', 'Sounds', ['wav', 'mp3', 'ogg', 'flac'], (p) => soundPack.setClip(cue, p))
+  })
+  handle(IPC.soundClear, (_e, raw) => soundPack.clear(CueSchema.nullable().parse(raw)))
+
   handle(IPC.quitKeep, () => {
     log.add({ type: 'app.quit_kept', data: {} })
     if (raisedFromTray) mainWindow?.hide()
@@ -773,6 +794,7 @@ function registerIpc(): void {
     active.clear()
     flex.removeAll()
     prints.clear()
+    soundPack.clear(null)
     rankStore.clear()
     log.add({ type: 'data.deleted', data: {} })
     return store.reset()
@@ -936,6 +958,7 @@ app.whenReady().then(() => {
     onEvent: (type, data) => log.add({ type, data })
   })
   prints = new SoundPrintStore(app.getPath('userData'))
+  soundPack = new SoundPackStore(app.getPath('userData'))
   rankStore = new RankStore(app.getPath('userData'), warn)
   const owProfileHost = (E2E && process.env.READYUP_E2E_OW_PROFILE_BASE) || OW_PROFILE_HOST
   rank = new RankService({

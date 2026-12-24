@@ -60,7 +60,7 @@ The full list is in [docs/PRIVACY.md](docs/PRIVACY.md). How it's enforced and te
 
 - **Picks the right camera.** On a first run it skips infrared (Windows Hello) and virtual cameras that sit next to the real webcam; after that it remembers your choice, by name if Windows hands out a new ID.
 - **Looks after itself.** Reconnects when the camera is plugged back in, starts when you plug one in on the "no camera" screen, restarts a frozen camera, and doesn't cry wolf while the window is minimised. A driver that never answers gets a clear message instead of an endless spinner.
-- **Readable from the floor.** A status line says whether it is tracking you; the count sits on the picture with a progress ring; the frame pulses green for a counted rep and amber for one that didn't count. With sounds on (Settings), each counted rep ticks.
+- **Readable from the floor.** A status line says whether it is tracking you; the count sits on the picture with a progress ring; the frame pulses green for a counted rep and amber for one that didn't count. Each counted rep plays a note, and the notes climb through the set (Settings has the switch, the volume and a sound board where you can use your own files).
 - **Hands-free start.** During a ready check, once every setup check is green, hold the position for 3 seconds and the set starts by itself.
 - **Keys on the picture:** `F` fills the window (count and coaching line enlarge), `M` mirrors, `C` switches camera, `Esc` goes back.
 - **Your phone as the camera, no app.** Scan a QR code, tap Start camera, and the phone streams to LevelUp over your home Wi-Fi. Portrait or landscape, and it falls back to the webcam when you stop. Step by step: [docs/PHONE-CAMERA.md](docs/PHONE-CAMERA.md).

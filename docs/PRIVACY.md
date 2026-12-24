@@ -1,6 +1,6 @@
 # LevelUp privacy policy
 
-_Last updated: 18 December 2026_
+_Last updated: 24 December 2026_
 
 LevelUp runs on your PC. It has no account, no servers of its own, no analytics and no ads. Nothing about you is
 sold or shared, because nothing about you is collected.
@@ -16,6 +16,8 @@ sold or shared, because nothing about you is collected.
 - **Match end.** While Overwatch 2 or Marvel Rivals runs, LevelUp looks at small screen thumbnails and the loudness of
   your PC's sound to notice when a match ends. Both stay in memory. The only thing kept is a short list of loudness
   numbers per game (no audio, no pictures).
+- **Your own sounds.** If you pick sound files for the sound board, LevelUp keeps a copy of them in its folder. They are only
+  ever played on your PC.
 - **Games.** LevelUp reads which games are installed (Steam's lists, shortcuts, Windows' installed apps). If you switch
   on the FPS lock for a game, it edits that game's frame-rate setting and puts your own value back afterwards.
 

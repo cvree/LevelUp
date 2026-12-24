@@ -53,7 +53,7 @@ export function CameraView({ ghost, onSkip, hud, frameOk, overlay, debug = false
   const source = useApp((s) => s.source)
   const deviceCount = useApp((s) => s.devices.length)
   const lastEvent = useApp((s) => s.repLog[0])
-  const sound = useStore((s) => s.settings.sound)
+  const sound = useStore((s) => s.settings.sfx.on)
   const voice = useStore((s) => s.settings.voice)
   const [expanded, setExpanded] = useState(false)
   const [flash, setFlash] = useState<'counted' | 'missed' | null>(null)
@@ -121,7 +121,7 @@ export function CameraView({ ghost, onSkip, hud, frameOk, overlay, debug = false
     seenEvent.current = lastEvent
     const counted = lastEvent.outcome === 'counted'
     setFlash(counted ? 'counted' : 'missed')
-    if (hud) callRep(lastEvent, engine.tally.total, hud.target, engine.counter.exercise, { voice, sound })
+    if (hud) callRep(lastEvent, engine.tally.total, hud.target, engine.counter.exercise, { voice, sound }, useStore.getState().active?.move.clean?.tail)
     const id = window.setTimeout(() => setFlash(null), FLASH_MS)
     return () => window.clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reacts to new rep events only

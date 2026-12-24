@@ -1,5 +1,5 @@
 import { CueThrottle, countCue, missCue, type ExerciseDefinition, type RepEvent } from '@readyup/exercise'
-import { playRepMiss, playRepTick } from './sound'
+import { play } from './sound'
 
 const throttle = new CueThrottle()
 
@@ -26,15 +26,20 @@ export function speak(text: string): boolean {
   return true
 }
 
-/** One rep, out loud: the count, or what to change. Falls back to tones when this PC has no voice. */
-export function callRep(e: RepEvent, total: number, target: number, def: ExerciseDefinition, on: { voice: boolean; sound: boolean }): void {
+/** One rep, out loud: the count, or what to change. `clean` is how many in a row were clean. Falls back to tones when this PC has no voice. */
+export function callRep(e: RepEvent, total: number, target: number, def: ExerciseDefinition, on: { voice: boolean; sound: boolean }, clean = 0): void {
   const counted = e.outcome === 'counted'
-  if (counted && (on.voice || on.sound)) playRepTick(total, target, on.voice)
+  if (counted && on.sound) {
+    // Every fifth clean rep in a row gets the bigger sound. The last rep leaves the stage to the finish.
+    if (clean > 0 && clean % 5 === 0 && total < target) play('streak', { soft: on.voice })
+    else play('rep', { rep: { n: total, target }, soft: on.voice })
+  }
   const cue = counted ? countCue(total, target) : missCue(e.reason, def)
   if (on.voice && cue !== null) {
     if (!counted && !throttle.allow(cue, performance.now())) return
     if (speak(cue)) return
+    // Asked for the voice, but this PC has none: a sound says it, even with sound effects off.
+    if (counted && !on.sound) play('rep', { rep: { n: total, target }, always: true })
   }
-  if (!on.voice && !on.sound) return
-  if (!counted && cue !== null) playRepMiss()
+  if (!counted && cue !== null && (on.voice || on.sound)) play('miss', { always: true })
 }

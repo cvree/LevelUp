@@ -1,102 +1,141 @@
-/** Sounds are synthesized so no audio file ships. Off by default. */
+import { EMPTY_PACK, type CueId, type SoundPack } from '@shared/sounds'
+import { loudest, renderCue, repNote, tone } from './cues'
+import { useStore } from './store'
+
 let ctx: AudioContext | null = null
+let master: AudioNode | null = null
+let sleepTimer: number | null = null
 
-/** Major pentatonic over two octaves: any two neighbours sound right together, whatever the size of the set. */
-const LADDER = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093]
-
-/** The note for rep `n` of `target`: every set climbs the same ladder and its last rep lands on the top. */
-export function repNote(n: number, target: number): number {
-  const k = target <= 1 ? 1 : Math.max(0, Math.min(1, (n - 1) / (target - 1)))
-  return LADDER[Math.round(k * (LADDER.length - 1))]!
-}
-
-/**
- * A short note for each counted rep, so you can keep your eyes off the screen. The set climbs a scale and the last rep
- * finishes it. Softer under the voice, which says the number.
- */
-export function playRepTick(n: number, target: number, soft = false): void {
-  try {
-    ctx ??= new AudioContext()
-    const now = ctx.currentTime
-    const osc = ctx.createOscillator()
-    const g = ctx.createGain()
-    osc.type = 'triangle'
-    osc.frequency.value = repNote(n, target)
-    g.gain.setValueAtTime(0, now)
-    g.gain.linearRampToValueAtTime(soft ? 0.07 : 0.16, now + 0.008)
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.28)
-    osc.connect(g).connect(ctx.destination)
-    osc.start(now)
-    osc.stop(now + 0.3)
-  } catch {
-    /* sound is optional */
-  }
-}
-
-/** A low, soft double note for a rep that didn't count: clearly not the tick, but not a buzzer. */
-export function playRepMiss(): void {
-  try {
-    const c = audio()
-    const out = c.createGain()
-    out.gain.value = 0.16
-    out.connect(c.destination)
-    tone(c, out, 'sine', 247, c.currentTime + 0.01, 0.1, 0.8)
-    tone(c, out, 'sine', 196, c.currentTime + 0.12, 0.14, 0.8)
-  } catch {
-    /* sound is optional */
-  }
-}
-
-/** A soft three-note chord for the ready moment. */
-export function playReadyChord(): void {
-  try {
-    ctx ??= new AudioContext()
-    const now = ctx.currentTime
-    const master = ctx.createGain()
-    master.gain.value = 0.18
-    master.connect(ctx.destination)
-    ;[523.25, 659.25, 783.99].forEach((freq, i) => {
-      const osc = ctx!.createOscillator()
-      const g = ctx!.createGain()
-      osc.type = 'sine'
-      osc.frequency.value = freq
-      const start = now + i * 0.06
-      g.gain.setValueAtTime(0, start)
-      g.gain.linearRampToValueAtTime(0.5, start + 0.03)
-      g.gain.exponentialRampToValueAtTime(0.001, start + 0.9)
-      osc.connect(g).connect(master)
-      osc.start(start)
-      osc.stop(start + 1)
-    })
-  } catch {
-    /* sound is optional */
-  }
-}
-
-function audio(): AudioContext {
+/** The audio engine, awake for at least `ms`. It sleeps again after that: a running one uses CPU even in silence. */
+function audio(ms: number): AudioContext {
   ctx ??= new AudioContext()
   if (ctx.state === 'suspended') void ctx.resume()
+  awakeUntil = Math.max(awakeUntil, performance.now() + ms + 500)
+  if (sleepTimer !== null) clearTimeout(sleepTimer)
+  sleepTimer = window.setTimeout(() => { sleepTimer = null; void ctx?.suspend() }, awakeUntil - performance.now())
   return ctx
 }
+let awakeUntil = 0
 
-function tone(c: AudioContext, out: AudioNode, type: OscillatorType, freq: number, start: number, len: number, peak: number, glideTo?: number): void {
-  const osc = c.createOscillator()
-  const g = c.createGain()
-  osc.type = type
-  osc.frequency.setValueAtTime(freq, start)
-  if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, start + len)
-  g.gain.setValueAtTime(0, start)
-  g.gain.linearRampToValueAtTime(peak, start + 0.006)
-  g.gain.setValueAtTime(peak, start + len * 0.7)
-  g.gain.exponentialRampToValueAtTime(0.0008, start + len)
-  osc.connect(g).connect(out)
-  osc.start(start)
-  osc.stop(start + len + 0.02)
+/** Everything goes through one limiter, so sounds that land together never clip. */
+function output(c: AudioContext): AudioNode {
+  if (master) return master
+  const limit = c.createDynamicsCompressor()
+  limit.threshold.value = -8
+  limit.ratio.value = 12
+  limit.attack.value = 0.002
+  limit.connect(c.destination)
+  return (master = limit)
+}
+
+/** How loud each moment is at the usual volume. Things you hear often are quiet; the finish isn't. */
+const LEVEL: Record<CueId, number> = {
+  tap: 0.02, swoosh: 0.035, start: 0.11, rep: 0.09, streak: 0.12, miss: 0.07, done: 0.17, rankup: 0.17, launch: 0.11, skip: 0.07, hold: 0.12
+}
+/** The longest any of your own sounds plays. */
+const MAX_SECONDS = 8
+/** Two big moments at once (a set that ranks you up) are one moment: the first one keeps the stage. */
+const BIG: ReadonlySet<CueId> = new Set(['done', 'rankup'])
+/** A sound for changing screens would only blur the one that took you there. */
+const SMALL: ReadonlySet<CueId> = new Set(['tap', 'swoosh'])
+/** Played during a set, so they sound even when you clicked on another window. */
+const IN_SET: ReadonlySet<CueId> = new Set(['start', 'rep', 'streak', 'miss', 'done'])
+
+let pack: SoundPack = EMPTY_PACK
+interface Loaded { buffer: AudioBuffer; loud: number; own: boolean }
+const cache = new Map<string, Promise<Loaded>>()
+
+/** Uses these sounds from now on. Moments without one keep LevelUp's own. */
+export function usePack(next: SoundPack): void {
+  pack = next
+  cache.clear()
+}
+
+async function load(cue: CueId, pitch: number, c: AudioContext): Promise<Loaded> {
+  const clip = pack.clips[cue]
+  let buffer: AudioBuffer | null = null
+  if (clip) {
+    const bytes = Uint8Array.from(atob(clip.data), (ch) => ch.charCodeAt(0))
+    // A file this PC can't decode falls back to LevelUp's own sound: never a silent moment.
+    buffer = await c.decodeAudioData(bytes.buffer).catch(() => null)
+  }
+  const own = buffer !== null
+  buffer ??= await renderCue(cue, pitch)
+  return { buffer, loud: loudest(buffer.getChannelData(0), buffer.sampleRate), own }
+}
+
+/** Whether this PC can really play your sound for a moment (a file can look right and still be broken). */
+export async function canPlay(cue: CueId): Promise<boolean> {
+  try {
+    return (await load(cue, repNote(1, 2), audio(1000))).own
+  } catch {
+    return false
+  }
+}
+
+/** The last sounds played, newest last. For the end-to-end tests. */
+export const played: Array<{ cue: CueId; own: boolean }> = []
+let last: { cue: CueId; at: number } | null = null
+
+interface PlayOptions {
+  /** Which rep of how many: the notes climb through the set. */
+  rep?: { n: number; target: number }
+  /** Under the voice, which says the number. */
+  soft?: boolean
+  /** Plays whatever the switch says: preview buttons, and a set being coached on a PC without a voice. */
+  always?: boolean
+}
+
+/** Plays the sound for a moment. Returns a function that stops it early. Sound is optional: nothing here throws. */
+export function play(cue: CueId, { rep, soft = false, always = false }: PlayOptions = {}): () => void {
+  let stopped = false
+  let halt = (): void => {}
+  const stop = (): void => { stopped = true; halt() }
+  const { on, volume } = useStore.getState().settings.sfx
+  if (volume === 0 || (!on && !always)) return stop
+  const at = performance.now()
+  if (!always) {
+    if (!IN_SET.has(cue) && !document.hasFocus()) return stop
+    if (last && SMALL.has(cue) && !SMALL.has(last.cue) && at - last.at < 600) return stop
+    if (last && BIG.has(cue) && BIG.has(last.cue) && at - last.at < 1500) return stop
+    last = { cue, at }
+  }
+  const pitch = rep ? repNote(rep.n, rep.target) : repNote(1, 2)
+  const key = cue === 'rep' ? `${cue}:${pack.clips.rep ? '' : pitch}` : cue
+  void (async () => {
+    const c = audio(MAX_SECONDS * 1000)
+    let ready = cache.get(key)
+    if (!ready) cache.set(key, (ready = load(cue, pitch, c)))
+    const { buffer, loud, own } = await ready
+    if (stopped) return
+    played.push({ cue, own })
+    if (played.length > 50) played.shift()
+    const src = c.createBufferSource()
+    src.buffer = buffer
+    // Your own rep sound climbs too, by up to a third.
+    if (own && rep) src.playbackRate.value = 1 + 0.33 * Math.min(1, rep.n / Math.max(1, rep.target))
+    const g = c.createGain()
+    const level = (LEVEL[cue] * (soft ? 0.5 : 1) * (volume / 60) ** 1.5) / Math.max(0.01, loud)
+    const t = c.currentTime
+    const end = t + Math.min(MAX_SECONDS, buffer.duration / src.playbackRate.value)
+    g.gain.setValueAtTime(level, t)
+    g.gain.setValueAtTime(level, Math.max(t, end - 0.05))
+    g.gain.linearRampToValueAtTime(0, end)
+    src.connect(g).connect(output(c))
+    src.start(t)
+    src.stop(end)
+    halt = () => {
+      g.gain.cancelScheduledValues(c.currentTime)
+      g.gain.setTargetAtTime(0, c.currentTime, 0.03)
+      src.stop(c.currentTime + 0.2)
+    }
+  })().catch(() => { /* sound is optional */ })
+  return stop
 }
 
 /**
  * The strict alarm (cv: "strict noise for when its alarm time"): a hard square-wave double beep, three times, then a
- * short gap, repeating until stopped. Returns the stop function.
+ * short gap, repeating until stopped. Returns the stop function. It has its own switch and its own loudness.
  */
 export function startAlarm(): () => void {
   let stopped = false
@@ -104,7 +143,7 @@ export function startAlarm(): () => void {
   const burst = (): void => {
     if (stopped) return
     try {
-      const c = audio()
+      const c = audio(1600)
       const out = c.createGain()
       out.gain.value = 0.22
       out.connect(c.destination)
@@ -120,30 +159,5 @@ export function startAlarm(): () => void {
   return () => {
     stopped = true
     if (timer !== null) clearTimeout(timer)
-  }
-}
-
-/**
- * Set complete (cv: "extremely high dopamine"): a bass hit, a fast rising arcade arpeggio, a bright major chord and a
- * shower of sparkles, about 1.6 s.
- */
-export function playFanfare(): void {
-  try {
-    const c = audio()
-    const out = c.createGain()
-    out.gain.value = 0.2
-    out.connect(c.destination)
-    const t = c.currentTime + 0.02
-    tone(c, out, 'sine', 160, t, 0.35, 1, 45) // the hit
-    const run = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568]
-    run.forEach((f, i) => tone(c, out, 'square', f, t + 0.05 + i * 0.055, 0.12, 0.35))
-    const chordAt = t + 0.05 + run.length * 0.055
-    ;[1046.5, 1318.5, 1568, 2093].forEach((f) => {
-      tone(c, out, 'sawtooth', f, chordAt, 0.9, 0.12)
-      tone(c, out, 'triangle', f * 1.004, chordAt, 0.9, 0.2)
-    })
-    for (let i = 0; i < 10; i++) tone(c, out, 'sine', 2600 + ((i * 1733) % 2400), chordAt + 0.08 + i * 0.06, 0.09, 0.25)
-  } catch {
-    /* sound is optional */
   }
 }

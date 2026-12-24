@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import * as C from '../state/controller'
+import { play } from '../state/sound'
 import { useStore } from '../state/store'
 import { Kbd } from './kit'
 
@@ -21,15 +22,19 @@ export function QuitGuard(): React.JSX.Element {
   const [held, setHeld] = useState(0)
   const since = useRef<number | null>(null)
   const raf = useRef(0)
+  const hush = useRef<(() => void) | null>(null)
 
   const stop = (): void => {
     since.current = null
+    hush.current?.()
+    hush.current = null
     cancelAnimationFrame(raf.current)
     setHeld(0)
   }
   const start = (): void => {
     if (since.current !== null) return
     since.current = performance.now()
+    hush.current = play('hold')
     const step = (): void => {
       if (since.current === null) return
       const t = performance.now() - since.current
