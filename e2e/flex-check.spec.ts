@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { launch, toLobby } from './app'
 
@@ -120,6 +120,8 @@ test('take it from the timeline (marked late), labelled with the shot; deleting 
     await expect(confirm).toBeDisabled()
     await win.keyboard.press('Enter')
     await expect(win.getByTestId('flex-delete-all-phrase')).toBeVisible()
+    // Only the photos go; the rest of LevelUp's files stay.
+    writeFileSync(join(userData, 'nudge-state.json'), '{}')
     await win.getByTestId('flex-delete-all-phrase').fill('delete my photos')
     await win.keyboard.press('Enter')
     await expect(win.getByText('Every flex check photo is deleted.')).toBeVisible()
@@ -128,4 +130,5 @@ test('take it from the timeline (marked late), labelled with the shot; deleting 
     await app.close()
   }
   expect(existsSync(join(userData, 'flex-check'))).toBe(false)
+  expect(existsSync(join(userData, 'nudge-state.json'))).toBe(true)
 })

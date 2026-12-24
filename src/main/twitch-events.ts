@@ -11,6 +11,16 @@ import {
 export const EVENTSUB_URL = 'wss://eventsub.wss.twitch.tv/ws'
 export const HELIX_URL = 'https://api.twitch.tv/helix'
 
+/** A reconnect address has to be Twitch's own event server: LevelUp talks only to the hosts it names. */
+export function isTwitchSocket(url: string): boolean {
+  try {
+    const u = new URL(url)
+    return u.protocol === 'wss:' && u.hostname === 'eventsub.wss.twitch.tv'
+  } catch {
+    return false
+  }
+}
+
 export interface SocketLike {
   onmessage: ((ev: { data: unknown }) => void) | null
   onclose: (() => void) | null
@@ -111,6 +121,7 @@ export class TwitchEvents {
       return
     }
     if (type === 'session_reconnect' && msg.payload?.session?.reconnect_url) {
+      if (!this.d.eventsubUrl && !isTwitchSocket(msg.payload.session.reconnect_url)) { sock.close(); return }
       // Twitch moves us to a new server; the old socket closes once the new one says welcome.
       const old = sock
       this.open(msg.payload.session.reconnect_url)

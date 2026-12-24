@@ -84,7 +84,7 @@ export function Season(): React.JSX.Element {
           <p className="fine">
             The rank lane uses your best rank this season{o.focus === 'best' ? ' across roles' : ` as ${ROLE_NAME[o.focus].toLowerCase()}`}, so a bad night never takes gear back.
             The gym lane counts camera-counted reps since the season started ({t.reps} so far); skipped sets add nothing.
-            LevelUp never touches the game, so there's nothing for anti-cheat to see.
+            LevelUp never touches the game itself.
           </p>
           {rank.file.pastSeasons.length === 0 && season.number === null && <p className="fine">Your first season also counts the last two weeks of reps.</p>}
           <SeasonFooter />

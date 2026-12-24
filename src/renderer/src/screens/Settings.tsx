@@ -95,6 +95,7 @@ export function Settings(): React.JSX.Element {
                     </label>
                   )}
                 </div>
+                <p className="fine" data-testid="safety-note">Stop if something hurts or you feel dizzy or faint. If you're injured, pregnant or have a health condition, ask a doctor before you start. Fewer reps, squats or knee push-ups are always fine.</p>
                 <p className="fine">Rep standards are provisional and visible in Diagnostics. Knee push-ups are their own exercise, never counted as failed push-ups. Sit-up detection is in Beta.</p>
               </div>
             )}
@@ -115,7 +116,7 @@ export function Settings(): React.JSX.Element {
                   <button className="btn" onClick={() => C.go('setup', 'settings')}>Open camera setup</button>
                   <button className="btn ghost" onClick={() => setPhone(true)}>Use your phone as a camera</button>
                 </div>
-                <p className="fine">The camera is on only during camera setup, a set, a hands-free alarm, a flex check and Diagnostics. Video stays on this computer and is never saved.</p>
+                <p className="fine">The camera only turns on during camera setup, a set, a flex check and Diagnostics, and when the alarm rings if you switched on hands-free sets. Video stays on this computer and is never saved.</p>
               </div>
               <PhoneSettings />
               <FlexSettings />
@@ -173,7 +174,7 @@ export function Settings(): React.JSX.Element {
           <button className="btn danger" onClick={() => { setConfirmDelete(false); void C.deleteEverything() }}>Delete everything</button>
         </>}
       >
-        <p>This removes your history, the session in progress, your games and your settings from this PC. It can't be undone.</p>
+        <p>This removes your history, fighter, flex photos, games and settings from this PC, signs you out of Twitch and gives Overwatch its own frame rate back. It can't be undone.</p>
       </Sheet>
     </Shell>
   )
@@ -476,6 +477,7 @@ function fpsLockCopy(v: FpsLockView | null): string {
 /** Overwatch FPS lock (no admin). Off by default. */
 function FpsLockSettings(): React.JSX.Element {
   const lock = useStore((s) => s.settings.fpsLock)
+  const store = useStore((s) => s.runtime?.distribution === 'store')
   const [view, setView] = useState<FpsLockView | null>(null)
   useEffect(() => {
     let live = true
@@ -500,7 +502,7 @@ function FpsLockSettings(): React.JSX.Element {
         </label>
       )}
       {copy && <p className={view?.state === 'error' || view?.state === 'no_file' ? 'fine warn' : 'fine'} role="status" data-testid="fps-lock-status">{copy}</p>}
-      <p className="fine">LevelUp changes one line in Overwatch's own settings file (the frame rate cap) and saves your number first. No admin rights, and it never touches the game itself. Switch this off and your own limit comes straight back.</p>
+      <p className="fine">LevelUp changes one line in Overwatch's own settings file (the frame rate cap) and saves your number first. No admin rights, and it never touches the game itself. Switch this off and your own limit comes straight back, or as soon as Overwatch closes if it's open.{store && ' Switch it off before you uninstall LevelUp: Windows gives Store apps no chance to put it back.'}</p>
     </div>
   )
 }
@@ -540,7 +542,7 @@ function RankSettings(): React.JSX.Element {
           <label className="radio"><input type="radio" name="ow-platform" checked={o.platform === 'console'} onChange={() => set({ platform: 'console' })} /> Console</label>
         </fieldset>
       )}
-      <p className="fine">When this is on, LevelUp asks overwatch.blizzard.com for your career profile page (your BattleTag is in the address) when it starts, a few minutes after an Overwatch match, and when you press Check. It talks to no other site and sends nothing else. Your profile has to be public: in Overwatch, Options, Social, Career profile visibility. LevelUp never touches the game, so anti-cheat has nothing to see.</p>
+      <p className="fine">When this is on, LevelUp asks overwatch.blizzard.com for your career profile page (your BattleTag is in the address) when it starts, a few minutes after an Overwatch match, and when you press Check. It talks to no other site and sends nothing else. Your profile has to be public: in Overwatch, Options, Social, Career profile visibility. LevelUp never touches the game itself.</p>
       <div className="set-grid">
         <label className="field">
           <span className="field-label">Track follows</span>

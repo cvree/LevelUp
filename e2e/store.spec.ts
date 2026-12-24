@@ -1,9 +1,12 @@
-import { expect, test } from '@playwright/test'
-import { launch, mainEvents, toLobby, openSettings } from './app'
+import { _electron as electron, expect, test } from '@playwright/test'
+import { mkdtempSync, mkdirSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { launch, mainEvents, openSettings, toLobby } from './app'
 
-// The Microsoft Store package: the Store signs and updates it, and Windows owns "start with Windows".
-test('Store copy: no self-update, no GitHub, and the startup switch points to Windows Settings', async () => {
-  const { app, win } = await launch({ env: { READYUP_E2E_DISTRIBUTION: 'store' } })
+// The Microsoft Store package: the Store signs and updates it; its manifest startup task starts it with Windows.
+test('Store copy: no self-update, no GitHub, and one start-with-Windows switch plus the Windows Settings link', async () => {
+  const { app, win, userData } = await launch({ env: { READYUP_E2E_DISTRIBUTION: 'store' } })
   try {
     await toLobby(win)
     await openSettings(win, 'App and data')
@@ -11,8 +14,10 @@ test('Store copy: no self-update, no GitHub, and the startup switch points to Wi
     await expect(win.getByTestId('autoupdate')).toHaveCount(0)
     await expect(win.getByTestId('update-check')).toHaveCount(0)
     await expect(win.getByText(/GitHub Releases/)).toHaveCount(0)
-    await expect(win.getByTestId('autostart')).toHaveCount(0)
+    await expect(win.getByTestId('autostart')).toBeChecked()
     await expect(win.getByTestId('autostart-store')).toContainText('Apps, then Startup')
+    await win.getByTestId('autostart').uncheck()
+    await expect.poll(() => JSON.parse(readFileSync(join(userData, 'settings.json'), 'utf8')).autoStart).toBe(false)
     const open = win.getByTestId('autostart-open')
     await open.focus()
     await win.keyboard.press('Enter')
@@ -20,4 +25,27 @@ test('Store copy: no self-update, no GitHub, and the startup switch points to Wi
   } finally {
     await app.close()
   }
+})
+
+test('Store copy: with "Only when I open it" picked, the startup launch leaves at once and opens nothing', async () => {
+  // Make a finished profile with start-with-Windows switched off, the way a real user would.
+  const { app: first, win, userData } = await launch({ env: { READYUP_E2E_DISTRIBUTION: 'store' } })
+  try {
+    await toLobby(win)
+    await openSettings(win, 'App and data')
+    await win.getByTestId('autostart').uncheck()
+    await expect.poll(() => JSON.parse(readFileSync(join(userData, 'settings.json'), 'utf8')).autoStart).toBe(false)
+  } finally {
+    await first.close()
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'readyup-e2e-'))
+  mkdirSync(join(dir, 'exports'))
+  const app = await electron.launch({
+    args: ['.', '--hidden'],
+    cwd: process.cwd(),
+    env: { ...process.env, READYUP_E2E: '1', READYUP_USER_DATA: userData, READYUP_E2E_EXPORT_DIR: join(dir, 'exports'), READYUP_E2E_DISTRIBUTION: 'store' } as Record<string, string>
+  })
+  const closed = new Promise<void>((resolve) => app.on('close', () => resolve()))
+  await expect(closed).resolves.toBeUndefined()
+  expect(app.windows().filter((w) => !w.isClosed()).length).toBe(0)
 })

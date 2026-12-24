@@ -67,21 +67,22 @@ export function UpdateSettings(): React.JSX.Element {
 }
 
 /**
- * Settings → Games: start with Windows. The GitHub install has its own switch. In the Microsoft Store package
- * Windows owns the switch (the package's startup task), so this says where it is and opens it.
+ * Settings → Games: start with Windows. One switch for both installs. The Microsoft Store package starts through its
+ * manifest startup task, so there "off" means the startup launch leaves at once (src/main/distribution.ts), and Windows
+ * Settings → Apps → Startup can stop it altogether.
  */
 export function StartWithWindows(): React.JSX.Element {
   const settings = useStore((s) => s.settings)
   const store = useStore((s) => s.runtime.distribution === 'store')
-  if (store) {
-    return (
-      <div className="row tight" data-testid="autostart-store">
-        <p className="fine">LevelUp starts with Windows, hidden in the tray by the clock. Switch it in Windows Settings under Apps, then Startup.</p>
-        <button className="btn ghost small" onClick={() => void window.readyup.openStartupSettings()} data-testid="autostart-open">Open startup settings</button>
-      </div>
-    )
-  }
   return (
-    <label className="check"><input type="checkbox" checked={settings.autoStart} onChange={(e) => void C.updateSettings({ autoStart: e.target.checked })} data-testid="autostart" /> Start LevelUp hidden when I sign in to Windows. No window opens: it waits in the tray by the clock and notices when you play.</label>
+    <>
+      <label className="check"><input type="checkbox" checked={settings.autoStart} onChange={(e) => void C.updateSettings({ autoStart: e.target.checked })} data-testid="autostart" /> Start LevelUp hidden when I sign in to Windows. No window opens: it waits in the tray by the clock and notices when you play.</label>
+      {store && (
+        <div className="row tight" data-testid="autostart-store">
+          <p className="fine">Windows also lists LevelUp under Apps, then Startup. Switching it off there stops it completely.</p>
+          <button className="btn ghost small" onClick={() => void window.readyup.openStartupSettings()} data-testid="autostart-open">Open startup settings</button>
+        </div>
+      )}
+    </>
   )
 }

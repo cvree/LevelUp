@@ -2,7 +2,9 @@ import { expect, test, type Page } from '@playwright/test'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launch, toLobby, openSettings } from './app'
+import { spawnSync } from 'node:child_process'
+import electronPath from 'electron'
+import { launch, openSettings, toLobby } from './app'
 
 const INI = '[Render.13]\r\nFrameRateCap = "240"\r\nFullScreenRefresh = "144"\r\n'
 const cap = (file: string): string | undefined => /FrameRateCap = "(\d+)"/.exec(readFileSync(file, 'utf8'))?.[1]
@@ -57,4 +59,47 @@ test('Overwatch FPS lock: off by default, caps a skipped set, re-locks when the 
   } finally {
     await app.close()
   }
+})
+
+test('Overwatch FPS lock: switched off mid-game, the frame rate comes back when the game closes', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'levelup-ow-'))
+  const ini = join(d, 'Settings_v0.ini')
+  const procs = join(d, 'processes.txt')
+  writeFileSync(ini, INI)
+  writeFileSync(procs, '')
+  const { app, win } = await launch({ env: { READYUP_E2E_OW_SETTINGS: ini, READYUP_E2E_PROCESSES: procs } })
+  try {
+    await toLobby(win)
+    await openSettings(win, 'Games')
+    await win.getByTestId('fps-lock-setting').check()
+    await expect.poll(() => cap(ini)).toBe('20')
+    writeFileSync(procs, 'overwatch.exe\n')
+    await win.getByTestId('fps-lock-setting').uncheck()
+    await win.waitForTimeout(600)
+    // Overwatch writes the settings it started with as it exits.
+    writeFileSync(ini, INI.replace('"240"', '"20"'))
+    writeFileSync(procs, '')
+    await expect.poll(() => readFileSync(ini, 'utf8')).toBe(INI)
+  } finally {
+    await app.close()
+  }
+})
+
+test('uninstalling: --restore-games puts the frame rate back and exits without a window', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'levelup-ow-'))
+  const ini = join(d, 'Settings_v0.ini')
+  writeFileSync(ini, INI)
+  const { app, win, userData } = await launch({ env: { READYUP_E2E_OW_SETTINGS: ini } })
+  try {
+    await toLobby(win)
+    await win.evaluate(() => window.readyup.updateSettings({ fpsLock: { overwatch: true, fps: 20 } }))
+    await expect.poll(() => cap(ini)).toBe('20')
+  } finally {
+    await app.close()
+  }
+  const run = spawnSync(electronPath as unknown as string, ['.', '--restore-games', '--no-sandbox'], {
+    timeout: 30_000, env: { ...process.env, READYUP_E2E: '1', READYUP_USER_DATA: userData, READYUP_E2E_OW_SETTINGS: ini }
+  })
+  expect(run.status).toBe(0)
+  expect(readFileSync(ini, 'utf8')).toBe(INI)
 })

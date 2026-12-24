@@ -15,7 +15,8 @@ import { EventLog, buildExport } from './log'
 import { handleAppProtocol, registerAppScheme } from './protocol'
 import { APP_ORIGIN, DEV_CSP, isLocalUrl, isTrustedOrigin } from './security'
 import { ActiveSessionStore, HistoryStore, SettingsStore, writeFileAtomic } from './storage'
-import { resolveUserData, type MigrationResult } from './migrate'
+import { legacyDir, resolveUserData, type MigrationResult } from './migrate'
+import { wipeLeftovers } from './wipe'
 import { WidgetServer } from './widget'
 import { PhoneServer } from './phone'
 import { PhoneCameraServer } from './phone-camera'
@@ -35,7 +36,7 @@ import { CueSchema, type SoundPackResult } from '../shared/sounds'
 import { OW_PROFILE_HOST, RankService, RankStore, fetchProfileRanks } from './rank'
 import { valorantMatchPhase } from './riot-local'
 import { UpdateRunner, type UpdateEngine } from './updater'
-import { detectDistribution, STARTUP_SETTINGS_URI } from './distribution'
+import { detectDistribution, leaveAtStartupLaunch, STARTUP_SETTINGS_URI } from './distribution'
 import { createElectronEngine, createFakeEngine } from './update-engine'
 import { MIN_SIZE, placeWindow, readWindowState, type WindowState } from './window-state'
 
@@ -410,7 +411,19 @@ function askWindowToAnswer(sdp: string): Promise<string | null> {
 const startup: StartupMetrics = { windowReadyMs: null }
 let systemInfo: Promise<SystemInfo> | null = null
 
-if (!app.requestSingleInstanceLock()) {
+const overwatchFiles = (): { file: string; stateFile: string } => ({
+  file: (E2E && process.env.READYUP_E2E_OW_SETTINGS) || join(app.getPath('documents'), 'Overwatch', 'Settings', 'Settings_v0.ini'),
+  stateFile: join(app.getPath('userData'), 'overwatch-lock.json')
+})
+
+// The uninstaller runs LevelUp once with this switch (build/installer.nsh), so nobody is left with a capped game.
+const restoreOnly = process.argv.includes('--restore-games')
+if (restoreOnly) {
+  try {
+    new OverwatchLock({ ...overwatchFiles(), onChange: () => {} }).restoreNow()
+  } catch { /* uninstalling carries on either way */ }
+  app.exit(0)
+} else if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   // Opening LevelUp again brings it up. A second start at sign-in (--hidden) stays out of sight.
@@ -481,6 +494,19 @@ function trustedSender(e: IpcMainEvent | IpcMainInvokeEvent): boolean {
   return isTrustedOrigin(url, devServer)
 }
 
+/** Makes every running part match the settings: servers, links, timers and the FPS lock. */
+async function applySettings(): Promise<void> {
+  await syncWidget()
+  await syncPhone()
+  await syncPhoneCamera()
+  syncMinuteTimer()
+  syncChallenges()
+  await syncFpsLock()
+  syncAutoStart()
+  coach.refresh()
+  updater.sync()
+}
+
 function registerIpc(): void {
   const handle = <T>(channel: string, fn: (e: IpcMainInvokeEvent, ...args: unknown[]) => T): void => {
     ipcMain.handle(channel, (e, ...args) => {
@@ -497,15 +523,7 @@ function registerIpc(): void {
     const next = store.update(SettingsPatchSchema.parse(patch))
     // Just switched on, or a new BattleTag: read the profile once now.
     if (next.owRank.profile && (!before.profile || before.battleTag !== next.owRank.battleTag || before.platform !== next.owRank.platform)) void checkRank('manual')
-    await syncWidget()
-    await syncPhone()
-    await syncPhoneCamera()
-    syncMinuteTimer()
-    syncChallenges()
-    await syncFpsLock()
-    syncAutoStart()
-    coach.refresh()
-    updater.sync()
+    await applySettings()
     return next
   })
   handle(IPC.widgetStatus, () => widget.status())
@@ -651,8 +669,6 @@ function registerIpc(): void {
   handle(IPC.flexDeleteAll, (_e, confirm) => {
     if (confirm !== FLEX_DELETE_ALL_PHRASE) return false
     flex.removeAll()
-    void twitch.signOut()
-    rmSync(join(app.getPath('userData'), 'nudge-state.json'), { force: true })
     log.add({ type: 'flex.deleted_all', data: {} })
     return true
   })
@@ -788,7 +804,7 @@ function registerIpc(): void {
     return { ok: true, path: target, bytes: text.length }
   })
 
-  handle(IPC.deleteAllData, (_e, confirm) => {
+  handle(IPC.deleteAllData, async (_e, confirm) => {
     if (confirm !== 'DELETE') throw new Error('Deletion needs confirmation')
     history.clear()
     active.clear()
@@ -796,8 +812,16 @@ function registerIpc(): void {
     prints.clear()
     soundPack.clear(null)
     rankStore.clear()
+    // Forgets the sign-in on this PC at once; telling Twitch to cancel it needs the internet, so nothing waits for that.
+    void twitch.signOut()
+    const fresh = store.reset()
+    // Puts Overwatch's own frame rate back, and closes the widget, phone and Discord links.
+    await applySettings()
+    phone?.newCode()
+    wipeLeftovers(app.getPath('userData'), migration?.kind === 'failed' || !migration ? null : legacyDir(migration.dir))
+    log.clear()
     log.add({ type: 'data.deleted', data: {} })
-    return store.reset()
+    return fresh
   })
 
   // ---- games ----
@@ -880,6 +904,11 @@ function createWindow(): void {
     }
   })
   maximizeOnShow = place.maximized
+  // Windows signing out, restarting, or the Store closing LevelUp to update it: let it go, never hide to the tray.
+  // (Electron skips before-quit in these cases on Windows.)
+  win.on('session-end', () => {
+    quitting = true
+  })
   win.on('close', (e) => {
     try {
       const state: WindowState = { ...win.getNormalBounds(), maximized: maximizeOnShow || win.isMaximized() }
@@ -923,6 +952,7 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
+  if (restoreOnly) return
   if (app.isPackaged) Menu.setApplicationMenu(null)
   handleAppProtocol(join(__dirname, '../renderer'))
   hardenSession()
@@ -930,6 +960,11 @@ app.whenReady().then(() => {
   if (migration?.kind === 'migrated') log.add({ type: 'storage.migrated', data: { files: migration.files } })
   if (migration?.kind === 'failed') warn(`Couldn't move your data to the LevelUp folder, so it stays where it was: ${migration.error}`)
   store = new SettingsStore(app.getPath('userData'), warn)
+  if (leaveAtStartupLaunch({ distribution, startedHidden, autoStart: store.get().autoStart, onboarded: store.get().onboarded })) {
+    log.add({ type: 'app.startup_declined', data: {} })
+    app.quit()
+    return
+  }
   history = new HistoryStore(app.getPath('userData'), warn)
   active = new ActiveSessionStore(app.getPath('userData'), warn)
   flex = new FlexStore(app.getPath('userData'), flexProtector)
@@ -945,8 +980,7 @@ app.whenReady().then(() => {
     }
   )
   owLock = new OverwatchLock({
-    file: (E2E && process.env.READYUP_E2E_OW_SETTINGS) || join(app.getPath('documents'), 'Overwatch', 'Settings', 'Settings_v0.ini'),
-    stateFile: join(app.getPath('userData'), 'overwatch-lock.json'),
+    ...overwatchFiles(),
     listProcesses: E2E ? async () => (process.env.READYUP_E2E_PROCESSES && existsSync(process.env.READYUP_E2E_PROCESSES) ? readFileSync(process.env.READYUP_E2E_PROCESSES, 'utf8').split('\n').map((x) => x.trim().toLowerCase()).filter(Boolean) : []) : undefined,
     pollMs: E2E ? 200 : undefined,
     onChange: (status, closed) => {
@@ -1055,9 +1089,9 @@ app.whenReady().then(() => {
   )
   const phoneServer = phone
   phoneCamera = new PhoneCameraServer(app.getPath('userData'), {
-    keyMatches: (k) => phoneServer.keyMatches(k),
+    keyMatches: (k) => phoneServer.cameraKeyMatches(k),
     tooMany: (from) => phoneServer.tooMany(from),
-    pairingKey: () => phoneServer.pairingKey,
+    pairingKey: () => phoneServer.cameraPairingKey,
     answer: askWindowToAnswer,
     font: () => phoneServer.displayFont(),
     onEvent: (type, data) => log.add({ type, data }),

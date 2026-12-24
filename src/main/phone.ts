@@ -18,7 +18,8 @@ import { DISPLAY_FONT, findBundledFont } from './widget'
  */
 
 const KEY_RE = /^[A-Za-z0-9_-]{32}$/
-const PhoneFileSchema = z.object({ version: z.literal(1), key: z.string().regex(KEY_RE) })
+/** `cameraKey` was added inside v1 (older files don't have it). */
+const PhoneFileSchema = z.object({ version: z.literal(1), key: z.string().regex(KEY_RE), cameraKey: z.string().regex(KEY_RE).optional() })
 
 const PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; font-src 'self'; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 const MAX_BAD_PER_MINUTE = 20
@@ -65,6 +66,11 @@ export class PhoneServer {
   private port = 0
   private state: WidgetState | null = null
   private key: string
+  /**
+   * The phone camera's own code. The phone view is plain HTTP, so somebody else on the Wi-Fi could read its code off
+   * the air; that must never be enough to pose as the camera that counts reps.
+   */
+  private cameraKey: string
   private lastError: string | null = null
   private bad = new Map<string, { n: number; since: number }>()
   private icon: Buffer | null | undefined
@@ -80,11 +86,9 @@ export class PhoneServer {
   ) {
     const file = join(dir, 'phone.json')
     const saved = PhoneFileSchema.safeParse(readJson(file, () => {}))
-    if (saved.success) this.key = saved.data.key
-    else {
-      this.key = newPairingKey()
-      writeFileAtomic(file, JSON.stringify({ version: 1, key: this.key }, null, 2))
-    }
+    this.key = saved.success ? saved.data.key : newPairingKey()
+    this.cameraKey = (saved.success && saved.data.cameraKey) || newPairingKey()
+    if (!saved.success || !saved.data.cameraKey) this.saveKeys()
   }
 
   status(): PhoneStatus {
@@ -97,9 +101,14 @@ export class PhoneServer {
   /** A new pairing code. Phones paired with the old one stop updating until they scan again. */
   newCode(): PhoneStatus {
     this.key = newPairingKey()
-    writeFileAtomic(join(this.dir, 'phone.json'), JSON.stringify({ version: 1, key: this.key }, null, 2))
+    this.cameraKey = newPairingKey()
+    this.saveKeys()
     this.onEvent('phone.new_code', {})
     return this.status()
+  }
+
+  private saveKeys(): void {
+    writeFileAtomic(join(this.dir, 'phone.json'), JSON.stringify({ version: 1, key: this.key, cameraKey: this.cameraKey }, null, 2))
   }
 
   /** Listens on the local network (0 picks a free port, for tests). Resolves with the status either way. */
@@ -134,8 +143,8 @@ export class PhoneServer {
     }
   }
 
-  get pairingKey(): string {
-    return this.key
+  get cameraPairingKey(): string {
+    return this.cameraKey
   }
 
   /** The app's display font, for the phone pages. */
@@ -187,10 +196,14 @@ export class PhoneServer {
     end(res, 404, 'Not found')
   }
 
-  /** True when this is the current pairing code. The phone camera page checks the same code. */
+  /** True when this is the phone view's current pairing code. */
   keyMatches(candidate: string | undefined): boolean {
-    if (!candidate || !KEY_RE.test(candidate)) return false
-    return timingSafeEqual(Buffer.from(candidate), Buffer.from(this.key))
+    return sameKey(candidate, this.key)
+  }
+
+  /** True when this is the phone camera's current pairing code. */
+  cameraKeyMatches(candidate: string | undefined): boolean {
+    return sameKey(candidate, this.cameraKey)
   }
 
   /** Slows down guessing: after 20 wrong paths in a minute, that address gets 429 until the minute is up. */
@@ -210,6 +223,11 @@ export class PhoneServer {
     this.icon = this.iconPath && existsSync(this.iconPath) ? readFileSync(this.iconPath) : null
     return this.icon
   }
+}
+
+function sameKey(candidate: string | undefined, key: string): boolean {
+  if (!candidate || !KEY_RE.test(candidate)) return false
+  return timingSafeEqual(Buffer.from(candidate), Buffer.from(key))
 }
 
 export function end(res: ServerResponse, code: number, text: string): void {
