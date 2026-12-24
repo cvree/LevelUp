@@ -145,6 +145,66 @@ test('home page: tricks, match endings and the season sliders all answer', async
   }
 })
 
+test('home page on a phone: a thumb can hold, drift and share the screen, and nothing falls off it', async () => {
+  const { page, errors, close } = await open('/')
+  try {
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+    const size = async (width: number, height: number): Promise<void> => {
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true })
+      await page.waitForTimeout(200)
+    }
+    const inside = (id: string): Promise<boolean> => page.evaluate((i) => {
+      const r = document.getElementById(i)!.getBoundingClientRect()
+      return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth
+    }, id)
+    // An iPhone SE with Safari's bars, a tall phone, a phone on its side, an iPad.
+    for (const [w, h] of [[375, 553], [412, 839], [844, 340], [768, 1024], [320, 568]] as const) {
+      await size(w, h)
+      expect(await inside('hold'), `${w}x${h}`).toBe(true)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w}x${h}`).toBe(true)
+    }
+
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: Array<[number, number, number]>): Promise<unknown> =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y, id]) => ({ x, y, id })) })
+    const b = (await page.locator('#hold').boundingBox())!
+    const [x, y] = [b.x + b.width / 2, b.y + b.height / 2]
+    for (let i = 1; i <= 3; i++) {
+      await touch('touchStart', [x, y, 0])
+      await page.waitForTimeout(300)
+      // The thumb slides off the button, and another finger taps the page.
+      await touch('touchMove', [x + 20, y - 150, 0])
+      await touch('touchStart', [x + 20, y - 150, 0], [60, 200, 1])
+      await touch('touchEnd', [60, 200, 1])
+      await page.waitForTimeout(600)
+      await expect(page.locator('#hero')).toHaveClass(/down/)
+      await touch('touchEnd')
+      await expect(page.locator('#hero-n')).toHaveText(String(i))
+      await page.waitForTimeout(300)
+    }
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    // READY makes room for all of itself, even on the smallest phone.
+    await expect(page.locator('#ready-word')).toBeFocused()
+    expect(await page.evaluate(() => {
+      const at = (q: string): DOMRect => document.querySelector(q)!.getBoundingClientRect()
+      return at('#ready-fighter').top >= at('#hero').top && at('#ready .small').bottom <= at('#hero').bottom
+    })).toBe(true)
+
+    // A swipe up the page that starts on a slider scrolls, and leaves the slider alone.
+    await page.locator('#show').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const s = (await page.locator('#show').boundingBox())!
+    const before = await page.evaluate(() => scrollY)
+    await touch('touchStart', [s.x + s.width * 0.8, s.y + 20, 0])
+    for (let i = 1; i <= 8; i++) await touch('touchMove', [s.x + s.width * 0.8, s.y + 20 - i * 15, 0])
+    await touch('touchEnd')
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 50)
+    await expect(page.locator('#show')).toHaveValue('21')
+    expect(errors).toEqual([])
+  } finally {
+    await close()
+  }
+})
+
 test('home page: every local link and picture exists', async () => {
   const { page, errors, close } = await open('/')
   try {
