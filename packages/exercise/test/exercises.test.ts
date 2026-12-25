@@ -64,6 +64,21 @@ describe('squats', () => {
     expect(r.count).toBe(10)
     expect(reasons(r.events)).toEqual(new Set())
   })
+  it('takes straight legs for standing only with the back upright', () => {
+    const top = generate(presetById('squat_full')!.segments, { noisePx: 0 })[3]!
+    /** The same body with the shoulders leaned over until the back is `deg` from flat. */
+    const lean = (deg: number): boolean => {
+      const a = (deg * Math.PI) / 180
+      const world = top.world!.map((l) => ({ ...l }))
+      for (const [shoulder, hip] of [[11, 23], [12, 24]] as const) {
+        const h = world[hip]!
+        world[shoulder] = { ...world[shoulder]!, x: h.x + 0.5 * Math.cos(a), y: h.y - 0.5 * Math.sin(a), z: h.z }
+      }
+      return def.gates({ ...top, world }, 'left', def.defaultThresholds).find((g) => g.id === 'torso_upright')!.pass
+    }
+    expect(lean(80)).toBe(true)
+    expect(lean(25)).toBe(false) // the top of a push-up seen by a low camera
+  })
   it('rejects half squats with "sit a little deeper"', () => {
     const r = run(def, 'squat_half')
     expect(r.count).toBe(0)
