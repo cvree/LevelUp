@@ -24,6 +24,8 @@ interface Attempt {
   sawWayUp: boolean
   /** When the model last put a joint somewhere it couldn't have moved to, after the bottom had been reached. */
   doubtSince: number | null
+  /** The most the other arm bent, over the frames it was clearly seen (see `bothArms`). */
+  far: { min: number; frames: number }
 }
 
 /** Tracks movement while not in a countable state, so we can explain why it didn't count. */
@@ -50,6 +52,14 @@ const TURN_SETTLE_MS = 800
 
 /** After a joint jumps at the bottom of a rep, nothing seen for this long can finish it: the pose is still settling (ms). */
 const DOUBT_MS = 200
+
+/** After a measured joint jumped about, this long passes before the pose may teach your full height, or show a dip (ms). */
+const CALM_MS = 200
+
+/** The far arm is judged only when it is this visible for this many frames, and gets this much room: it is seen worse. */
+const FAR_VISIBILITY = 0.6
+const FAR_FRAMES = 5
+const FAR_SLACK_DEG = 40
 
 const FRIENDLY_JOINT: Record<string, string> = {
   SHOULDER: 'shoulder', ELBOW: 'elbow', WRIST: 'wrist', HIP: 'hips', KNEE: 'knee', ANKLE: 'feet'
@@ -85,6 +95,8 @@ export class RepCounter {
   private readonly stabilizer = new PoseStabilizer()
   private readonly lift: LiftTracker | null
   private readonly floor: FloorTracker | null
+  /** When a joint that is being measured last jumped about. */
+  private shakyAt = -Infinity
   /** Frames in a row at or past the line the current phase is waiting for. */
   private dwell = 0
 
@@ -144,6 +156,7 @@ export class RepCounter {
     this.shadow = freshShadow(0)
     this.stabilizer.reset()
     this.dwell = 0
+    this.shakyAt = -Infinity
     this.turn = null
     this.lift?.reset()
     this.floor?.reset()
@@ -175,6 +188,8 @@ export class RepCounter {
     const frame = st.frame
     const side0 = this.sides.side
     const relocated = side0 !== null && this.def.requiredJoints(side0).some((j) => st.relocated.includes(j))
+    const shaky = side0 !== null && this.def.requiredJoints(side0).some((j) => st.shaky.includes(j))
+    if (shaky) this.shakyAt = t
     const provenBottom = this.phase === 'bottom' || this.phase === 'ascending'
     if (relocated && !st.reacquired && provenBottom && this.attempt && this.lift) {
       // Down there the pose can collapse for a few frames and come back. The bottom was already held, so keep the rep,
@@ -204,9 +219,10 @@ export class RepCounter {
     this.trackTurn(turnRatio(frame, side), t)
     const gates = this.def.gates(frame, side, this.th)
     const failing = gates.find((g) => !g.pass)
-    const seen = this.lift ? this.withLift(this.lift, frame, side, failing === undefined) : this.def.primary(frame, side)
+    const calm = t - this.shakyAt > CALM_MS
+    const seen = this.lift ? this.withLift(this.lift, frame, side, failing === undefined && calm) : this.def.primary(frame, side)
     const raw = this.floor && this.def.floor
-      ? this.floor.update(seen, t, this.def.floor.turned(frame, side), (this.phase === 'waiting' || this.phase === 'top') && failing === undefined, this.th.top, this.th.bottom)
+      ? this.floor.update(seen, t, this.def.floor.turned(frame, side), (this.phase === 'waiting' || this.phase === 'top') && failing === undefined, this.th.top, this.th.bottom, calm, this.phase === 'waiting')
       : seen
     const s = this.filter.filter(raw, t)
     const vis = meanVisibility(frame, required)
@@ -227,6 +243,7 @@ export class RepCounter {
       this.attempt.max = Math.max(this.attempt.max, s)
       this.attempt.visSum += vis
       this.attempt.visN += 1
+      if (this.def.bothArms) this.watchFarArm(this.attempt, frame, side)
     }
 
     const doubt = this.attempt?.doubtSince ?? null
@@ -262,6 +279,15 @@ export class RepCounter {
     return lift.update(frame, side, flat, deep, inPosition)
   }
 
+  private watchFarArm(a: Attempt, frame: PoseFrame, side: Side): void {
+    const joints = this.def.primaryJoints(side === 'left' ? 'right' : 'left')
+    if (joints.some((j) => (frame.landmarks?.[j]?.visibility ?? 0) < FAR_VISIBILITY)) return
+    const [p, q, r] = joints.map((j) => frame.world?.[j])
+    const deep = p && q && r ? angle3Deg(p, q, r) : 180
+    a.far.min = Math.min(a.far.min, deep, this.def.primary(frame, side === 'left' ? 'right' : 'left'))
+    a.far.frames += 1
+  }
+
   /** True once the condition has held for DWELL_FRAMES frames in a row. */
   private held(cond: boolean): boolean {
     this.dwell = cond ? this.dwell + 1 : 0
@@ -290,7 +316,7 @@ export class RepCounter {
         if (s < top - th.hysteresisDeg) {
           this.phase = 'descending'
           this.dwell = 0
-          this.attempt = { start: this.lastTopT, min: s, max: top, visSum: vis, visN: 1, sawWayUp: false, doubtSince: null }
+          this.attempt = { start: this.lastTopT, min: s, max: top, visSum: vis, visN: 1, sawWayUp: false, doubtSince: null, far: { min: Infinity, frames: 0 } }
         } else {
           this.lastTopT = t
         }
@@ -318,7 +344,8 @@ export class RepCounter {
         break
       case 'ascending':
         this.noteWayUp(raw, top)
-        this.ascendMax = Math.max(this.ascendMax, s)
+        // While a joint jumps about, a high point isn't one: only a dip from a settled pose is giving up on the lockout.
+        this.ascendMax = t - this.shakyAt > CALM_MS ? Math.max(this.ascendMax, s) : s
         if (s >= top && failingNow) {
           // Hold here: either the gate recovers (and the rep completes) or it fails for good.
           this.dwell = 0
@@ -328,6 +355,8 @@ export class RepCounter {
             this.emit(events, 'voided', 'tracking_lost', t, m)
           } else if (m.durationMs < th.minRepMs) {
             this.emit(events, 'rejected', 'too_fast', t, m)
+          } else if (this.attempt.far.frames >= FAR_FRAMES && this.attempt.far.min > th.bottom + FAR_SLACK_DEG) {
+            this.emit(events, 'rejected', 'not_in_position', t, m)
           } else {
             this.count += 1
             this.emit(events, 'counted', 'counted', t, m)

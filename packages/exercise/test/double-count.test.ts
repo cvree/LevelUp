@@ -173,3 +173,50 @@ describe('slow cameras', () => {
     expect(again.frame.landmarks![15]!.x).toBeCloseTo(0.95)
   })
 })
+
+describe('fast movement and lifted hands', () => {
+  const frames = presetFrames('full_normal')
+  const wristAt = (f: PoseFrame, dx: number): PoseFrame => ({ ...f, landmarks: f.landmarks!.map((l, i) => (i === 15 ? { ...l, x: l.x + dx } : l)) })
+
+  it('gives a held joint as much room as the time it was held, so a fast move is not called a glitch', () => {
+    const still = frames[0]!
+    const at = (i: number, dx: number): PoseFrame => ({ ...wristAt(still, dx), t: still.t + i * 33 })
+    // How far one frame allows, found by trying: the smallest move that is held.
+    const heldAt = (dx: number): boolean => {
+      const s = new PoseStabilizer()
+      for (let i = 0; i < 5; i++) s.update(at(i, 0))
+      return s.update(at(5, dx)).held === 1
+    }
+    let step = 0.005
+    while (!heldAt(step)) step += 0.005
+
+    const s = new PoseStabilizer()
+    for (let i = 0; i < 5; i++) s.update(at(i, 0))
+    expect(s.update(at(5, step)).held).toBe(1)
+    const next = s.update(at(6, step * 1.5))
+    expect(next.held).toBe(0)
+    expect(next.relocated).toEqual([])
+    expect(next.shaky).toContain(15)
+    expect(s.update(at(7, step * 1.5)).shaky).toEqual([])
+  })
+
+  it('counts nothing when only the near arm bends and the far one stays straight', () => {
+    // Every frame keeps the far arm of the first one, held straight, while the near arm does ten full reps.
+    const top = frames[0]!
+    const oneArm = frames.map((f): PoseFrame => {
+      const swap = (now: PoseFrame['landmarks'], then: PoseFrame['landmarks']): PoseFrame['landmarks'] =>
+        now && then
+          ? now.map((l, i) => {
+              if (i !== 14 && i !== 16) return l
+              const s = now[12]!
+              return { ...l, x: s.x + then[i]!.x - then[12]!.x, y: s.y + then[i]!.y - then[12]!.y, z: s.z + then[i]!.z - then[12]!.z, visibility: 0.7 }
+            })
+          : now
+      return { ...f, landmarks: swap(f.landmarks, top.landmarks)?.map((l, i) => (i === 12 ? { ...l, visibility: 0.7 } : l)) ?? null, world: swap(f.world ?? null, top.world ?? null) }
+    })
+    const r = runFrames(oneArm)
+    expect(r.count).toBe(0)
+    expect(r.byReason['rejected:not_in_position']).toBeGreaterThan(0)
+    expect(runFrames(frames).count).toBe(10)
+  })
+})

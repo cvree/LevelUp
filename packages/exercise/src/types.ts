@@ -157,6 +157,8 @@ export interface ExerciseDefinition {
   floor?: FloorDefinition
   /** Just standing there passes the position gates, so position alone can't tell you from a bystander (see PersonLock). */
   commonPose?: boolean
+  /** Both arms do the work: when the far one is clearly seen it has to bend too, or somebody only lifted a hand. */
+  bothArms?: boolean
   /** The three joints whose angle is `primary`, so the screen can light up the limb being measured. */
   primaryJoints(side: Side): readonly [number, number, number]
   /** Position gates. All must pass for a rep to count. */

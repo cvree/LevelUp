@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { RepCounter, exerciseById, setupChecks } from '@readyup/exercise'
 import { generate, presetById } from '@readyup/sim'
+import { FloorTracker } from '../src/floor'
 import { LM, type Landmark, type PoseFrame } from '@readyup/pose-types'
 
 type Edit = (world: Landmark[], image: Landmark[]) => void
@@ -85,5 +86,25 @@ describe('sit-ups with the camera or the legs not quite as asked', () => {
   it('never counts with straight legs while the back comes up', () => expect(count('situp_full', straightLegs)).toBe(0))
   it('counts with the ankles hidden behind the knees', () => {
     expect(count('situp_full', (_w, image) => { for (const i of [LM.LEFT_ANKLE, LM.RIGHT_ANKLE]) image[i]!.visibility = 0.3 })).toBe(10)
+  })
+})
+
+describe('a camera tilt learned from a bad moment', () => {
+  /** Lies at `deg` for `ms`, and returns the last corrected angle. */
+  const lie = (f: FloorTracker, deg: number, from: number, ms: number, stuck: boolean): number => {
+    let out = NaN
+    for (let t = from; t < from + ms; t += 33) out = f.update(deg, t, 0, false, 160, 110, true, stuck)
+    return out
+  }
+  it('fades while you wait to start, so one glitch cannot block a whole set', () => {
+    const f = new FloorTracker(180)
+    lie(f, 205, 0, 1000, false)
+    expect(lie(f, 170, 1000, 33, false)).toBeLessThan(150)
+    expect(lie(f, 170, 1033, 4000, true)).toBeGreaterThan(160)
+  })
+  it('is kept in the middle of a rep', () => {
+    const f = new FloorTracker(180)
+    lie(f, 205, 0, 1000, false)
+    expect(lie(f, 170, 1000, 4000, false)).toBeLessThan(150)
   })
 })

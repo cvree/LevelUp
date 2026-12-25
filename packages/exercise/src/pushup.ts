@@ -88,6 +88,7 @@ export const pushUp: ExerciseDefinition = {
   },
 
   lift: PUSH_UP_LIFT,
+  bothArms: true,
 
   extraSignals(frame, side) {
     const p = sidePoints(frame, side)

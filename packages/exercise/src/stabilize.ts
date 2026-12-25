@@ -66,6 +66,8 @@ export interface StabilizedFrame {
    * one of these can't be trusted, so it shouldn't finish.
    */
   relocated: number[]
+  /** Joints that were held on this frame or are just back from being held: fine to follow, too shaky to learn from. */
+  shaky: number[]
 }
 
 /** The joints that carry the body. Hands, feet and face follow these. */
@@ -80,6 +82,8 @@ interface JointState {
   fz: OneEuroFilter | null
   out: Landmark
   holds: number
+  /** When `out` was last a real reading. */
+  at: number
   /** Frames in a row this joint has moved believably since it was (re)placed. */
   settled: number
 }
@@ -125,24 +129,24 @@ export class PoseStabilizer {
     if (!raw) {
       // Nobody this frame: pass that on honestly. A long gap starts the next pose fresh.
       if (this.lastSeenT !== null && frame.t - this.lastSeenT > this.opts.resetAfterMs) this.joints = null
-      return { frame, reacquired: false, held: 0, relocated: [] }
+      return { frame, reacquired: false, held: 0, relocated: [], shaky: [] }
     }
     const gapReset = this.lastSeenT !== null && frame.t - this.lastSeenT > this.opts.resetAfterMs
     // The same moment twice (a repeated camera frame) says nothing new.
-    if (this.joints && frame.t === this.lastT) return { frame: this.emit(frame), reacquired: false, held: 0, relocated: [] }
+    if (this.joints && frame.t === this.lastT) return { frame: this.emit(frame), reacquired: false, held: 0, relocated: [], shaky: [] }
     if (!this.joints || gapReset || this.lastT === null || frame.t < this.lastT) {
       const reacquired = this.joints !== null || gapReset
       this.start(frame)
-      return { frame: this.emit(frame), reacquired, held: 0, relocated: [] }
+      return { frame: this.emit(frame), reacquired, held: 0, relocated: [], shaky: [] }
     }
 
-    const dt = (frame.t - this.lastT) / 1000
     const prev = this.joints
     const scale = torsoPx(prev.map((j) => j.out), frame.width, frame.height)
-    const maxPx = this.opts.maxTorsoPerSec * scale * dt
+    const pxPerSec = this.opts.maxTorsoPerSec * scale
     const jumped = raw.map((l, i) => {
-      const o = prev[i]!.out
-      return Math.hypot((l.x - o.x) * frame.width, (l.y - o.y) * frame.height) > maxPx
+      const { out: o, at } = prev[i]!
+      // Measured from the last real reading: a joint that was held had that long to get here.
+      return Math.hypot((l.x - o.x) * frame.width, (l.y - o.y) * frame.height) > (pxPerSec * (frame.t - at)) / 1000
     })
 
     const mainJumps = MAIN.filter((i) => jumped[i]).length
@@ -151,21 +155,23 @@ export class PoseStabilizer {
       this.bodyJumpFrames += 1
       if (this.bodyJumpFrames > this.opts.maxHoldFrames) {
         this.start(frame)
-        return { frame: this.emit(frame), reacquired: true, held: 0, relocated: [] }
+        return { frame: this.emit(frame), reacquired: true, held: 0, relocated: [], shaky: [] }
       }
       this.lastT = frame.t
       this.lastSeenT = frame.t
       for (const j of prev) j.out = { ...j.out, visibility: j.out.visibility * (1 - this.opts.visibilityAlpha) }
-      return { frame: this.emit(frame), reacquired: false, held: prev.length, relocated: [] }
+      return { frame: this.emit(frame), reacquired: false, held: prev.length, relocated: [], shaky: [] }
     }
     this.bodyJumpFrames = 0
 
     let held = 0
     const relocated: number[] = []
+    const shaky: number[] = []
     const va = this.opts.visibilityAlpha
     for (let i = 0; i < prev.length; i++) {
       const j = prev[i]!
       const l = raw[i]!
+      if (jumped[i] || j.holds > 0) shaky.push(i)
       const vis = j.out.visibility + (l.visibility - j.out.visibility) * va
       if (jumped[i] && j.settled >= SETTLED_FRAMES && j.holds < this.opts.maxHoldFrames) {
         j.holds += 1
@@ -183,6 +189,7 @@ export class PoseStabilizer {
         j.settled = 0
       } else j.settled += 1
       j.holds = 0
+      j.at = frame.t
       j.out = {
         x: j.fx ? j.fx.filter(l.x, frame.t) : l.x,
         y: j.fy ? j.fy.filter(l.y, frame.t) : l.y,
@@ -192,7 +199,7 @@ export class PoseStabilizer {
     }
     this.lastT = frame.t
     this.lastSeenT = frame.t
-    return { frame: this.emit(frame), reacquired: false, held, relocated }
+    return { frame: this.emit(frame), reacquired: false, held, relocated, shaky }
   }
 
   private start(frame: PoseFrame): void {
@@ -204,7 +211,7 @@ export class PoseStabilizer {
         o.filter(v, frame.t)
         return o
       }
-      return { fx: f(l.x), fy: f(l.y), fz: f(l.z), out: { ...l }, holds: 0, settled: 0 }
+      return { fx: f(l.x), fy: f(l.y), fz: f(l.z), out: { ...l }, holds: 0, at: frame.t, settled: 0 }
     })
     this.lastT = frame.t
     this.lastSeenT = frame.t

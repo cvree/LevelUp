@@ -51,16 +51,18 @@ export class FloorTracker {
    * @param waiting not in a rep: the only time a raised back can be taken for the camera
    * @param top the angle that counts as lying back
    * @param bottom the angle that counts as sitting up
+   * @param calm no measured joint has just jumped about: only then is a raised back judged
+   * @param stuck waiting for you to lie flat: a tilt learned too large may be what's in the way, so it fades
    */
-  update(deg: number, t: number, turned: number, waiting: boolean, top: number, bottom: number): number {
+  update(deg: number, t: number, turned: number, waiting: boolean, top: number, bottom: number, calm: boolean, stuck: boolean): number {
     const dt = this.lastT === null ? 0 : Math.max(0, t - this.lastT) / 1000
     this.lastT = t
     const off = deg - this.flatDeg
-    if (waiting) this.learnRaised(off, t, dt, turned)
+    if (waiting && calm) this.learnRaised(off, t, dt, turned)
     else this.still = null
     if (off > this.tilt && this.tilt < 0) {
       this.tilt = Math.min(0, this.tilt + (off - this.tilt) * Math.min(1, dt / LEARN_SEC))
-    } else if (this.tilt >= 0 && deg - this.tilt >= top) {
+    } else if (this.tilt >= 0 && (deg - this.tilt >= top || (stuck && deg >= top))) {
       const seen = Math.min(MAX_BELOW_DEG, Math.max(0, off))
       this.tilt += (seen - this.tilt) * Math.min(1, dt / (seen > this.tilt ? LEARN_SEC : FORGET_SEC))
     }

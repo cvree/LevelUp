@@ -40,6 +40,10 @@ export const SQUAT_LIFT: LiftDefinition = {
   relearnDeg: 162
 }
 
+/** Legs this straight count as standing, and then the back has to be at least this upright (degrees). */
+const STANDING_KNEE_DEG = 150
+const STANDING_TORSO_DEG = 40
+
 export const squat: ExerciseDefinition = {
   id: 'squat',
   name: 'Squats',
@@ -90,8 +94,10 @@ export const squat: ExerciseDefinition = {
     const p = sidePoints(frame, side)
     const b = bodyPoints(frame, side)
     const torso = inclination3Deg(b.hip, b.shoulder)
+    // Standing tall, the back is upright too. Lying or leaning on your hands with straight legs isn't standing.
+    const upright = angleDeg(p.hip, p.knee, p.ankle) >= STANDING_KNEE_DEG ? Math.max(th.inclineMaxDeg, STANDING_TORSO_DEG) : th.inclineMaxDeg
     return [
-      { id: 'torso_upright', label: 'Chest up', pass: torso >= th.inclineMaxDeg && p.shoulder.y < p.hip.y, value: torso, threshold: th.inclineMaxDeg, unit: '°', reason: 'not_in_position' },
+      { id: 'torso_upright', label: 'Chest up', pass: torso >= upright && p.shoulder.y < p.hip.y, value: torso, threshold: upright, unit: '°', reason: 'not_in_position' },
       { id: 'feet_down', label: 'Feet below knees', pass: p.ankle.y > p.knee.y, value: p.ankle.y - p.knee.y, threshold: 0, unit: '', reason: 'not_in_position' }
     ]
   }

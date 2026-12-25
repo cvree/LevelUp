@@ -42,6 +42,8 @@ A first attempt at a rep counter is ten lines: bend past 100°, straighten past 
 | From the front, an elbow bending toward the camera looks almost straight | Full reps look like half ones | Combines the joint in the picture, the joint in the model's 3D pose and how far your body dropped ([`lift.ts`](../packages/exercise/src/lift.ts)) |
 | Knee push-ups move the elbow the same way | Counts them as full push-ups | Checks the knees in 3D and offers to switch exercise |
 | Somebody on the couch behind you | Counts their body, not yours | Finds the person in position, then hides everyone else from the model ([`person-lock.ts`](../packages/exercise/src/person-lock.ts)) |
+| A fast rep looks like a joint jumping | Real reps are thrown away | A joint held back gets as much room as the time it was held ([`stabilize.ts`](../packages/exercise/src/stabilize.ts)) |
+| One hand lifts in a plank | Looks like that arm did a push-up | When the far arm is clearly seen, it has to bend too |
 | Tracking drops out mid-rep | Two halves join into a rep | The rep is voided, and you're told why |
 
 Speed is measured in torso lengths rather than pixels, so the limit is the same whether you're near the camera or far
