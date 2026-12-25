@@ -149,14 +149,14 @@ describe('moments and lines', () => {
 
   it('always says what to do next', () => {
     expect(gymLine(gymRank([], D0, 30))).toMatch(/5 placement ready checks/)
-    expect(gymLine(gymRank(placed(), NOW, 1000))).toBe('100 SR to Silver 2, about 5 full sets of reps. 5 wins in a row: streak bonus is on.')
+    expect(gymLine(gymRank(placed(), NOW, 1000))).toBe('100 SR to Silver 2, about 7 full sets of reps. 5 wins in a row: streak bonus is on.')
   })
 
   it('sets your aim against your body', () => {
     const g = gymRank(placed(), NOW, 1000)
-    // 700 SR to Gold 3 is 32 full sets: too far to count, so it names the next stop.
+    // 700 SR to Gold 3 is 47 full sets: too far to count, so it names the next stop.
     expect(rivalryLine(g, { tier: 'diamond', division: 4 })).toBe('Overwatch says Diamond 4. The gym says Silver 3. Next stop on the way up: Silver 2, 100 SR away.')
-    expect(rivalryLine(g, { tier: 'silver', division: 1 })).toBe('Overwatch says Silver 1. The gym says Silver 3. About 10 full sets to catch up.')
+    expect(rivalryLine(g, { tier: 'silver', division: 2 })).toBe('Overwatch says Silver 2. The gym says Silver 3. About 7 full sets to catch up.')
     expect(rivalryLine(g, { tier: 'bronze', division: 2 })).toBe('Your body is ahead of your aim: gym Silver 3, Overwatch Bronze 2. Go climb.')
     expect(rivalryLine(g, { tier: 'silver', division: 3 })).toBe('Dead even: Silver 3 in game and in the gym.')
     expect(rivalryLine(g, null)).toBeNull()

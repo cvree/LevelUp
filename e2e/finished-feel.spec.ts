@@ -8,7 +8,7 @@ import { launch, toLobby } from './app'
 type Ctl = { __readyup: { controller: { updateSettings(p: object): Promise<unknown> } } }
 const update = (win: Page, p: object): Promise<unknown> => win.evaluate((x) => (window as unknown as Ctl).__readyup.controller.updateSettings(x), p)
 
-/** Three sets after matches earlier today: a loss, a win and a skip, none with a focus block. */
+/** Three sets after matches earlier today: a loss, a win and a skip. */
 function gamer(): string {
   const userData = join(mkdtempSync(join(tmpdir(), 'levelup-gamer-')), 'userData')
   mkdirSync(userData, { recursive: true })
@@ -26,14 +26,13 @@ function gamer(): string {
   return userData
 }
 
-test('Home leads with the set for somebody who only does sets, and History reads like a match history', async () => {
+test('Home is one set and nothing about studying, and History reads like a match history', async () => {
   const { app, win } = await launch({ userData: gamer() })
   try {
     await toLobby(win)
     await expect(win.getByRole('heading', { name: 'Next up: 10 push-ups.' })).toBeVisible()
-    await win.keyboard.press('f')
-    await expect(win.getByRole('heading', { name: 'Next up: focus.' })).toBeVisible()
-    await expect(win.locator('#task')).toBeFocused()
+    await expect(win.locator('.lobby')).not.toContainText(/focus|stud(y|ying)/i)
+    await expect(win.locator('.lobby input')).toHaveCount(0)
 
     await win.getByRole('button', { name: 'History', exact: true }).click()
     await expect(win.getByRole('heading', { name: '23 reps', exact: true })).toBeVisible()

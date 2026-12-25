@@ -98,7 +98,7 @@ test('the first finish offers hands-free once, Y keeps it, and reduced motion sa
   }
 })
 
-test('just a set from Home, no focus block', async () => {
+test('a set from Home with no game picked ends in Set done', async () => {
   const { app, win } = await launch()
   try {
     await toLobby(win)

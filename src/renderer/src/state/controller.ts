@@ -1,6 +1,6 @@
 import {
-  formatRank, newRankGear, seasonTrack, answerTask, isSkipped, skipSet, coachSet, isQuickSet, quickSet, routineForChallenge, setAnswersChallenge, elapsedMs, endFocus, flexDueAt, flexPlan, isDone, markReady, moveComplete, newSession, pauseTimer, resumeTimer, toRecord,
-  type ActiveSession, type CoachSet, type OwRole, type OwTier, type RankChange, type SeasonTrack, type FlexPlan, type MatchResult, type FlexSlot, type TaskResult,
+  formatRank, newRankGear, seasonTrack, isSkipped, skipSet, coachSet, isQuickSet, quickSet, setAnswersChallenge, flexDueAt, flexPlan, markReady, moveComplete, newSession, toRecord,
+  type ActiveSession, type CoachSet, type OwRole, type OwTier, type RankChange, type SeasonTrack, type FlexPlan, type MatchResult, type FlexSlot,
   NO_RUN, cleanStep, owedWithChallenge, type Routine,
   PLACEMENT_MATCHES, gymRank, gymMoment, type GymRank
 } from '@readyup/session'
@@ -14,13 +14,10 @@ import { startWidgetFeed } from './widget-feed'
 import { MatchListener } from '../engine/match-listen'
 
 const SETUP_VALID_MS = 7 * 24 * 3600_000
-const SAVE_EVERY_MS = 5000
 
-let clockBase = Date.now()
-let scale = 1
-/** Epoch ms. Accelerated only in end-to-end tests. */
+/** Epoch ms. */
 export function now(): number {
-  return scale === 1 ? Date.now() : Math.round(clockBase + (Date.now() - clockBase) * scale)
+  return Date.now()
 }
 
 const api = (): typeof window.readyup => window.readyup
@@ -37,16 +34,13 @@ export async function boot(): Promise<void> {
   const [settings, runtime, history, active] = await Promise.all([
     api().getSettings(), api().getRuntimeConfig(), api().listHistory(), api().loadActiveSession()
   ])
-  scale = runtime.timeScale
-  clockBase = Date.now()
   set({ settings, runtime, history, active, recovered: active !== null })
   applyMotion(settings)
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => applyMotion(get().settings))
-  api().onPower(onPower)
   api().onChallenge((challenges) => set({ challenges }))
   void api().challengeState().then((challenges) => set({ challenges }))
   api().onFpsLock((e) => {
-    if (e.closed && e.status.state === 'locked') toast(`Overwatch closed. Your next game is locked at ${e.status.fps} FPS until you earn it: start a ready check.`)
+    if (e.closed && e.status.state === 'locked') toast(`Overwatch closed. Your next game is locked at ${e.status.fps} FPS until you earn it: do a set.`)
   })
   reportBusy(active)
   listener = new MatchListener(api(), runtime.e2e)
@@ -66,7 +60,7 @@ export async function boot(): Promise<void> {
   set({ screen: settings.onboarded ? 'lobby' : 'onboarding' })
   // First run: add the games already installed on this PC (local, read-only), once.
   if (!settings.gamesScanned) void findGames().then((added) => { if (added.length && get().screen === 'lobby') toast(`Found ${added.join(', ')}. Pick which one your ready check launches in Settings.`) })
-  // Featherweight when idle: the pose model loads only once a ready check is under way (during Focus there is
+  // Featherweight when idle: the pose model loads only once a ready check is under way (while you find a spot there is
   // plenty of time), so LevelUp sitting on the Lobby or in the tray stays light. Camera screens load it too.
   if (active && active.phase !== 'ready') warmSoon()
   startWidgetFeed(now)
@@ -195,7 +189,6 @@ function warmSoon(): void {
 
 // ---------------------------------------------------------------- persistence
 
-let lastSave = 0
 async function persist(a: ActiveSession | null): Promise<void> {
   set({ active: a })
   reportBusy(a)
@@ -204,7 +197,6 @@ async function persist(a: ActiveSession | null): Promise<void> {
     return
   }
   const stamped = { ...a, savedAt: now() }
-  lastSave = Date.now()
   set({ active: stamped })
   await api().saveActiveSession(stamped)
 }
@@ -284,13 +276,21 @@ export function homeSet(s = get()): Routine {
   return owedWithChallenge(s.settings.routine, s.settings.challenges.enabled ? s.challenges?.state.queue[0] : undefined)
 }
 
-/** A set you start yourself from Home. No focus block, no alarm needed. It can't stand in for a bigger one you owe. */
-export async function startJustASet(): Promise<void> {
+/**
+ * The set Home starts. The one you owe comes first. With a game open, or none picked, it's a set and back to what you
+ * were doing. Otherwise it's a ready check: do the set, then Launch opens your game.
+ */
+export async function startSet(): Promise<void> {
   const { active, coach } = get()
-  if (active) return
+  if (active && active.phase !== 'ready') return
   if (coach && coach.owedSince !== null) return startCoachSet()
-  cameFrom = coach?.mode === 'game' ? coach.game : null
-  await beginSet(quickSet(homeSet(), 'Just a set', now(), uid()))
+  if (active) await api().clearActiveSession()
+  const game = chosenGame()
+  const playing = coach?.mode === 'game'
+  cameFrom = playing ? coach.game : null
+  await beginSet(game && !playing
+    ? newSession(homeSet(), `Before ${game.name}`, now(), uid())
+    : quickSet(homeSet(), 'Just a set', now(), uid()))
 }
 
 /** The finish moment is over: LevelUp steps aside and your game (or your work) comes back. */
@@ -324,7 +324,7 @@ export async function startCoachSet(said?: 'loss'): Promise<void> {
 export const FIRST_SET_REPS = 5
 const FIRST_SET = 'First set'
 
-/** First run: straight to a short, real, camera-counted set, instead of a focus block before anything happens. */
+/** First run: straight to a short, real, camera-counted set. */
 export async function startFirstSet(): Promise<void> {
   const settings = await updateSettings({ onboarded: true })
   const s = quickSet({ ...settings.routine, reps: FIRST_SET_REPS }, FIRST_SET, now(), uid())
@@ -332,7 +332,7 @@ export async function startFirstSet(): Promise<void> {
   await beginSet(s)
 }
 
-/** A set with no focus block: straight to Move, through camera setup if it's due. */
+/** Straight to Move, through camera setup if it's due. */
 async function beginSet(s: ActiveSession): Promise<void> {
   set({ recovered: false })
   await persist(s)
@@ -350,51 +350,7 @@ function celebrate(): void {
   else if (s.sound) playReadyChord()
 }
 
-// ---------------------------------------------------------------- focus
-
-export async function startFocus(task: string): Promise<void> {
-  const { settings, active } = get()
-  if (active && active.phase === 'ready') await api().clearActiveSession()
-  // A viewer's challenge, if one is waiting, becomes this ready check's Move set.
-  const head = get().challenges?.state.queue[0]
-  const s = newSession(routineForChallenge(settings.routine, head), task, now(), uid())
-  set({ recovered: false, sleptDuringFocus: false })
-  await persist(s)
-  api().log('session.focus_started', { focusMinutes: settings.routine.focusMinutes })
-  warmSoon()
-  go('focus')
-}
-
-export function togglePause(): void {
-  const a = get().active
-  if (!a || a.phase !== 'focus') return
-  const f = a.focus.runningSince === null ? resumeTimer(a.focus, now()) : pauseTimer(a.focus, now(), 'user')
-  set({ sleptDuringFocus: false, recovered: false })
-  void persist({ ...a, focus: f })
-}
-
-/** Called a few times a second by the Focus screen. */
-export function focusTick(): void {
-  const a = get().active
-  if (!a || a.phase !== 'focus') return
-  if (isDone(a.focus, now())) {
-    void completeFocus(false)
-    return
-  }
-  if (a.focus.runningSince !== null && Date.now() - lastSave > SAVE_EVERY_MS) void persist(a)
-}
-
-export async function completeFocus(early: boolean): Promise<void> {
-  const a = get().active
-  if (!a || a.phase !== 'focus') return
-  const next = endFocus(a, now(), early)
-  await persist(next)
-  if (!early) {
-    const mins = Math.round(next.focus.accumulatedMs / 60000)
-    void api().notify('Focus done', `${mins} minute${mins === 1 ? '' : 's'} focused. Time to move.`)
-  }
-  go('review')
-}
+// ---------------------------------------------------------------- flex check
 
 /** Today's flex check: which shot, and whether it comes before or after the set. Null while it's off. Wall-clock, like main. */
 export function flexToday(t: number = Date.now()): FlexPlan | null {
@@ -408,7 +364,6 @@ export function flexToday(t: number = Date.now()): FlexPlan | null {
 function flexInterrupt(slot: FlexSlot, next: Screen, returnTo: Screen | null): boolean {
   const plan = flexToday()
   if (!plan || !flexDueAt(plan, slot)) return false
-  // Wall-clock, not now(): the two minutes are real minutes even when tests speed up the focus timer.
   set({ flexPrompt: { slot, openedAt: Date.now(), next, returnTo } })
   api().log('flex.prompt', { slot })
   go('flex')
@@ -429,27 +384,7 @@ export async function refreshFlex(): Promise<void> {
   set({ flex: { available: r.available, taken: r.entries.map((e) => e.takenAt) } })
 }
 
-function onPower(e: 'suspend' | 'resume'): void {
-  const a = get().active
-  if (e === 'suspend' && a && a.phase === 'focus' && a.focus.runningSince !== null) {
-    set({ sleptDuringFocus: true })
-    void persist({ ...a, focus: pauseTimer(a.focus, now(), 'sleep') })
-  }
-}
-
-// ---------------------------------------------------------------- review → move
-
-export async function answer(result: Exclude<TaskResult, null>): Promise<void> {
-  const a = get().active
-  if (!a || a.phase !== 'review') return
-  const next = answerTask(a, result)
-  await persist(next)
-  engine.setExercise(next.move.exerciseId)
-  const last = get().settings.lastSetupOkAt
-  const [to, returnTo]: [Screen, Screen | null] = last === null || now() - last > SETUP_VALID_MS ? ['setup', 'move'] : ['move', null]
-  // Today's flex check may come first, just before the set.
-  if (!flexInterrupt('before', to, returnTo)) go(to, returnTo)
-}
+// ---------------------------------------------------------------- move
 
 export async function setupPassed(): Promise<void> {
   await updateSettings({ lastSetupOkAt: now() })
@@ -595,15 +530,15 @@ export function continueActive(): void {
   set({ recovered: false })
   warmSoon()
   if (a.phase === 'move') engine.setExercise(a.move.exerciseId, { cameraCounted: a.move.cameraCounted })
-  go(a.phase === 'focus' ? 'focus' : a.phase)
+  go(a.phase === 'ready' ? 'ready' : 'move')
 }
 
 export async function discardActive(): Promise<void> {
   const a = get().active
   if (!a) return
-  if (a.phase !== 'ready' && elapsedMs(a.focus, now()) > 0) {
-    const ended = a.focus.endedAt === null ? { ...a, focus: { ...a.focus, ...endFocus(a, now(), true).focus } } : a
-    set({ history: await api().saveRecord(toRecord(ended, 'ended_early', now())) })
+  // Reps the camera counted are never thrown away; a set nobody started leaves no mark.
+  if (a.phase !== 'ready' && (a.move.cameraCounted > 0 || a.focus.accumulatedMs > 0)) {
+    set({ history: await api().saveRecord(toRecord(a, 'ended_early', now())) })
   }
   set({ recovered: false })
   await persist(null)
@@ -627,6 +562,6 @@ export function exerciseLabel(id: string): string {
 }
 
 const exported = {
-  startFocus, togglePause, completeFocus, answer, setupPassed, switchExercise, skip, launch, notNow, continueActive, discardActive,
-  logMatch, updateSettings, finishOnboarding, go, goSettings, now, startCoachSet, startJustASet, backFromSet, stayAfterSet, snoozeAlarm, stillInMatch
+  setupPassed, switchExercise, skip, launch, notNow, continueActive, discardActive,
+  logMatch, updateSettings, finishOnboarding, go, goSettings, now, startCoachSet, startSet, backFromSet, stayAfterSet, snoozeAlarm, stillInMatch
 }

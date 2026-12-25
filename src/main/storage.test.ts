@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } fro
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_ROUTINE, answerTask, endFocus, markReady, newSession, toRecord } from '@readyup/session'
+import { DEFAULT_ROUTINE, markReady, newSession, toRecord } from '@readyup/session'
 import { ActiveSessionStore, HistoryStore, SettingsStore } from './storage'
 import { DEFAULT_SETTINGS, SettingsPatchSchema } from '../shared/ipc'
 
@@ -166,7 +166,7 @@ describe('settings storage', () => {
 })
 
 describe('history storage', () => {
-  const record = (id: string) => toRecord(markReady(answerTask(endFocus(newSession(DEFAULT_ROUTINE, 'Study', T0, id), T0 + 1000, false), 'done'), T0 + 2000), 'ready', T0 + 2000)
+  const record = (id: string) => toRecord(markReady(newSession(DEFAULT_ROUTINE, 'Set', T0, id), T0 + 2000), 'ready', T0 + 2000)
   it('adds sessions without duplicates and survives restarts', () => {
     const d = dir()
     const h = new HistoryStore(d)
@@ -208,21 +208,10 @@ describe('active session storage', () => {
     s.clear()
     expect(existsSync(join(d, 'active-session.json'))).toBe(false)
   })
-  it('after a crash, a running timer is recovered paused at its last save', () => {
-    const d = dir()
-    const s = new ActiveSessionStore(d)
-    s.save({ ...newSession(DEFAULT_ROUTINE, 'x', T0, 'id'), savedAt: T0 + 5 * 60_000 })
-    const loaded = s.load()!
-    expect(loaded.focus.runningSince).toBeNull()
-    expect(loaded.focus.accumulatedMs).toBe(5 * 60_000)
-  })
-  it('a clean quit pauses the timer at the moment of quitting', () => {
-    const d = dir()
-    const s = new ActiveSessionStore(d)
-    s.save({ ...newSession(DEFAULT_ROUTINE, 'x', T0, 'id'), savedAt: T0 + 60_000 })
-    s.pauseForQuit(T0 + 90_000)
-    const loaded = s.load()!
-    expect(loaded.focus.accumulatedMs).toBe(90_000)
-    expect(loaded.focus.pauses.at(-1)?.reason).toBe('quit')
+  it('a session saved by the old study timer opens at its set', () => {
+    const s = new ActiveSessionStore(dir())
+    const a = newSession(DEFAULT_ROUTINE, 'x', T0, 'id')
+    s.save({ ...a, phase: 'focus', savedAt: T0 + 5 * 60_000, focus: { ...a.focus, targetMs: 25 * 60_000, runningSince: T0, endedAt: null } })
+    expect(s.load()).toMatchObject({ phase: 'move', focus: { runningSince: null, accumulatedMs: 5 * 60_000 } })
   })
 })

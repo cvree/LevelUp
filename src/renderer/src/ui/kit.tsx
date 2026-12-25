@@ -46,11 +46,11 @@ export interface Slot {
 }
 
 /**
- * The signature element: three slots for Focus, Move and Play. Only the slot edges are slanted;
+ * The signature element: two slots, Move then Play. Only the slot edges are slanted;
  * all text stays level.
  */
-export function ReadyCheck({ focus, move, play, size = 'large', lockIn = false }: { focus: Slot; move: Slot; play: Slot; size?: 'large' | 'slim'; lockIn?: boolean }): React.JSX.Element {
-  const slots: Array<[string, string, Slot]> = [['focus', 'Focus', focus], ['move', 'Move', move], ['play', 'Play', play]]
+export function ReadyCheck({ move, play, size = 'large', lockIn = false }: { move: Slot; play: Slot; size?: 'large' | 'slim'; lockIn?: boolean }): React.JSX.Element {
+  const slots: Array<[string, string, Slot]> = [['move', 'Move', move], ['play', 'Play', play]]
   return (
     <ol className={`rc rc-${size} ${lockIn ? 'lockin' : ''}`} aria-label="Ready check">
       {slots.map(([key, label, s]) => (
@@ -72,13 +72,13 @@ function stateWord(s: SlotState): string {
 
 const NAV: Array<[Screen, string]> = [['lobby', 'Home'], ['season', 'Rank'], ['history', 'History'], ['settings', 'Settings']]
 
-export function Shell({ children, bar, quiet = false, title }: { children: ReactNode; bar?: ReactNode; quiet?: boolean; title: string }): React.JSX.Element {
+export function Shell({ children, bar, title }: { children: ReactNode; bar?: ReactNode; title: string }): React.JSX.Element {
   const screen = useStore((s) => s.screen)
   useEffect(() => {
     document.title = `${title} · LevelUp`
   }, [title])
   return (
-    <div className={`shell ${quiet ? 'quiet' : ''}`}>
+    <div className="shell">
       <header className="topbar">
         <button className="wordmark" onClick={() => C.go('lobby')} aria-label="LevelUp, go to home">LEVEL<span>UP</span></button>
         {bar && <div className="topbar-bar">{bar}</div>}

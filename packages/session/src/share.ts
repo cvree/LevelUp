@@ -37,19 +37,12 @@ export function shareCardFor(records: readonly SessionRecord[], now: number, quo
   const before = session ? progressState(records.filter((r) => r.id !== sessionId), now, quota) : after
 
   const lifetime = records.reduce((n, r) => n + r.move.cameraCounted, 0)
-  const stats: ShareStat[] = session
-    ? [
-        { label: 'Focus', value: `${Math.round(session.focus.measuredMs / 60_000)}m` },
-        { label: 'Streak', value: `${after.streak}d` },
-        { label: 'Today', value: `${after.today.reps}/${after.quota}` },
-        { label: 'Lifetime reps', value: String(lifetime) }
-      ]
-    : [
-        { label: 'Total XP', value: String(after.xp) },
-        { label: 'Streak', value: `${after.streak}d` },
-        { label: 'Today', value: `${after.today.reps}/${after.quota}` },
-        { label: 'Lifetime reps', value: String(lifetime) }
-      ]
+  const stats: ShareStat[] = [
+    { label: 'Total XP', value: String(after.xp) },
+    { label: 'Streak', value: `${after.streak}d` },
+    { label: 'Today', value: `${after.today.reps}/${after.quota}` },
+    { label: 'Lifetime reps', value: String(lifetime) }
+  ]
 
   const base = { stats, fighter, level: after.level }
   if (session && after.level > before.level) {
@@ -64,7 +57,7 @@ export function shareCardFor(records: readonly SessionRecord[], now: number, quo
   }
   if (session) {
     const reps = session.move.cameraCounted
-    return { ...base, kind: 'session', kicker: 'READY CHECK', tag: 'LOCKED IN', badge: { value: String(reps), label: 'Reps this set' }, line: 'Focused first, earned the game after.' }
+    return { ...base, kind: 'session', kicker: 'READY CHECK', tag: 'LOCKED IN', badge: { value: String(reps), label: 'Reps this set' }, line: 'Set first. Game after.' }
   }
   return { ...base, kind: 'profile', kicker: 'MY FIGHTER', tag: fighter.faded ? 'COMEBACK' : 'NO SHORTCUTS', badge: { value: String(after.level), label: 'Level' }, line: after.streak > 0 ? `${after.streak}-day streak. Come get some.` : 'Built from real reps. Come get some.' }
 }

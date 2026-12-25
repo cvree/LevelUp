@@ -42,17 +42,16 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
 .ring .arc, .ring .glow { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; transition: stroke-dashoffset .35s ease-out; }
 .ring .glow { stroke-width: 15; opacity: .18; }
 .ring .n { position: absolute; inset: 0; display: grid; place-items: center; font-size: min(26vw, 108px); line-height: 1; text-shadow: 0 0 24px color-mix(in srgb, var(--accent) 70%, transparent); }
-.ring .n.clock { font-size: min(15vw, 62px); }
 .ring .n.pop { animation: pop 420ms cubic-bezier(.2,.9,.3,1.3); }
 .ring .of { position: absolute; left: 0; right: 0; bottom: 22%; text-align: center; font: 600 12px/1 var(--mono); letter-spacing: .16em; color: var(--mist); }
 @keyframes pop { 0% { transform: scale(1.5); color: var(--hype); text-shadow: 0 0 40px var(--hype); } 100% { transform: scale(1); } }
 .phase { text-align: center; font-size: 34px; line-height: 1.05; margin-top: 10px; }
 .phase.ready { color: var(--accent); text-shadow: 0 0 24px var(--accent); }
 .hint { text-align: center; text-transform: none; font: 500 15px/1.4 system-ui, sans-serif; color: var(--mist); margin: 6px 0 18px; }
-.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+.slots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 14px; }
 .slot { padding: 10px 0; text-align: center; background: color-mix(in srgb, var(--accent) 6%, var(--ink-2)); clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
   font: 600 12px/1 var(--mono); letter-spacing: .16em; color: var(--mist); border-bottom: 3px solid transparent; }
-.slot.on { color: var(--paper); border-color: currentColor; } .slot.f.on { color: var(--moon); } .slot.m.on { color: var(--ember); }
+.slot.on { color: var(--paper); border-color: currentColor; } .slot.m.on { color: var(--ember); }
 .slot.done { color: var(--ink); background: var(--accent); }
 .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .card { padding: 14px; border-radius: 6px; background: var(--ink-2); border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--line)); }
@@ -87,7 +86,7 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
 </div>
 <div class="phase" id="phase">LOOKING FOR YOUR PC</div>
 <div class="hint" id="hint">One second.</div>
-<div class="slots"><div class="slot f" id="sf">FOCUS</div><div class="slot m" id="sm">MOVE</div><div class="slot p" id="sp">PLAY</div></div>
+<div class="slots"><div class="slot m" id="sm">MOVE</div><div class="slot p" id="sp">PLAY</div></div>
 <div class="cards">
   <div class="card" id="quotaCard"><div class="k">TODAY</div><div class="v" id="quota">0/0</div><div class="bar"><i id="quotaBar"></i></div></div>
   <div class="card streak" id="streak"><div class="k">STREAK</div><div class="v" id="sn">0 DAYS</div></div>
@@ -117,31 +116,25 @@ body { font-family: var(--display); color: var(--paper); text-transform: upperca
   function arc(off) { ['arc', 'glow'].forEach(function (id) { $(id).setAttribute('stroke-dasharray', C); $(id).setAttribute('stroke-dashoffset', off); }); }
   arc(C);
   var last = null, misses = 0, timer = null;
-  function clock(ms) { var s = Math.max(0, Math.round(ms / 1000)); var m = Math.floor(s / 60); s = s % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
   function link(on, text) { $('link').className = 'link' + (on ? ' on' : ''); $('linkText').textContent = text; }
   function notice(html) { var n = $('notice'); n.innerHTML = html || ''; n.className = 'notice' + (html ? ' show' : ''); document.body.className = html ? 'stale' : ''; }
   var HINT = {
-    idle: 'Start a ready check on your PC. This updates by itself.',
-    focus: 'Heads down. Your phone can stay face down too.',
-    review: 'Focus done. Your set is up next on the PC.',
+    idle: 'Start a set on your PC. This updates by itself.',
     move: 'Get in front of the camera. Every rep counts here live.',
     ready: 'Done. Go play.'
   };
   function render(s) {
     var counting = s.phase === 'move' || s.phase === 'ready';
     var n = $('n');
-    n.textContent = counting ? s.count : (s.phase === 'focus' ? clock(s.focusRemainingMs || 0) : s.quotaReps);
-    n.className = 'n' + (s.phase === 'focus' ? ' clock' : '');
-    $('of').textContent = counting ? 'OF ' + s.target + ' ' + s.unit : (s.phase === 'focus' ? 'FOCUS LEFT' : 'REPS TODAY');
-    var done = counting && s.target ? Math.min(1, s.count / s.target) : (s.phase === 'focus' && s.focusTotalMs ? 1 - (s.focusRemainingMs || 0) / s.focusTotalMs : Math.min(1, s.quotaReps / Math.max(1, s.quota)));
+    n.textContent = counting ? s.count : s.quotaReps;
+    $('of').textContent = counting ? 'OF ' + s.target + ' ' + s.unit : 'REPS TODAY';
+    var done = counting && s.target ? Math.min(1, s.count / s.target) : Math.min(1, s.quotaReps / Math.max(1, s.quota));
     arc(C * (1 - done));
-    var owed = !counting && s.phase !== 'focus' ? s.owed : null;
-    $('phase').textContent = owed ? 'SET OWED: ' + owed.reps + ' ' + owed.unit : { idle: 'READY CHECK WAITING', focus: 'FOCUS', review: 'FOCUS DONE', move: 'MOVE · ' + s.exercise, ready: 'READY.' }[s.phase] || '';
+    var owed = !counting ? s.owed : null;
+    $('phase').textContent = owed ? 'SET OWED: ' + owed.reps + ' ' + owed.unit : { idle: 'READY CHECK WAITING', move: 'MOVE · ' + s.exercise, ready: 'READY.' }[s.phase] || '';
     $('phase').className = 'phase' + (s.phase === 'ready' ? ' ready' : '');
     $('hint').textContent = owed ? 'Your PC is ringing. Get in front of the camera.' : HINT[s.phase] || '';
-    var order = ['focus', 'review', 'move', 'ready'], at = order.indexOf(s.phase);
-    $('sf').className = 'slot f' + (s.phase === 'focus' ? ' on' : at > 0 ? ' done' : '');
-    $('sm').className = 'slot m' + (s.phase === 'move' ? ' on' : at > 2 ? ' done' : '');
+    $('sm').className = 'slot m' + (s.phase === 'move' ? ' on' : s.phase === 'ready' ? ' done' : '');
     $('sp').className = 'slot p' + (s.phase === 'ready' ? ' done' : '');
     var met = s.quotaReps >= s.quota;
     $('quota').textContent = s.quotaReps + '/' + s.quota; $('quotaCard').className = 'card' + (met ? ' met' : '');

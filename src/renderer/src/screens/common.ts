@@ -1,29 +1,22 @@
 import { exerciseById } from '@readyup/exercise'
-import { elapsedMs, formatClock, moveTotal, remainingMs, type ActiveSession, type SessionRecord } from '@readyup/session'
+import { moveTotal, type ActiveSession, type SessionRecord } from '@readyup/session'
 import type { Settings } from '@shared/ipc'
 import * as C from '../state/controller'
 import type { Slot } from '../ui/kit'
 
-export function routineMove(s: Settings): string {
-  return `${s.routine.reps} ${exerciseById(s.routine.exerciseId).copy.unit}`
-}
-
-/** Ready-check slots for the current state. */
-export function slotsFor(settings: Settings, a: ActiveSession | null, t: number): { focus: Slot; move: Slot; play: Slot } {
+/** Ready-check slots for the set under way (or just finished): the set, then the game it unlocks. */
+export function slotsFor(settings: Settings, a: ActiveSession): { move: Slot; play: Slot } {
   const game = C.chosenGame(settings)
-  const play: Slot = { state: 'locked', value: game ? game.name : 'No game picked' }
-  if (!a) {
-    return { focus: { state: 'active', value: formatClock(settings.routine.focusMinutes * 60_000), progress: 0 }, move: { state: 'idle', value: routineMove(settings) }, play }
-  }
   const unit = exerciseById(a.move.exerciseId).copy.unit
-  const focusDone = a.phase !== 'focus'
-  const focus: Slot = focusDone
-    ? { state: 'done', value: formatClock(a.focus.accumulatedMs) }
-    : { state: 'active', value: formatClock(remainingMs(a.focus, t)), progress: elapsedMs(a.focus, t) / a.focus.targetMs }
-  let move: Slot = { state: 'idle', value: `${a.move.target} ${unit}` }
-  if (a.phase === 'move') move = { state: 'active', value: `${Math.min(moveTotal(a.move), a.move.target)} / ${a.move.target}`, progress: Math.min(1, moveTotal(a.move) / a.move.target) }
-  if (a.phase === 'ready') move = { state: 'done', value: a.move.override ? (a.move.override.note === 'skipped' ? 'Skipped' : 'Override') : `${a.move.target} ${unit}` }
-  return { focus, move, play: a.phase === 'ready' ? { state: 'ready', value: game ? game.name : 'Unlocked' } : play }
+  if (a.phase === 'ready') {
+    const value = a.move.override ? (a.move.override.note === 'skipped' ? 'Skipped' : 'Override') : `${a.move.target} ${unit}`
+    return { move: { state: 'done', value }, play: { state: 'ready', value: game ? game.name : 'Unlocked' } }
+  }
+  const total = Math.min(moveTotal(a.move), a.move.target)
+  return {
+    move: { state: 'active', value: `${total} / ${a.move.target}`, progress: total / a.move.target },
+    play: { state: 'locked', value: game ? game.name : 'No game picked' }
+  }
 }
 
 export function taskWord(r: SessionRecord['taskResult']): string {

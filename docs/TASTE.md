@@ -15,7 +15,7 @@ examples and every lasting review comment get added below; **their words win ove
 - **Featherweight.** Idle it should be invisible: under 1% CPU, the renderer under ~200 MB, and the pose model
   not loaded until a ready check starts (`e2e/idle-budget.spec.ts` enforces 5% CPU and 220 MB as hard limits;
   measured 16 Dec 2026: 0.4% CPU, 138 MB).
-- **Quiet until it matters.** Calm during focus, energy during move, one brief, satisfying moment at the end.
+- **Quiet until it matters.** Silent until set time, energy during move, one brief, satisfying moment at the end.
 - **Fun is in the details:** the count tick, the pulse on a clean rep, READY widening, light crossing the Launch
   button once. Juice should be short (under ~1 s), skippable, and never block input.
 
@@ -89,6 +89,8 @@ summaries of their taste from other chats; screenshots described in words._
 
 Lasting preferences from PR reviews, newest first. Format: `YYYY-MM-DD · rule · (PR link)`.
 
+- 2026-12-24 · No study or focus timer: "this focus stuff has to go. terrible. not intuitive." Home is about sets and games. And one clear choice
+  per setup step: "make the only when i open it option more hidden". · ([PR 44](https://github.com/cvree/LevelUp/pull/44))
 - 2026-12-24 · First-time users get "utterly onboarded": every setup step has its own demo, "extremely short ... 2-8 seconds max each", paired with
   one plain instruction and the user's choices. "Super easy to follow." · ([PR 38](https://github.com/cvree/LevelUp/pull/38))
 - 2026-12-24 · No game open, no alarm: "If a game is not opened do not run the alarm by default. If opened let's get timers going on the user setup." LevelUp is something you "forget" until you play. · ([PR 37](https://github.com/cvree/LevelUp/pull/37))

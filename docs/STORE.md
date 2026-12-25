@@ -77,12 +77,11 @@ From then on, **Run workflow** publishes the installers on GitHub and sends the 
 ## Store listing copy
 
 **Short description** (up to 100 characters):
-Earn your game. Focus, then a quick set your webcam counts, then play.
+Earn your game. A quick set your webcam counts, then play.
 
 **Description:**
-LevelUp turns study and exercise into a ready check before you game.
+LevelUp turns exercise into a ready check before you game.
 
-Focus: a calm timer for homework or work.
 Move: a short set of push-ups, squats or sit-ups. Your webcam (or your phone, no app needed) counts every rep and
 shows your skeleton in neon while you go. Every rep that doesn't count tells you why.
 Play: your game's Launch button lights up.
@@ -109,4 +108,4 @@ XP, levels, daily quota and streaks
 Twitch, Discord and stream widget, all opt-in
 No account. Video never leaves your PC
 
-**Search terms:** workout, push ups, gaming, focus timer, fitness, webcam, rep counter
+**Search terms:** workout, push ups, gaming, exercise, fitness, webcam, rep counter

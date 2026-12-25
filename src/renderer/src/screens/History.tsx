@@ -18,7 +18,7 @@ export function History(): React.JSX.Element {
   const [open, setOpen] = useState<string | null>(null)
   const [shown, setShown] = useState(PAGE)
   const empty = history.length === 0
-  const first = (): void => (active ? C.go('lobby') : void C.startJustASet())
+  const first = (): void => (active ? C.go('lobby') : void C.startSet())
   useKeys({ Escape: () => C.go('lobby'), ...(empty ? { Enter: first } : {}) })
   const t = C.now()
 
@@ -39,14 +39,12 @@ export function History(): React.JSX.Element {
   const sr = new Map(C.gym().events.filter((e) => e.sessionId !== null).map((e) => [e.sessionId, e]))
   const sorted = [...history].sort((a, b) => b.completedAt - a.completedAt)
   const selected = history.find((s) => s.id === open) ?? null
-  const hours = totals.focusMs / 3_600_000
   const clean = cleanStreak(history).best
   const tiles: Array<[string, string]> = [
     [String(totals.sets), totals.sets === 1 ? 'set' : 'sets'],
     [String(totals.bestDay), 'best day'],
     ...(clean > 0 ? [[String(clean), 'clean in a row']] as Array<[string, string]> : []),
-    ...(totals.wins + totals.losses > 0 ? [[`${totals.wins}–${totals.losses}`, 'wins and losses']] as Array<[string, string]> : []),
-    [hours >= 10 ? `${Math.round(hours)} h` : `${Math.round(totals.focusMs / 60_000)} min`, 'focused']
+    ...(totals.wins + totals.losses > 0 ? [[`${totals.wins}–${totals.losses}`, 'wins and losses']] as Array<[string, string]> : [])
   ]
   return (
     <Shell title="History">
@@ -137,6 +135,7 @@ function Details({ record: r, onClose }: { record: SessionRecord | null; onClose
         <>
           <dl className="details">
             <div><dt>Set</dt><dd>{EXERCISE_NAMES[r.move.exerciseId] ?? r.move.exerciseId}: {r.move.override || r.move.corrections.length ? moveSummary(r.move) : `${r.move.cameraCounted} of ${r.move.target}, camera-counted`}</dd></div>
+            {/* Study time only exists in sets from older versions. */}
             {!isSetOnly(r) && <div><dt>Focus</dt><dd>{formatClock(r.focus.measuredMs)} measured of {formatClock(r.focus.targetMs)}{r.focus.pauseCount ? ` · ${r.focus.pauseCount} pause${r.focus.pauseCount === 1 ? '' : 's'}` : ''}{r.focus.endedEarly ? ' · ended early' : ''}</dd></div>}
             {!isSetOnly(r) && <div><dt>Task</dt><dd>{r.task || 'No task named'} · {taskWord(r.taskResult)}</dd></div>}
             {r.move.corrections.length > 0 && (
