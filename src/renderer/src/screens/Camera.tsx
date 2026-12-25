@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { EXERCISE_LIST, HoldToStart, exerciseById, setupReady } from '@readyup/exercise'
-import { SR, cleanStreak, isQuickSet, moveTotal } from '@readyup/session'
+import { FILM_LAST_REPS, SR, cleanStreak, isQuickSet, moveTotal } from '@readyup/session'
 import { CameraService, cameraDisplayName } from '../camera/CameraService'
 import { engine, type FrameView } from '../engine/engine'
 import { useApp } from '../engine/store'
@@ -167,7 +167,10 @@ export function CameraView({ ghost, onSkip, hud, frameOk, overlay, debug = false
       <canvas ref={canvasRef} className="camview-overlay" aria-hidden="true" />
       {frameOk !== undefined && <div className="cam-frame" data-ok={frameOk} aria-hidden="true"><i /><i /><i /><i /></div>}
       <div className="cam-top">
-        {live ? <CameraStatus /> : <span className="tag sim-tag">Simulated input</span>}
+        <div className="cam-marks">
+          {live ? <CameraStatus /> : <span className="tag sim-tag">Simulated input</span>}
+          {hud && <FilmingMark />}
+        </div>
         {!bare && <div className="cam-tools" role="group" aria-label="Camera controls">
           {canSwitch && (
             <button className="camtool" onClick={switchCamera} aria-label="Switch camera" title="Switch camera (C)">
@@ -197,6 +200,13 @@ export function CameraView({ ghost, onSkip, hud, frameOk, overlay, debug = false
       <PhoneHelp open={phoneHelp} onClose={() => setPhoneHelp(false)} />
     </div>
   )
+}
+
+/** Always on the picture while a set is filmed for the highlight video, and before, so it's never a surprise. */
+function FilmingMark(): React.JSX.Element | null {
+  const filming = useStore((s) => s.filming)
+  if (filming === 'off') return null
+  return <div className="film-mark" data-testid="filming" data-on={filming === 'on'}><span aria-hidden="true" />{filming === 'on' ? 'Filming' : `Films the last ${FILM_LAST_REPS}`}</div>
 }
 
 /** One line that says whether the camera and the tracker are doing their job right now. */

@@ -84,6 +84,8 @@ fresh set of footage would be the fairer test.
   and fails on any remote address.
 - [Another](../e2e/privacy-export.spec.ts) searches the app's data folder after a session for anything that looks like
   a picture or a video.
+- Highlight videos are the one feature that films, and only when switched on. [Its test](../e2e/highlights.spec.ts) checks
+  that the clips on disk are encrypted; the same privacy test above fails if anything is filmed while it's off.
 - The interface is sandboxed, with context isolation and a content security policy that names no remote origin.
   Integrations live in the main process, behind typed messages validated with zod.
 - The pose model and runtime ship with the app and are checked against [pinned hashes](../assets.lock.json).

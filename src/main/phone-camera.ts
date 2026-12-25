@@ -12,7 +12,7 @@ import { end, isLocalNetworkAddress, lanAddresses, qrMatrix } from './phone'
  * camera and streams it straight to LevelUp with WebRTC, phone to PC, inside the home network.
  *
  * This server only carries the handshake (a few kilobytes of text: the offer from the phone and LevelUp's answer).
- * The video itself goes peer to peer and is never seen here, never written to disk, and never leaves the network:
+ * The video itself goes peer to peer and is never seen here and never leaves the network (highlight videos, when on, are filmed in the renderer):
  * no STUN or TURN servers are configured on either side, so only home-network addresses are tried.
  *
  * HTTPS because phone browsers only allow the camera on a secure page; the certificate is LevelUp's own (phone-cert.ts).

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { ActiveSession, FlexSlot, SessionRecord } from '@readyup/session'
-import { DEFAULT_SETTINGS, type ChallengeView, type CoachView, type RankView, type RuntimeConfig, type Settings, type UpdateView } from '@shared/ipc'
+import { DEFAULT_SETTINGS, type ChallengeView, type CoachView, type HighlightsView, type RankView, type RuntimeConfig, type Settings, type UpdateView } from '@shared/ipc'
 
 export type Screen =
   | 'boot' | 'onboarding' | 'lobby' | 'setup' | 'move' | 'ready' | 'history' | 'settings' | 'diagnostics' | 'flex' | 'alarm' | 'season' | 'setdone'
@@ -46,6 +46,13 @@ export interface AppStore {
   rankMoment: { tag: string; title: string; gear: string | null; key: number } | null
   /** The set that just finished, while its moment is on screen. */
   finished: FinishedSet | null
+  /** Highlight videos: clips waiting and videos made, or null before main answers. */
+  highlights: HighlightsView | null
+  /** Whether this set is being filmed for the highlight video right now, or will be for its last reps. */
+  filming: 'off' | 'soon' | 'on'
+  makingVideo: { key: string; progress: number } | null
+  /** The highlight video just made, until it's watched or put away. */
+  freshVideo: string | null
   /** Quit was asked for: the guard asks first, and names the game if one is open. */
   quitGuard: { game: string | null } | null
 }
@@ -69,5 +76,9 @@ export const useStore = create<AppStore>(() => ({
   rank: null,
   rankMoment: null,
   finished: null,
+  highlights: null,
+  filming: 'off',
+  makingVideo: null,
+  freshVideo: null,
   quitGuard: null
 }))

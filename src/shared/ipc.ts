@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { DEFAULT_CHALLENGE_RULES, DEFAULT_COACH, DEFAULT_RESULT_REPS, DEFAULT_DAILY_QUOTA, DEFAULT_ROUTINE, OW_ROLES, OW_TIERS, RoutineSchema } from '@readyup/session'
+import type { HighlightClip } from '@readyup/session'
 import type { ChallengeState, ChallengeVerdict, DueReason, FlexShotId, FlexSlot, GameKey, MatchPhase, MatchResult, RankChange, RankFile } from '@readyup/session'
 
 import { DEFAULT_SFX, SfxSchema } from './sounds'
@@ -81,6 +82,34 @@ const PhoneViewSchema = z.object({ enabled: z.boolean(), port: z.number().int().
 
 const CameraChoice = z.object({ deviceId: z.string().max(512), label: z.string().max(512) }).nullable()
 
+/**
+ * Highlight videos: film the last reps of each set, then make one video a week and one a month (cv, 2026-12-25).
+ * null = not asked yet (off, and offered once on Home).
+ */
+export const HighlightsSchema = z.object({ enabled: z.boolean().nullable(), look: z.enum(['camera', 'bones']) })
+const DEFAULT_HIGHLIGHTS: z.infer<typeof HighlightsSchema> = { enabled: null, look: 'camera' }
+
+export const NewHighlightVideoSchema = z.object({
+  /** The period's key, e.g. "week-2026-12-21". */
+  key: z.string().regex(/^(week-\d{4}-\d{2}-\d{2}|month-\d{4}-\d{2})$/),
+  title: z.string().min(1).max(40),
+  range: z.string().max(40),
+  caption: z.string().max(400),
+  /** Made by hand before the week or month was over: the real one still comes. */
+  soFar: z.boolean()
+}).strict()
+export type NewHighlightVideo = z.infer<typeof NewHighlightVideoSchema>
+export interface HighlightVideo extends NewHighlightVideo { id: string; madeAt: number; file: string }
+export interface HighlightsView {
+  /** This PC can encrypt the clips. Without that, nothing is filmed. */
+  available: boolean
+  clips: HighlightClip[]
+  /** Keys of the weeks and months that have their video. */
+  made: string[]
+  /** Newest first. Only those still where LevelUp put them. */
+  videos: HighlightVideo[]
+}
+
 export const SettingsV1Schema = z.object({ version: z.literal(1), camera: CameraChoice, mirror: z.boolean() })
 
 export const SettingsV2Schema = z.object({
@@ -145,7 +174,9 @@ export const SettingsSchema = SettingsV3Schema.omit({ sound: true }).extend({
   /** Count reps and call out fixes with this PC's own voice during a set. On by default. Added inside v4 with a default. */
   voice: z.boolean().default(true),
   /** Sound effects. On by default (cv, 2026-12-24). Replaces `sound`, which was off by default. Added inside v4 with a default. */
-  sfx: SfxSchema.default({ ...DEFAULT_SFX })
+  sfx: SfxSchema.default({ ...DEFAULT_SFX }),
+  /** Weekly and monthly highlight videos. Off until asked for. Added inside v4 with a default. */
+  highlights: HighlightsSchema.default({ ...DEFAULT_HIGHLIGHTS })
 })
 export type Settings = z.infer<typeof SettingsSchema>
 
@@ -166,7 +197,8 @@ export const DEFAULT_SETTINGS: Settings = {
   phoneView: { enabled: false, port: 47821 },
   phoneCamera: { enabled: false, port: 47822 },
   voice: true,
-  sfx: { ...DEFAULT_SFX }
+  sfx: { ...DEFAULT_SFX },
+  highlights: { ...DEFAULT_HIGHLIGHTS }
 }
 
 /** Upgrades older settings files without losing choices. */
@@ -189,7 +221,7 @@ export function migrateSettings(raw: unknown): Settings | null {
 // Fields with a .default() must not fill in their default when a patch leaves them out (that would silently switch
 // them off on every unrelated change), so the patch uses the plain schemas.
 export const SettingsPatchSchema = SettingsSchema.omit({ version: true })
-  .extend({ challenges: ChallengeRulesSchema, fpsLock: FpsLockSchema, autoStart: z.boolean(), gamesScanned: z.boolean(), coach: CoachSchema, autoUpdate: z.boolean(), owRank: OwRankSchema, phoneView: PhoneViewSchema, phoneCamera: PhoneViewSchema, voice: z.boolean(), sfx: SfxSchema })
+  .extend({ challenges: ChallengeRulesSchema, fpsLock: FpsLockSchema, autoStart: z.boolean(), gamesScanned: z.boolean(), coach: CoachSchema, autoUpdate: z.boolean(), owRank: OwRankSchema, phoneView: PhoneViewSchema, phoneCamera: PhoneViewSchema, voice: z.boolean(), sfx: SfxSchema, highlights: HighlightsSchema })
   .partial()
   .strict()
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>

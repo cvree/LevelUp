@@ -96,6 +96,13 @@ The phases below are ordered for that.
   Fighter: level 1 is bones only; 12 body parts unlock at rep milestones per group and fill out (`FIGHTER_PARTS`).
   Bones are clipped to the picture for users; joints predicted off-picture only show in Diagnostics (cv 12-17).
 
+- [~] **Highlight videos that make themselves.** ([PR 49](https://github.com/cvree/LevelUp/pull/49)) cv (2026-12-25): "YES auto record get a fun video at the end of week /
+  month. turn off or on." With the switch on, LevelUp films the last three reps of each set and cuts one vertical video per week and
+  per month, saved in the Videos folder. Off by default, no sound recorded, clips encrypted and deleted once used, or bones only.
+  Plan: `docs/design/highlight-videos.md`.
+- [ ] `needs-cv` **Try highlight videos on Windows:** real webcam and phone, the finished video's format, how it sounds, and that
+  counting stays quick while it films.
+
 - [~] **The site on any device, and an easy way in.** ([PR 34](https://github.com/cvree/LevelUp/pull/34)) cv (2026-12-24): "Getting friends to install it is hard ... it hasn't been tried in
   Safari or on a real phone." The camera demo waited forever in Safari's engine when workers had no WebGL (Safari 16); it now
   tracks on the page there. Touch, notch, sideways and small-screen fixes on the home page. New `/get/` page: starts the right

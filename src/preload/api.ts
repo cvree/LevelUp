@@ -1,7 +1,7 @@
 import type { CueId, SoundPack, SoundPackResult } from '../shared/sounds'
-import type { ActiveSession, GameKey, OwRole, OwTier, SessionRecord, SoundPrint } from '@readyup/session'
+import type { ActiveSession, GameKey, HighlightClip, OwRole, OwTier, SessionRecord, SoundPrint } from '@readyup/session'
 import type {
-  ChallengeView, CoachView, DetectGamesResult, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PhoneCameraOffer, PhoneStatus, PickedShortcut, RankView, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, UpdateView, WidgetState
+  ChallengeView, CoachView, DetectGamesResult, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, HighlightsView, NewHighlightVideo, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PhoneCameraOffer, PhoneStatus, PickedShortcut, RankView, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, UpdateView, WidgetState
 } from '../shared/ipc'
 
 export interface ReadyUpApi {
@@ -59,6 +59,19 @@ export interface ReadyUpApi {
   saveRecapClip(bytes: Uint8Array, week: number): Promise<ExportResult>
   /** Shows the last saved recap clip in its folder (only that file). */
   revealRecapClip(): Promise<boolean>
+
+  /** Highlight videos (opt-in). Set clips are stored encrypted on this PC; finished videos go to Videos\\LevelUp. */
+  highlightsState(): Promise<HighlightsView>
+  /** Keeps the filmed end of a set. Refused while the switch is off. */
+  highlightsAdd(bytes: Uint8Array, clip: HighlightClip): Promise<boolean>
+  /** Decrypts one clip, to cut it into a video. */
+  highlightsRead(id: string): Promise<Uint8Array | null>
+  /** Saves a finished video and clears the clips no later video needs. */
+  highlightsFinish(bytes: Uint8Array, video: NewHighlightVideo): Promise<HighlightsView | null>
+  highlightsVideo(id: string): Promise<Uint8Array | null>
+  /** Shows a finished video in its folder (only ones LevelUp made). */
+  highlightsReveal(id: string): Promise<boolean>
+  highlightsDeleteClips(): Promise<HighlightsView>
 
   /** Flex check photos (opt-in). Stored encrypted on this PC; never uploaded. */
   flexList(): Promise<FlexListResult>

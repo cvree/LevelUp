@@ -123,7 +123,7 @@ export function Onboarding(): React.JSX.Element {
             <>
               <h1 className="display">Match ends.<br /><em>You move.</em></h1>
               <p className="lead">A short set between games. Your camera counts every rep, and your fighter grows with you.</p>
-              <p className="fine">Setup takes about a minute. Everything stays on this PC: no account, and no video is ever saved.</p>
+              <p className="fine">Setup takes about a minute. Everything stays on this PC: no account, and your video never leaves it.</p>
             </>
           )}
           {step === 1 && (

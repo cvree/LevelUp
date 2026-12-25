@@ -135,6 +135,11 @@ export class Engine {
     }
   }
 
+  /** The live picture right now, or null (camera off, still starting, or simulated input). */
+  get picture(): HTMLVideoElement | null {
+    return this.source === 'live' && this.camera?.state.status === 'live' && this.video && this.video.videoWidth > 0 ? this.video : null
+  }
+
   /** Loads the pose model in the background so Move starts instantly. Safe to call repeatedly. */
   warmModel(): void {
     if (this.pose.status.status === 'idle' || this.pose.status.status === 'error') void this.pose.init('full', 'auto')

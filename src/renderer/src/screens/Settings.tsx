@@ -7,9 +7,11 @@ import { useStore, type SettingsTab } from '../state/store'
 import { HANDS_FREE_CAMERA_MINUTES } from './Alarm'
 import { play, startAlarm } from '../state/sound'
 import { speak } from '../state/voice'
-import { Sheet, Shell, Stepper, useKeys } from '../ui/kit'
+import { Kbd, Sheet, Shell, Stepper, useKeys } from '../ui/kit'
 import { PhoneHelp, QrCode } from './PhoneCamera'
 import { GamesEditor } from './Games'
+import { HighlightsSwitch } from '../ui/Highlights'
+import { refreshHighlights } from '../state/highlights'
 import { SoundBoard } from '../ui/SoundBoard'
 import { StartWithWindows, UpdateSettings } from '../ui/Updates'
 
@@ -115,8 +117,9 @@ export function Settings(): React.JSX.Element {
                   <button className="btn" onClick={() => C.go('setup', 'settings')}>Open camera setup</button>
                   <button className="btn ghost" onClick={() => setPhone(true)}>Use your phone as a camera</button>
                 </div>
-                <p className="fine">The camera only turns on during camera setup, a set, a flex check and Diagnostics, and when the alarm rings if you switched on hands-free sets. Video stays on this computer and is never saved.</p>
+                <p className="fine">The camera only turns on during camera setup, a set, a flex check and Diagnostics, and when the alarm rings if you switched on hands-free sets. Video stays on this PC. Nothing is saved unless you switch on highlight videos.</p>
               </div>
+              <HighlightSettings />
               <PhoneSettings />
               <FlexSettings />
             </>}
@@ -173,7 +176,7 @@ export function Settings(): React.JSX.Element {
           <button className="btn danger" onClick={() => { setConfirmDelete(false); void C.deleteEverything() }}>Delete everything</button>
         </>}
       >
-        <p>This removes your history, fighter, flex photos, games and settings from this PC, signs you out of Twitch and gives Overwatch its own frame rate back. It can't be undone.</p>
+        <p>This removes your history, fighter, flex photos, highlight clips, games and settings from this PC, signs you out of Twitch and gives Overwatch its own frame rate back. It can't be undone. Finished highlight videos stay in your Videos folder, under LevelUp, until you delete them there.</p>
       </Sheet>
     </Shell>
   )
@@ -288,6 +291,33 @@ function DiscordSettings(): React.JSX.Element {
       </label>
       {on && DISCORD_STATUS[status] && <p className={`fine ${status === 'connected' ? 'ok' : ''}`} role="status" data-testid="discord-status">{DISCORD_STATUS[status]}</p>}
       <p className="fine">Friends see things like "Push-ups 4/10 · LV 6 · 5-day streak". It goes through the Discord app on this PC; LevelUp itself sends nothing over the internet.</p>
+    </div>
+  )
+}
+
+/** Highlight videos: the switch, what they show, and the clips waiting. */
+function HighlightSettings(): React.JSX.Element {
+  const clips = useStore((s) => s.highlights?.clips.length ?? 0)
+  const [asking, setAsking] = useState(false)
+  useEffect(() => { void refreshHighlights() }, [])
+  const remove = async (): Promise<void> => {
+    setAsking(false)
+    useStore.setState({ highlights: await window.readyup.highlightsDeleteClips() })
+    C.toast('The clips are deleted.')
+  }
+  return (
+    <div className="set-group" aria-labelledby="set-highlights">
+      <h2 id="set-highlights" className="h2">Highlight videos</h2>
+      <HighlightsSwitch />
+      <p className="fine">You see a Filming mark on the picture whenever it films. No sound is recorded and nothing is uploaded. Clips are encrypted and deleted once their videos are made. Finished videos go to your Videos folder, under LevelUp. Watch them from Home <Kbd>V</Kbd>.</p>
+      {clips > 0 && <div className="set-danger"><button className="btn ghost small" onClick={() => setAsking(true)} data-testid="highlights-delete">Delete {clips} waiting clip{clips === 1 ? '' : 's'}…</button></div>}
+      <Sheet open={asking} title="Delete the waiting clips?" onClose={() => setAsking(false)}
+        actions={<>
+          <button className="btn" onClick={() => setAsking(false)}>Keep them</button>
+          <button className="btn danger" onClick={() => void remove()} data-testid="highlights-delete-confirm">Delete clips</button>
+        </>}>
+        <p>The next videos will only have sets you film from now on. Finished videos stay.</p>
+      </Sheet>
     </div>
   )
 }

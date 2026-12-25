@@ -36,6 +36,7 @@ test('a live session writes no image or video files to app data', async () => {
   expect(offenders).toEqual([])
   // Flex check is off by default, so its folder doesn't even exist.
   expect(files.some((f) => f.includes('flex-check'))).toBe(false)
+  expect(files.some((f) => f.endsWith('.luhc'))).toBe(false)
 })
 
 test('exported log has no image data and excludes landmarks unless asked', async () => {

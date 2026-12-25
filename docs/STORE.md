@@ -93,7 +93,7 @@ It reads the end of Overwatch 2 and Marvel Rivals matches, and VALORANT's match 
 Your fighter grows from the reps you really do, part by part, and fades if you stop. Earn XP, climb a gym rank, keep
 a daily quota and a streak. Only the camera counts: there's no way to type in reps.
 
-Private by design: no account, video never leaves your PC and is never saved. Twitch viewer challenges, Discord status
+Private by design: no account, video never leaves your home network, and nothing is saved unless you switch on highlight videos. Twitch viewer challenges, Discord status
 and an OBS/Streamlabs widget are there if you want them, and off until you switch them on.
 
 Needs a webcam, or a phone on the same Wi-Fi, that can see your whole body.

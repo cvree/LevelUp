@@ -45,10 +45,10 @@ export function prepareRecap(recap: WeeklyRecap): RecapAssets {
   }
 }
 
-const spaced = (s: string): string => s.toUpperCase().split('').join(String.fromCharCode(8202))
-const clamp01 = (x: number): number => Math.min(1, Math.max(0, x))
+export const spaced = (s: string): string => s.toUpperCase().split('').join(String.fromCharCode(8202))
+export const clamp01 = (x: number): number => Math.min(1, Math.max(0, x))
 
-function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, color: string, opts: { weight?: number; align?: CanvasTextAlign; glow?: string; maxWidth?: number } = {}): void {
+export function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, color: string, opts: { weight?: number; align?: CanvasTextAlign; glow?: string; maxWidth?: number } = {}): void {
   ctx.save()
   let px = size
   ctx.font = `${opts.weight ?? 700} ${px}px ${TECH}`
@@ -108,7 +108,7 @@ function hook(ctx: CanvasRenderingContext2D, a: RecapAssets, t: number): void {
   text(ctx, 'this week. No corrections, no shortcuts.', CX, 1250, 36, C.mist, { weight: 500 })
 }
 
-function chip(ctx: CanvasRenderingContext2D, label: string, cx: number, cy: number, pop: number, color: string): void {
+export function chip(ctx: CanvasRenderingContext2D, label: string, cx: number, cy: number, pop: number, color: string): void {
   if (pop <= 0) return
   ctx.save()
   ctx.translate(cx, cy)

@@ -111,7 +111,7 @@ export function fitFont(ctx: CanvasRenderingContext2D, text: string, family: str
  * The throw-up: drawn on its own layer so the highlight only touches paint, and each drip starts at the lowest
  * painted pixel of its column, so it hangs off a letter instead of floating under it.
  */
-export interface TagLayer { layer: HTMLCanvasElement; bx: number; by: number }
+export interface TagLayer { layer: HTMLCanvasElement; bx: number; by: number; /** Width of the painted word. */ w: number }
 
 function tag(ctx: CanvasRenderingContext2D, r: () => number, text: string, x: number, y: number, width: number, maxSize: number): void {
   const t = tagLayer(ctx, r, text, width, maxSize)
@@ -181,7 +181,7 @@ export function tagLayer(ctx: CanvasRenderingContext2D, r: () => number, text: s
     l.fillStyle = C.acid
     l.beginPath(); l.arc(col, top + len, thick * 0.9, 0, Math.PI * 2); l.fill()
   }
-  return { layer, bx, by }
+  return { layer, bx, by, w }
 }
 
 /** The number that matters, big and clean in the app's display font, like a sticker slapped next to the tag. */
