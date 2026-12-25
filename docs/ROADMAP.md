@@ -292,7 +292,7 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
   line after a defeat read as a win (the word must stand 5% of the screen; the real one is 11-13%); red trees on Kings Row
   read as red (red needs contrast, measured by its brightest channel). Real-size defeats: 72 of 72 runs counted once.
   Real OW2 defeats are still wanted.
-- [~] **Match end v5: no silent misses.** (PR link below) cv (2026-12-25): "UTTERLY NEED to fix any failure of detection."
+- [~] **Match end v5: no silent misses.** ([PR 46](https://github.com/cvree/LevelUp/pull/46)) cv (2026-12-25): "UTTERLY NEED to fix any failure of detection."
   Three gaps in the path around the reader, fixed: (1) when the end sound or Ctrl+Alt+M came a moment before the word, the
   screen was blocked for 3 min, so the result stayed unknown and "after every loss" never rang for that defeat; now the
   screen looks closely for 15 s and fills the result in. (2) After one match was read, a later match the screen missed
