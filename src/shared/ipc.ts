@@ -279,6 +279,8 @@ export interface CoachView {
   ringsAt: number | null
   snoozesLeft: number
   snoozedUntil: number | null
+  /** The screen check has seen only black while the game is open: it can't see the game (exclusive full screen). */
+  screenBlind: boolean
 }
 
 /** The season track's data as the renderer sees it. `changes` are what the last update added (for the rank-up moment). */
