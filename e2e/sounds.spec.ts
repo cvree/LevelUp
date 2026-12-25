@@ -31,11 +31,13 @@ test('a set sounds like a set: the alarm, start, every rep, five clean in a row,
     await win.evaluate(async () => {
       const { controller, store } = (window as unknown as W).__readyup
       await controller.updateSettings({ lastSetupOkAt: Date.now(), voice: false, routine: { focusMinutes: 25, exerciseId: 'push_up', reps: 7, gameId: null } })
-      // The coach answers the settings change first; then the alarm screen stays put.
-      await new Promise((r) => setTimeout(r, 500))
-      store.setState({ screen: 'alarm' })
+      // The coach may still be answering the settings change, which puts the lobby back: ask again until the alarm rang.
+      for (let i = 0; i < 20 && !(window as unknown as W).__readyup.played.some((p) => p.cue === 'alarm'); i++) {
+        store.setState({ screen: 'alarm' })
+        await new Promise((r) => setTimeout(r, 500))
+      }
     })
-    await expect.poll(() => played(win)).toContain('alarm')
+    expect(await played(win)).toContain('alarm')
     await win.evaluate(async () => {
       const { controller, engine } = (window as unknown as W).__readyup
       await controller.startCoachSet()
@@ -44,8 +46,14 @@ test('a set sounds like a set: the alarm, start, every rep, five clean in a row,
     })
     await expect(win.getByTestId('set-done')).toBeVisible({ timeout: 40_000 })
     await expect.poll(() => played(win)).toContain('done')
-    const set = (await played(win)).filter((c) => !['tap', 'swoosh'].includes(c))
-    expect(set.slice(0, set.indexOf('done') + 1)).toEqual(['alarm', 'start', 'locked', 'rep', 'rep', 'rep', 'rep', 'streak', 'rep', 'rep', 'done'])
+    const all = (await played(win)).filter((c) => !['tap', 'swoosh'].includes(c))
+    const set = all.slice(0, all.indexOf('done') + 1)
+    // The rise starts with one rep to go, right beside the sixth rep's own sound.
+    expect(set.filter((c) => !['depth', 'buildup'].includes(c))).toEqual(['alarm', 'start', 'locked', 'rep', 'rep', 'rep', 'rep', 'streak', 'rep', 'rep', 'done'])
+    // One click at the bottom of every rep, and one rise, after six reps and before the seventh.
+    expect(set.filter((c) => c === 'depth')).toHaveLength(7)
+    expect(set.filter((c) => c === 'buildup')).toHaveLength(1)
+    expect(set.lastIndexOf('depth')).toBeGreaterThan(set.indexOf('buildup'))
 
     await win.keyboard.press('Escape')
     await openSettings(win, 'App and data')

@@ -46,8 +46,9 @@ down"), Discord embeds. **Never on core app screens.**
 - Reduced motion follows Windows' setting and an in-app toggle. It is a designed version, not "animations off".
 - During a set the count and corrections are spoken, on by default (V switches it off): two or three words, always the next
   thing to do. You can't read a screen from a push-up. Sound effects are on by default
-  (cv, 24 Dec 2026), with one switch and one volume: deep whooshes, bright notes that climb with the set, one big finish. What you hear
-  often is quiet. Nothing sounds over your game or while LevelUp is in the background, except the alarm and the set itself.
+  (cv, 24 Dec 2026), with one switch and one volume: deep whooshes, bright notes that climb with the set, one big finish. The set builds:
+  every counted rep adds a layer, and the last one drops into the finish. Only counted reps build it, and nothing is random: the reward is always the rep. Sound may ring on after a moment, but it never holds up a key press.
+  Nothing sounds over your game or while LevelUp is in the background, except the alarm and the set itself.
 
 ## Words
 
@@ -91,6 +92,7 @@ summaries of their taste from other chats; screenshots described in words._
 
 Lasting preferences from PR reviews, newest first. Format: `YYYY-MM-DD · rule · (PR link)`.
 
+- 2026-12-25 · Sound carries the reward: "utterly give the user maximum dopamine with the sfx and visual experience. the visual experience is relatively satisfying. audio is not." Hits are layered, build through the set and land with the picture. · ([PR 47](https://github.com/cvree/LevelUp/pull/47))
 - 2026-12-24 · Sound is part of the fun: "the site needs some audio effects that are fun. and enhance the user experience. add to my joy. add to the fun." Only sounds LevelUp made itself ship with it; anyone can swap in their own files. · ([PR 43](https://github.com/cvree/LevelUp/pull/43))
 - 2026-12-24 · No study or focus timer: "this focus stuff has to go. terrible. not intuitive." Home is about sets and games. And one clear choice
   per setup step: "make the only when i open it option more hidden". · ([PR 44](https://github.com/cvree/LevelUp/pull/44))

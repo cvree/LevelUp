@@ -6,7 +6,7 @@ import { loadCardFonts } from './share-card'
  * the number in Chakra Petch, neon rays and sparks. About two seconds, never takes focus or blocks Enter
  * (pointer-events: none), and is skipped entirely with reduced motion, where the Ready panel already says the level.
  */
-const SPARKS = Array.from({ length: 28 }, (_, i) => ({ a: (i / 28) * 360 + ((i * 37) % 11), d: 180 + ((i * 53) % 160), s: 4 + (i % 4) * 2, t: (i % 7) * 40 }))
+export const SPARKS = Array.from({ length: 28 }, (_, i) => ({ a: (i / 28) * 360 + ((i * 37) % 11), d: 180 + ((i * 53) % 160), s: 4 + (i % 4) * 2, t: (i % 7) * 40 }))
 
 export function LevelUpBurst({ level, gear, reduced, tag = 'Level up', title, rank }: {
   level?: number; gear: string | null; reduced: boolean

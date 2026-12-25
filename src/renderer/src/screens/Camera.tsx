@@ -5,8 +5,9 @@ import { CameraService, cameraDisplayName } from '../camera/CameraService'
 import { engine, type FrameView } from '../engine/engine'
 import { useApp } from '../engine/store'
 import * as C from '../state/controller'
-import { play } from '../state/sound'
-import { callRep, warmVoice } from '../state/voice'
+import { heatOf } from '../state/cues'
+import { play, warmSounds } from '../state/sound'
+import { callRep, endBuildup, warmVoice } from '../state/voice'
 import { useStore } from '../state/store'
 import { BonesSmoother, containRect, drawPose } from '../ui/draw'
 import { Beta, Kbd, ReadyCheck, Sheet, Shell, useKeys } from '../ui/kit'
@@ -23,6 +24,10 @@ export interface CameraHud {
   hint: string
   /** Clean reps in a row, carried over from earlier sets. */
   clean: number
+  /** 0 to 4: the glow grows with the sound. */
+  heat: number
+  /** You're deep enough right now: come back up and it counts. */
+  deep: boolean
 }
 
 const PHONE_ID = CameraService.PHONE_ID
@@ -156,7 +161,7 @@ export function CameraView({ ghost, onSkip, hud, frameOk, overlay, debug = false
   })
 
   return (
-    <div className={`camview ${expanded ? 'expanded' : ''}`} ref={boxRef} data-flash={flash ?? undefined} data-expanded={expanded}>
+    <div className={`camview ${expanded ? 'expanded' : ''}`} ref={boxRef} data-flash={flash ?? undefined} data-expanded={expanded} data-heat={hud?.heat}>
       <video ref={videoRef} className={`camview-video ${mirror ? 'mirrored' : ''}`} hidden={!live} playsInline muted aria-label="Camera preview" />
       {ghost && <Ghost kind={ghost} />}
       <canvas ref={canvasRef} className="camview-overlay" aria-hidden="true" />
@@ -220,9 +225,10 @@ function Hud({ hud, showHint }: { hud: CameraHud; showHint: boolean }): React.JS
   const len = 2 * Math.PI * r
   const done = Math.max(0, Math.min(1, hud.target ? hud.count / hud.target : 0))
   return (
-    <div className="cam-hud" data-last={hud.target - hud.count === 1 && hud.target > 2} aria-hidden="true">
+    <div className="cam-hud" data-deep={hud.deep} data-last={hud.target - hud.count === 1 && hud.target > 2} aria-hidden="true">
       <div className="hud-count">
         <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r={r} className="hud-track" /><circle cx="50" cy="50" r={r} className="hud-arc" strokeDasharray={len} strokeDashoffset={len * (1 - done)} transform="rotate(-90 50 50)" /></svg>
+        {hud.count > 0 && <i className="hud-ring" key={`ring-${hud.count}`} />}
         <span className="hud-n" key={hud.count}>{hud.count}</span>
       </div>
       <div className="hud-text">
@@ -425,6 +431,16 @@ export function Move(): React.JSX.Element {
       lock.current = 'locked'
     }
   }, [waiting])
+  // Deep enough: a click on the way down, so you know before you push back up that this one can count.
+  const phase = snap?.phase ?? 'waiting'
+  const lastPhase = useRef(phase)
+  useEffect(() => {
+    if (phase === 'bottom' && lastPhase.current === 'descending') play('depth')
+    lastPhase.current = phase
+  }, [phase])
+  const target = active?.move.target ?? 0
+  useEffect(() => { if (target) warmSounds(target) }, [target])
+  useEffect(() => endBuildup, [])
 
   const voice = settings.voice
   const toggleVoice = (): void => void C.updateSettings({ voice: !voice })
@@ -444,7 +460,7 @@ export function Move(): React.JSX.Element {
   return (
     <Shell title={`${total} of ${active.move.target} ${def.copy.unit}`} {...(isQuickSet(active) ? {} : { bar: <ReadyCheck {...slotsFor(settings, active)} size="slim" /> })}>
       <section className="move">
-        <div className="move-cam"><CameraView onSkip={() => setSkipOpen(true)} hud={{ count: total, target: active.move.target, unit: def.copy.unit, hint: say, clean }} /></div>
+        <div className="move-cam"><CameraView onSkip={() => setSkipOpen(true)} hud={{ count: total, target: active.move.target, unit: def.copy.unit, hint: say, clean, heat: total === 0 ? 0 : heatOf(total, active.move.target, active.move.clean?.tail ?? 0), deep: phase === 'bottom' }} /></div>
         <aside className="move-side" aria-label="Count">
           <div className="move-ex">
             <label className="field inline">

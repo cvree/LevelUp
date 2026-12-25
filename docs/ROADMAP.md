@@ -173,7 +173,11 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
 - [x] **Chat sees the debt.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) The stream widget shows the set owed, how long it has waited and the snoozes, then PAID, FLAWLESS or DODGED.
   A viewer's challenge joins the set you owe: their exercise, the higher count.
 - [x] **Just a set.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) From Home (D) without a focus block; Home's main action while a game is open.
-- [~] **Sound effects.** ([PR 43](https://github.com/cvree/LevelUp/pull/43)) cv (2026-12-24): "the site needs some audio effects that are fun ... add to my joy. add to the fun." Seventeen moments have a
+- [~] **Every rep hits harder.** ([PR 47](https://github.com/cvree/LevelUp/pull/47)) cv (2026-12-25): "give the user maximum dopamine with the sfx and visual experience ... lot of room for audio
+  improvement." LevelUp's sounds are redrawn in stereo, with a room around them. A click says you're deep enough, the hit lands when the rep counts, and
+  each rep adds layers as the set and your clean run go on. One rep to go starts a rise that the last rep cuts off, then the finish drops. The picture's
+  edge glows with the same heat, a ring leaves the count on every counted rep, and the SR ticks as it counts up. The sound board plays a whole set.
+- [x] **Sound effects.** ([PR 43](https://github.com/cvree/LevelUp/pull/43)) cv (2026-12-24): "the site needs some audio effects that are fun ... add to my joy. add to the fun." Seventeen moments have a
   sound: set time (a loss has its own), snooze, the camera seeing you, back to your game, a chat challenge, switches, changing screens, set start, each rep (the notes climb), five clean in a row, a rep that didn't count, set done, rank up, game launch,
   a skipped set and the quit hold (a heartbeat). LevelUp draws them all itself. On by default, one switch, one volume. The sound board in Settings plays
   each one and takes your own files for any moment (up to four take turns), or a whole pack (`.levelup-sounds`).

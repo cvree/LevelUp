@@ -3,6 +3,7 @@ import { exerciseById } from '@readyup/exercise'
 import { cleanStreak, isFlawless } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
+import { SPARKS } from '../ui/LevelUpBurst'
 import { ShareCardSheet } from '../ui/ShareCardSheet'
 import { Kbd, Shell, useKeys } from '../ui/kit'
 import { GrowthMoment, RankGain } from './Ready'
@@ -57,6 +58,7 @@ export function SetDone(): React.JSX.Element {
   return (
     <Shell title="Set done">
       <section className={`ready setdone ${reduced ? 'calm' : 'animate'}`} data-testid="set-done">
+        {!reduced && <div className="lvl-sparks set-sparks" aria-hidden="true">{SPARKS.map((p, i) => <i key={i} style={{ '--a': `${p.a}deg`, '--d': `${p.d}px`, '--s': `${p.s}px` } as React.CSSProperties} />)}</div>}
         <div className="setdone-main">
         <p className="eyebrow">{finished?.viewer ? `${finished.viewer} called it. You did it.` : verdict === 'loss' ? 'You lost the match, not the set.' : verdict === 'win' ? 'Won the match. Won the set.' : 'Every rep, camera-counted.'}</p>
         <h1 className="readyword setword">{word}<em>.</em></h1>

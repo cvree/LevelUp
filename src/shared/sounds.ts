@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /** Every moment that has a sound. The Sound board in Settings shows them in this order. */
-export const CUES = ['alarm', 'tilt', 'snooze', 'start', 'locked', 'rep', 'streak', 'miss', 'done', 'rankup', 'back', 'launch', 'skip', 'chat', 'swoosh', 'tap', 'hold'] as const
+export const CUES = ['alarm', 'tilt', 'snooze', 'start', 'locked', 'depth', 'rep', 'streak', 'miss', 'buildup', 'done', 'tally', 'rankup', 'back', 'launch', 'skip', 'chat', 'swoosh', 'tap', 'hold'] as const
 export type CueId = (typeof CUES)[number]
 export const CueSchema = z.enum(CUES)
 

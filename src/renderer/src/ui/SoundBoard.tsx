@@ -6,6 +6,7 @@ import { useStore } from '../state/store'
 
 const NAMES: Record<CueId, string> = {
   alarm: 'Set time', tilt: 'Set time after a loss', snooze: 'Five more minutes', locked: 'Camera sees you', back: 'Back to your game', chat: 'Chat calls a set',
+  depth: 'Deep enough', buildup: 'One rep to go', tally: 'SR counting up',
   tap: 'Switches', swoosh: 'Changing screens', start: 'Set starts', rep: 'Counted rep', streak: 'Five clean in a row', miss: "Rep that didn't count",
   done: 'Set done', rankup: 'Rank up', launch: 'Game launch', skip: 'Skipped set', hold: 'Holding to quit'
 }
@@ -23,6 +24,31 @@ export function SoundBoard(): React.JSX.Element {
     hush.current = playCue(cue, { always: true })
   }
   useEffect(() => () => hush.current?.(), [])
+  // A press on Counted rep is the next rep of a pretend set, so you can hear it build.
+  const pretend = useRef(0)
+  const tryOut = (cue: CueId): void => {
+    if (cue !== 'rep') return hear(cue)
+    pretend.current = (pretend.current % 10) + 1
+    playCue('rep', { always: true, rep: { n: pretend.current, target: 10, clean: pretend.current } })
+  }
+  const demo = useRef<number[]>([])
+  const stopDemo = (): void => { demo.current.forEach(clearTimeout); demo.current = [] }
+  useEffect(() => stopDemo, [])
+  /** Ten perfect reps in about sixteen seconds: how a set sounds from start to finish. */
+  const playSet = (): void => {
+    stopDemo()
+    hush.current?.()
+    const at = (ms: number, f: () => void): void => { demo.current.push(window.setTimeout(f, ms)) }
+    const rep = (n: number): number => 2600 + (n - 1) * 1150 + (n === 10 ? 1300 : 0)
+    hear('start')
+    at(1500, () => playCue('locked', { always: true }))
+    for (let n = 1; n <= 10; n++) {
+      at(rep(n) - 480, () => playCue('depth', { always: true }))
+      at(rep(n), () => { hush.current?.(); playCue(n === 5 ? 'streak' : 'rep', { always: true, rep: { n, target: 10, clean: n } }) })
+    }
+    at(rep(9) + 60, () => hear('buildup'))
+    at(rep(10) + 700, () => { hear('done'); playCue('tally', { always: true }) })
+  }
   const show = (p: SoundPack): void => { setPack(p); applyPack(p) }
   useEffect(() => { void window.readyup.soundPack().then(setPack) }, [])
   const took = (r: SoundPackResult): void => {
@@ -65,12 +91,13 @@ export function SoundBoard(): React.JSX.Element {
       <details className="more">
         <summary>Sound board: hear them all, or use your own</summary>
         <div>
+          <div className="row tight"><button className="btn" onClick={playSet} data-testid="play-set"><span aria-hidden="true">▶</span> Play a whole set</button></div>
           <ul className="cues">
             {CUES.map((cue) => {
               const own = pack.clips[cue]
               return (
                 <li key={cue}>
-                  <button className="btn small cue-play" onClick={() => hear(cue)} aria-label={`Play: ${NAMES[cue]}`} data-testid={`cue-${cue}`}>
+                  <button className="btn small cue-play" onClick={() => tryOut(cue)} aria-label={`Play: ${NAMES[cue]}`} data-testid={`cue-${cue}`}>
                     <span aria-hidden="true">▶</span> {NAMES[cue]}
                   </button>
                   <span className="cue-name">{own ? own.map((c) => c.name).join(', ') : 'LevelUp'}</span>
