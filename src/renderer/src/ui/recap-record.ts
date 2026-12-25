@@ -149,17 +149,22 @@ export interface RecordOptions {
   sound: boolean
   onProgress?: (seconds: number) => void
   signal?: AbortSignal
+  /** How long the clip is. The weekly recap's length unless said otherwise. */
+  seconds?: number
+  /** Extra sounds on top of the cues: schedule them on `out`, where the clip starts at `at`. */
+  extra?: (ac: AudioContext, out: AudioNode, at: number) => void
 }
 
 export interface RecordedClip { blob: Blob; mime: string }
 
 /**
  * Plays the clip once on `canvas` while recording it. `draw(t)` paints the frame for `t` seconds. Resolves with
- * the finished file after 10 s; rejects if recording isn't possible or the signal aborts.
+ * the finished file after its length in real time; rejects if recording isn't possible or the signal aborts.
  */
 export async function recordRecap(canvas: HTMLCanvasElement, draw: (t: number) => void, cues: readonly RecapCue[], opts: RecordOptions): Promise<RecordedClip> {
   const mime = pickRecapMime()
   if (!mime) throw new Error('no-recorder')
+  const seconds = opts.seconds ?? RECAP_SECONDS
   draw(0)
   const stream = canvas.captureStream(RECAP_FPS)
   let ac: AudioContext | null = null
@@ -178,6 +183,7 @@ export async function recordRecap(canvas: HTMLCanvasElement, draw: (t: number) =
     await ac.resume()
     audioStart = ac.currentTime + 0.08
     for (const cue of cues) playCue(ac, comp, cue, audioStart + cue.t)
+    opts.extra?.(ac, comp, audioStart)
   }
 
   const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 160_000 })
@@ -192,9 +198,9 @@ export async function recordRecap(canvas: HTMLCanvasElement, draw: (t: number) =
       const frame = (): void => {
         if (opts.signal?.aborted) { reject(new Error('aborted')); return }
         const t = Math.max(0, (performance.now() - t0) / 1000)
-        draw(Math.min(t, RECAP_SECONDS - 1e-3))
-        opts.onProgress?.(Math.min(t, RECAP_SECONDS))
-        if (t >= RECAP_SECONDS) resolve()
+        draw(Math.min(t, seconds - 1e-3))
+        opts.onProgress?.(Math.min(t, seconds))
+        if (t >= seconds) resolve()
         else requestAnimationFrame(frame)
       }
       requestAnimationFrame(frame)

@@ -8,7 +8,7 @@ import { z } from 'zod'
 import { KNOWN_GAMES, MatchSchema, parseBattleTag, SessionRecordSchema, flexPlan, progressState, quotaNudge, type Frame, type GameKey } from '@readyup/session'
 import {
   ExportPayloadSchema, GameSchema, type CoachView, type DetectGamesResult, LogEventSchema, SettingsPatchSchema, WidgetStateSchema, FLEX_DELETE_ALL_PHRASE,
-  ManualRankSchema, PhoneCameraAnswerSchema, type RankView, type ChallengeView, type ExportResult, type FlexEntryView, type FlexSaveResult, type LaunchResult, type RuntimeConfig, type StartupMetrics, type SystemInfo
+  ManualRankSchema, PhoneCameraAnswerSchema, NewHighlightVideoSchema, type HighlightsView, type RankView, type ChallengeView, type ExportResult, type FlexEntryView, type FlexSaveResult, type LaunchResult, type RuntimeConfig, type StartupMetrics, type SystemInfo
 } from '../shared/ipc'
 import { launchGame, pickShortcut, testLaunches, validateGame } from './launcher'
 import { EventLog, buildExport } from './log'
@@ -24,6 +24,7 @@ import { DISCORD_CLIENT_ID, DiscordPresence, activityFor } from './discord'
 import { getSystemInfo } from './system'
 import { cardFileName, decodeCardPng } from './share'
 import { clipFileName, decodeRecapClip } from './recap'
+import { HighlightStore } from './highlights'
 import { FlexStore, decodeFlexJpeg, type FlexEntry, type KeyProtector } from './flex'
 import { TWITCH_ACTIVATE_URL, TWITCH_CLIENT_ID, TWITCH_HOST, TwitchAuth } from './twitch'
 import { TwitchEvents } from './twitch-events'
@@ -98,6 +99,7 @@ let store: SettingsStore
 let history: HistoryStore
 let active: ActiveSessionStore
 let flex: FlexStore
+let highlights: HighlightStore
 let twitch: TwitchAuth
 /** Tests can swap in a fake app id, or blank it with READYUP_E2E_TWITCH_CLIENT_ID="" to see the unconfigured state. */
 const twitchClientId = (): string => (E2E && process.env.READYUP_E2E_TWITCH_CLIENT_ID !== undefined ? process.env.READYUP_E2E_TWITCH_CLIENT_ID : TWITCH_CLIENT_ID)
@@ -650,6 +652,43 @@ function registerIpc(): void {
     return true
   })
 
+  // ---- highlight videos (opt-in; clips encrypted, videos in the user's own folder, nothing sent) ----
+  handle(IPC.highlightsState, () => highlights.view())
+  handle(IPC.highlightsAdd, (_e, bytes, clip) => {
+    if (store.get().highlights.enabled !== true) return false
+    const ok = highlights.add(bytes, clip, Date.now())
+    log.add({ type: 'highlights.clip', data: { ok } })
+    return ok
+  })
+  handle(IPC.highlightsRead, (_e, id) => highlights.read(z.string().max(32).parse(id)))
+  handle(IPC.highlightsFinish, (_e, bytes, raw): HighlightsView | null => {
+    if (store.get().highlights.enabled !== true) return null
+    const folder = (E2E && process.env.READYUP_E2E_EXPORT_DIR) || join(app.getPath('videos'), 'LevelUp')
+    const video = highlights.finish(bytes, NewHighlightVideoSchema.parse(raw), folder, Date.now())
+    if (!video) return null
+    log.add({ type: 'highlights.made', data: { key: video.key, soFar: video.soFar } })
+    if (!mainWindow?.isFocused() && Notification.isSupported() && !E2E) {
+      const n = new Notification({ title: `Your ${video.title} video is ready`, body: 'Made on this PC from your own sets. Click to watch it.', silent: true })
+      n.on('click', focusMain)
+      n.show()
+    }
+    return highlights.view()
+  })
+  handle(IPC.highlightsVideo, (_e, id) => {
+    const path = highlights.videoPath(z.string().max(80).parse(id))
+    return path ? readFileSync(path) : null
+  })
+  handle(IPC.highlightsReveal, (_e, id) => {
+    const path = highlights.videoPath(z.string().max(80).parse(id))
+    if (path && !E2E) shell.showItemInFolder(path)
+    return path !== null
+  })
+  handle(IPC.highlightsDeleteClips, () => {
+    highlights.removeClips()
+    log.add({ type: 'highlights.clips_deleted', data: {} })
+    return highlights.view()
+  })
+
   // ---- flex check (opt-in, encrypted, local only) ----
   const flexView = (e: FlexEntry): FlexEntryView => ({ id: e.id, takenAt: e.takenAt, late: e.late, shot: e.shot })
   handle(IPC.flexList, () => ({ available: flex.available(), entries: flex.list().map(flexView) }))
@@ -819,6 +858,7 @@ function registerIpc(): void {
     history.clear()
     active.clear()
     flex.removeAll()
+    highlights.removeAll()
     prints.clear()
     soundPack.clear(null)
     rankStore.clear()
@@ -978,6 +1018,8 @@ app.whenReady().then(() => {
   history = new HistoryStore(app.getPath('userData'), warn)
   active = new ActiveSessionStore(app.getPath('userData'), warn)
   flex = new FlexStore(app.getPath('userData'), flexProtector)
+  highlights = new HighlightStore(app.getPath('userData'), flexProtector)
+  highlights.prune(Date.now())
   twitch = new TwitchAuth(
     twitchClientId(),
     app.getPath('userData'),

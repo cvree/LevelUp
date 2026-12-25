@@ -12,6 +12,7 @@ import { play, played, usePack as applyPack } from './sound'
 import { renderCue } from './cues'
 import { useStore, type Screen, type SettingsTab } from './store'
 import { startWidgetFeed } from './widget-feed'
+import { endFilm, filmHit, keepFilm, refreshHighlights, startHighlights } from './highlights'
 import { MatchListener } from '../engine/match-listen'
 
 const SETUP_VALID_MS = 7 * 24 * 3600_000
@@ -70,6 +71,7 @@ export async function boot(): Promise<void> {
   // plenty of time), so LevelUp sitting on the Lobby or in the tray stays light. Camera screens load it too.
   if (active && active.phase !== 'ready') warmSoon()
   startWidgetFeed(now)
+  void startHighlights()
   if (runtime.e2e) Object.assign(window, { __readyup: { engine, store: useStore, engineStore: useApp, controller: exported, listener, played, renderCue } })
 }
 
@@ -405,6 +407,7 @@ let readyTimer: number | null = null
 function onTally(t: TallyView): void {
   const a = get().active
   if (!a || a.phase !== 'move' || get().screen !== 'move') return
+  if (t.cameraCounted > a.move.cameraCounted) filmHit()
   const move = { ...a.move, cameraCounted: t.cameraCounted, clean: t.lastEvent ? cleanStep(a.move.clean ?? NO_RUN, t.lastEvent) : a.move.clean ?? NO_RUN }
   const next = { ...a, move }
   void persist(next)
@@ -452,10 +455,12 @@ async function goReady(): Promise<void> {
   const a = get().active
   if (!a || a.phase !== 'move') return
   const ready = markReady(a, now())
+  const footage = endFilm()
   await persist(ready)
   const gymBefore = gym()
   const history = await api().saveRecord(toRecord(ready, 'ready', now()))
   set({ history })
+  void keepFilm(footage, ready)
   const srNote = gymNews(gymBefore, gym())
   const head = get().challenges?.state.queue[0]
   let viewer: string | null = null
@@ -561,7 +566,8 @@ export async function logMatch(sessionId: string, result: 'win' | 'loss' | 'draw
 
 export async function deleteEverything(): Promise<void> {
   const settings = await api().deleteAllData('DELETE')
-  set({ settings, history: [], active: null, recovered: false })
+  set({ settings, history: [], active: null, recovered: false, freshVideo: null })
+  await refreshHighlights()
   applyMotion(settings)
   go('onboarding')
 }

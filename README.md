@@ -49,7 +49,7 @@ For Windows 10 and 11. There's an [arm64 version](https://github.com/cvree/Level
 
 ## Privacy
 
-- **Video is never saved, and never leaves your home network.** Frames are read in memory and dropped. The only video that travels is from your own phone to your own PC, if you use it as the camera.
+- **Video never leaves your home network, and nothing is saved unless you ask.** Frames are read in memory and dropped. Switch on highlight videos and LevelUp keeps the last three reps of each set, encrypted on your PC, to cut your weekly and monthly video. The only video that travels is from your own phone to your own PC, if you use it as the camera.
 - **No account and no telemetry.** Your history is a file on your PC.
 - **Integrations are off until you switch them on**, and each one says what it sends. The one exception is the update check, which asks GitHub for new versions and sends nothing about you.
 

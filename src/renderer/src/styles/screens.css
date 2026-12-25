@@ -95,6 +95,15 @@
 .cam-top { position: absolute; inset: 12px 12px auto 12px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; pointer-events: none; }
 .cam-top > * { pointer-events: auto; }
 .cam-status { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px; border-radius: 999px; background: rgba(12, 15, 21, .82); border: 1px solid rgba(238, 234, 226, .14); font-size: 13px; }
+.cam-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.film-mark { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: rgba(12, 15, 21, .82); border: 1px solid rgba(238, 234, 226, .14); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.film-mark span { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--mist); }
+.film-mark[data-on="true"] { border-color: var(--bad); }
+.film-mark[data-on="true"] span { background: var(--bad); border-color: var(--bad); animation: film-blink 1.4s ease-in-out infinite; }
+:root[data-motion="reduced"] .film-mark span { animation: none; }
+@keyframes film-blink { 50% { opacity: .35; } }
+.highlights-offer > span:last-child { flex: none; }
+.highlights-copy { text-align: left; }
 .cam-status strong { font-weight: 700; white-space: nowrap; }
 .cam-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--mist); flex: none; }
 .cam-status[data-tracking="ok"] .cam-dot { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in oklab, var(--ok) 25%, transparent); }

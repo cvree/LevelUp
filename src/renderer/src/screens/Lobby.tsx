@@ -6,6 +6,7 @@ import { useStore } from '../state/store'
 import { CoachLine } from '../ui/CoachLine'
 import { RankEmblem } from '../ui/RankEmblem'
 import { Fighter } from '../ui/Fighter'
+import { HighlightsBanner, HighlightsSheet } from '../ui/Highlights'
 import { RecapSheet } from '../ui/RecapSheet'
 import { ShareCardSheet } from '../ui/ShareCardSheet'
 import { UpdateBanner } from '../ui/Updates'
@@ -20,6 +21,7 @@ export function Lobby(): React.JSX.Element {
   const history = useStore((s) => s.history)
   const [sharing, setSharing] = useState(false)
   const [recapping, setRecapping] = useState(false)
+  const [watching, setWatching] = useState(false)
   const t = C.now()
   const week = weekTotals(history, t)
   const progress = progressState(history, t, settings.dailyQuota)
@@ -42,6 +44,7 @@ export function Lobby(): React.JSX.Element {
     h: () => C.go('history'),
     e: () => C.go('settings'),
     r: () => setRecapping(true),
+    v: () => setWatching(true),
     t: () => C.go('season')
   }, ['Enter'])
 
@@ -55,6 +58,7 @@ export function Lobby(): React.JSX.Element {
       <section className="lobby">
         <ChallengeBanner />
         <UpdateBanner />
+        <HighlightsBanner onWatch={() => setWatching(true)} />
         <p className="eyebrow">{partOfDay(t)}</p>
         <CoachLine />
 
@@ -120,9 +124,11 @@ export function Lobby(): React.JSX.Element {
         <div className="row">
           <button className="btn ghost small share-btn" onClick={() => setSharing(true)} data-testid="share-open">Make a share card</button>
           <button className="btn ghost small" onClick={() => setRecapping(true)} data-testid="recap-open" aria-keyshortcuts="R">Weekly recap clip</button>
+          <button className="btn ghost small" onClick={() => setWatching(true)} data-testid="highlights-open" aria-keyshortcuts="V">Highlight videos</button>
           <button className="btn ghost small" onClick={() => C.go('flex')} data-testid="flex-open">{settings.flexCheck.enabled ? 'Flex timeline' : 'Flex check'}</button>
         </div>
         <ShareCardSheet open={sharing} onClose={() => setSharing(false)} />
+        <HighlightsSheet open={watching} onClose={() => setWatching(false)} />
         <RecapSheet open={recapping} onClose={() => setRecapping(false)} />
       </aside>
       </div>

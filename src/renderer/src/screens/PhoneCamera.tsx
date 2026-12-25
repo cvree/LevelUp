@@ -75,7 +75,7 @@ export function PhoneHelp({ open, onClose }: { open: boolean; onClose: () => voi
           </div>
         </div>
       )}
-      <p className="fine">The picture goes straight from your phone to this PC on your home network. It's never saved and never goes online. A new pairing code (Settings → Phone) unpairs every phone.</p>
+      <p className="fine">The picture goes straight from your phone to this PC on your home network. It never goes online, and nothing is saved unless you switch on highlight videos. A new pairing code (Settings → Phone) unpairs every phone.</p>
       {p.enabled && (
         <details className="phone-other">
           <summary>Not connecting?</summary>

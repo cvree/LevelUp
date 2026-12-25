@@ -1,7 +1,8 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { isFlexShotId, type FlexShotId } from '@readyup/session'
+import { open, seal } from './seal'
 import { writeFileAtomic } from './storage'
 
 /**
@@ -78,11 +79,7 @@ export class FlexStore {
 
   save(jpeg: Buffer, takenAt: number, late: boolean, shot: FlexShotId | null = null): FlexEntry {
     if (!this.available()) throw new Error('Encryption is not available on this PC')
-    const key = this.getKey()
-    const iv = randomBytes(12)
-    const cipher = createCipheriv('aes-256-gcm', key, iv)
-    const body = Buffer.concat([cipher.update(jpeg), cipher.final()])
-    const blob = Buffer.concat([iv, cipher.getAuthTag(), body])
+    const blob = seal(this.getKey(), jpeg)
     const id = `${Math.round(takenAt)}${late ? '-late' : ''}${shot ? `-${shot}` : ''}`
     writeFileAtomic(join(this.dir, `${id}${EXT}`), blob)
     return { id, takenAt: Math.round(takenAt), late, shot, bytes: blob.length }
@@ -92,10 +89,7 @@ export class FlexStore {
     if (!ID.test(id)) return null
     const file = join(this.dir, `${id}${EXT}`)
     if (!existsSync(file)) return null
-    const blob = readFileSync(file)
-    const decipher = createDecipheriv('aes-256-gcm', this.getKey(), blob.subarray(0, 12))
-    decipher.setAuthTag(blob.subarray(12, 28))
-    return Buffer.concat([decipher.update(blob.subarray(28)), decipher.final()])
+    return open(this.getKey(), readFileSync(file))
   }
 
   remove(id: string): boolean {

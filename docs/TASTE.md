@@ -92,6 +92,7 @@ summaries of their taste from other chats; screenshots described in words._
 
 Lasting preferences from PR reviews, newest first. Format: `YYYY-MM-DD · rule · (PR link)`.
 
+- 2026-12-25 · Your own sets become something to watch: "YES auto record get a fun video at the end of week / month. turn off or on." It makes itself, and one switch controls it. · ([PR 49](https://github.com/cvree/LevelUp/pull/49))
 - 2026-12-25 · Sound carries the reward: "utterly give the user maximum dopamine with the sfx and visual experience. the visual experience is relatively satisfying. audio is not." Hits are layered, build through the set and land with the picture. · ([PR 47](https://github.com/cvree/LevelUp/pull/47))
 - 2026-12-24 · Sound is part of the fun: "the site needs some audio effects that are fun. and enhance the user experience. add to my joy. add to the fun." Only sounds LevelUp made itself ship with it; anyone can swap in their own files. · ([PR 43](https://github.com/cvree/LevelUp/pull/43))
 - 2026-12-24 · No study or focus timer: "this focus stuff has to go. terrible. not intuitive." Home is about sets and games. And one clear choice

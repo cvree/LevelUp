@@ -1,6 +1,6 @@
 # LevelUp privacy policy
 
-_Last updated: 24 December 2026_
+_Last updated: 25 December 2026_
 
 LevelUp runs on your PC. It has no account, no servers of its own, no analytics and no ads. Nothing about you is
 sold or shared, because nothing about you is collected.
@@ -9,7 +9,13 @@ sold or shared, because nothing about you is collected.
 
 - **Camera.** LevelUp uses your webcam to count reps, to take a flex check photo when you ask for one, and to notice you
   getting into position when an alarm rings (if hands-free is on). Video is read in memory, frame by frame, and thrown away. It is
-  never saved, never recorded and never sent anywhere. The only picture it can keep is a flex check photo, below.
+  never sent anywhere. LevelUp keeps pictures or video only if you switch on highlight videos or flex check photos, below.
+- **Highlight videos (off unless you switch them on).** While this is on, LevelUp films the last three reps of each set and
+  makes you a video at the end of the week and the month. A mark on the camera picture shows when it films. It records no
+  sound. You can choose to keep only the drawn bones, without the camera picture. The clips are encrypted on your PC with a
+  key Windows protects for your account, and deleted once no coming video needs them: after 45 days at the latest, checked when
+  LevelUp starts and when it saves a clip. You can also delete them in Settings. Finished videos are normal, unencrypted files in your Videos folder,
+  under LevelUp. Nothing is uploaded; a video only goes somewhere if you share it.
 - **Your progress.** Settings, ready-check history, XP, streaks and your fighter are saved as files in LevelUp's own
   folder on your PC.
 - **Flex check photos (off unless you switch them on).** Encrypted on your PC with a key Windows protects for your
@@ -30,7 +36,7 @@ sold or shared, because nothing about you is collected.
   numbers go in only if you tick them.
 
 Settings → Delete everything removes all of it, signs LevelUp out of Twitch and unpairs your phones. Files you exported or
-saved yourself stay where you put them. Uninstalling the Microsoft Store copy removes it too (the GitHub installer keeps it, so reinstalling picks up where you left off).
+saved yourself stay where you put them, and finished highlight videos stay in your Videos folder. Uninstalling the Microsoft Store copy removes it too (the GitHub installer keeps it, so reinstalling picks up where you left off).
 
 ## What leaves your PC, and only if you switch it on
 
@@ -40,7 +46,7 @@ saved yourself stay where you put them. Uninstalling the Microsoft Store copy re
 | Discord status | Yes | The Discord app on your PC (local pipe) | Text only: phase, rep count, level, streak |
 | Stream widget | Yes | Only your own PC (`127.0.0.1`), for OBS or Streamlabs | Text and the fighter drawing |
 | Phone view | Yes | Only phones on your home network that scanned the pairing QR code (the phone asks your PC; nothing goes to the internet) | Text only: phase, reps, quota, streak, level, fighter sizes |
-| Phone camera | Yes | Only a phone on your home network that scanned the camera's own QR code. HTTPS with a certificate LevelUp makes on your PC; video goes phone to PC directly (WebRTC, no STUN/TURN servers, so it can't leave your network) | Your PC receives the phone's camera picture, used live for counting and never saved. The PC sends back only the connection handshake |
+| Phone camera | Yes | Only a phone on your home network that scanned the camera's own QR code. HTTPS with a certificate LevelUp makes on your PC; video goes phone to PC directly (WebRTC, no STUN/TURN servers, so it can't leave your network) | Your PC receives the phone's camera picture, used live for counting and saved only by highlight videos, if you switch them on. The PC sends back only the connection handshake |
 | Overwatch rank | Yes (you can pick your rank yourself instead) | `overwatch.blizzard.com` | Your BattleTag, to open your public career page |
 | Updates (GitHub installer only) | No (switch off in Settings → Updates) | `github.com` | Nothing about you: it asks whether there's a newer version |
 

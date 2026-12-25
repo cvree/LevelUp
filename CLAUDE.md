@@ -25,7 +25,9 @@ connected (phone, Discord, Twitch, Arduino) without giving up privacy.
    nothing. XP, ranks and the fighter follow the same rule. One rep is one count: guard against double counts first.
 6. **Local by default.** No network at runtime unless the user switches an integration on. Each integration
    says exactly what it sends, talks only to the hosts it names, and lives in the main process behind typed IPC.
-   Video never leaves the user's network and is never written to disk. Twitch/Discord only ever receive text.
+   Video never leaves the user's network and is never written to disk, with one exception below. Twitch/Discord only ever receive text.
+   Highlight videos (cv, 2026-12-25: "auto record ... turn off or on") may film the last reps of a set, only while the user has
+   switched them on: off by default, a visible Filming mark, no sound, encrypted clips deleted once used, never uploaded.
    One owner-approved exception (2026-12-18): auto-update is on by default. It talks only to GitHub Releases,
    sends nothing about the user, and is switched off in Settings → Updates.
 
