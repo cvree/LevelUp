@@ -2,6 +2,12 @@ import { CueThrottle, countCue, missCue, type ExerciseDefinition, type RepEvent 
 import { play } from './sound'
 
 const throttle = new CueThrottle()
+let hush: (() => void) | null = null
+/** Stops the last-rep buildup: the rep landed, or you left the set. */
+export function endBuildup(): void {
+  hush?.()
+  hush = null
+}
 
 /** An on-device voice in the app's language. Voices that need the internet are never used. */
 function pickVoice(): SpeechSynthesisVoice | null {
@@ -29,10 +35,13 @@ export function speak(text: string): boolean {
 /** One rep, out loud: the count, or what to change. `clean` is how many in a row were clean. Falls back to tones when this PC has no voice. */
 export function callRep(e: RepEvent, total: number, target: number, def: ExerciseDefinition, on: { voice: boolean; sound: boolean }, clean = 0): void {
   const counted = e.outcome === 'counted'
+  // One rep to go: tension from here, cut off by the rep that ends it. A miss starts it over.
+  endBuildup()
+  if (on.sound && target > 2 && target - total === 1) hush = play('buildup', { soft: on.voice })
   if (counted && on.sound) {
     // Every fifth clean rep in a row gets the bigger sound. The last rep leaves the stage to the finish.
-    if (clean > 0 && clean % 5 === 0 && total < target) play('streak', { soft: on.voice })
-    else play('rep', { rep: { n: total, target }, soft: on.voice })
+    if (clean > 0 && clean % 5 === 0 && total < target) play('streak', { rep: { n: total, target, clean }, soft: on.voice })
+    else play('rep', { rep: { n: total, target, clean }, soft: on.voice })
   }
   const cue = counted ? countCue(total, target) : missCue(e.reason, def)
   if (on.voice && cue !== null) {

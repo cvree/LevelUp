@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
 import { PLACEMENT_MATCHES, formatGymRank, gymRank, GEAR_LEVELS, MUSCLE_MEMORY, decayOf, peakOf, fighterState, newParts, progressState, type FighterState, type MuscleGroup } from '@readyup/session'
 import * as C from '../state/controller'
+import { play } from '../state/sound'
 import { useStore } from '../state/store'
 import { Fighter } from '../ui/Fighter'
 import { LevelUpBurst } from '../ui/LevelUpBurst'
@@ -63,6 +64,9 @@ export function RankGain({ history, sessionId, quota, reduced }: { history: Retu
   const before = gymRank(history.filter((r) => r.id !== sessionId), t, quota)
   const ev = after.events.find((e) => e.sessionId === sessionId)
   const shown = useCountUp(ev?.delta ?? 0, reduced)
+  // The ticks run exactly as long as the number does. Reduced motion lands on the number, so there's nothing to tick.
+  const gained = (ev?.delta ?? 0) > 0 && !reduced
+  useEffect(() => (gained ? play('tally') : undefined), [gained])
   if (!ev) return null
   if (ev.kind === 'unranked') return <p className="fine rank-gain-unranked" data-testid="rank-gain">Override: played unranked, so your gym rank stays honest.</p>
   const sign = ev.delta >= 0 ? '+' : '−'

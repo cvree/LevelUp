@@ -115,3 +115,27 @@ input, select, textarea { border-radius: var(--radius); }
 @keyframes back-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 :root[data-motion="reduced"] .hud-clean { animation: none; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .hud-clean { animation: none; } }
+
+/* The set heats up: the picture's edge glows more with every layer the sound gains. */
+.camview[data-heat]::before { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; opacity: 0; transition: opacity 400ms; box-shadow: inset 0 0 90px 4px color-mix(in srgb, var(--gold) 55%, transparent); }
+.camview[data-heat="1"]::before { opacity: .25; }
+.camview[data-heat="2"]::before { opacity: .5; }
+.camview[data-heat="3"]::before { opacity: .8; }
+.camview[data-heat="4"]::before { opacity: 1; box-shadow: inset 0 0 110px 8px color-mix(in srgb, var(--hype) 55%, transparent); }
+/* Deep enough: the ring fills in with the click, and lets go when you come up. */
+.hud-count { transition: box-shadow 120ms, transform 120ms; }
+.cam-hud[data-deep="true"] .hud-count { box-shadow: 0 0 0 5px var(--gold), 0 0 60px -4px var(--gold); transform: scale(.94); }
+/* The hit: one ring out from the count for every counted rep. */
+.hud-ring { position: absolute; inset: 0; border-radius: 50%; border: 4px solid var(--gold); pointer-events: none; animation: hud-ring 520ms cubic-bezier(.1,.7,.3,1) both; }
+.camview:is([data-heat="3"], [data-heat="4"]) .hud-ring { border-color: var(--hype); border-width: 6px; }
+@keyframes hud-ring { from { transform: scale(.9); opacity: 1; } to { transform: scale(2.1); opacity: 0; } }
+/* Sparks land on the drop, 200 ms in. */
+.setdone { position: relative; }
+.set-sparks { position: absolute; left: 30%; top: 30%; z-index: 0; pointer-events: none; }
+.set-sparks i { animation-delay: 200ms; }
+:root[data-motion="reduced"] :is(.hud-ring, .hud-count) { animation: none; transition: none; transform: none; }
+:root[data-motion="reduced"] .hud-ring { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .hud-ring { display: none; }
+  :root:not([data-motion="full"]) .hud-count { transition: none; transform: none; }
+}
