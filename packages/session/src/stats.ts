@@ -10,7 +10,6 @@ export function localDayKey(t: number): string {
 
 export interface WeekTotals {
   readyChecks: number
-  focusMs: number
   /** Camera-counted reps only, by exercise id. Corrections and self-reported reps are excluded. */
   cameraReps: Record<string, number>
   corrections: number
@@ -21,11 +20,10 @@ export interface WeekTotals {
 
 export function weekTotals(records: readonly SessionRecord[], now: number): WeekTotals {
   const from = now - 7 * DAY
-  const t: WeekTotals = { readyChecks: 0, focusMs: 0, cameraReps: {}, corrections: 0, overrides: 0, gameSessions: 0, matchesLogged: 0 }
+  const t: WeekTotals = { readyChecks: 0, cameraReps: {}, corrections: 0, overrides: 0, gameSessions: 0, matchesLogged: 0 }
   for (const r of records) {
     if (r.completedAt < from) continue
     if (r.status === 'ready') t.readyChecks++
-    t.focusMs += r.focus.measuredMs
     t.cameraReps[r.move.exerciseId] = (t.cameraReps[r.move.exerciseId] ?? 0) + r.move.cameraCounted
     t.corrections += r.move.corrections.length
     if (r.move.override) t.overrides++
@@ -73,7 +71,6 @@ export interface CareerTotals {
   /** Finished sets with at least one camera-counted rep. */
   sets: number
   flawless: number
-  focusMs: number
   bestDay: number
   wins: number
   losses: number
@@ -81,7 +78,7 @@ export interface CareerTotals {
 
 /** Everything you've done, camera-counted reps only. */
 export function careerTotals(records: readonly SessionRecord[]): CareerTotals {
-  const c: CareerTotals = { reps: 0, sets: 0, flawless: 0, focusMs: 0, bestDay: 0, wins: 0, losses: 0 }
+  const c: CareerTotals = { reps: 0, sets: 0, flawless: 0, bestDay: 0, wins: 0, losses: 0 }
   const days = new Map<string, number>()
   for (const r of records) {
     const n = r.move.cameraCounted
@@ -90,7 +87,6 @@ export function careerTotals(records: readonly SessionRecord[]): CareerTotals {
     c.reps += n
     if (r.status === 'ready' && n > 0) c.sets++
     if (isFlawless(r.move)) c.flawless++
-    c.focusMs += r.focus.measuredMs
     for (const m of r.matches) {
       if (m.result === 'win') c.wins++
       else if (m.result === 'loss') c.losses++
@@ -100,16 +96,7 @@ export function careerTotals(records: readonly SessionRecord[]): CareerTotals {
   return c
 }
 
-/** A set on its own, with no focus block before it. */
+/** No study timer before it: every set since 2026-12-24, and the sets between games before that. */
 export function isSetOnly(r: SessionRecord): boolean {
   return r.focus.targetMs === 0
-}
-
-/** Sets in a row without a focus block before Home leads with the set. */
-export const SETS_BEFORE_LEAD = 3
-
-/** What Home leads with: the set for somebody whose latest sessions were all sets, focus for everybody else. */
-export function homeLead(records: readonly SessionRecord[]): 'focus' | 'set' {
-  const last = [...records].sort((a, b) => b.completedAt - a.completedAt).slice(0, SETS_BEFORE_LEAD)
-  return last.length === SETS_BEFORE_LEAD && last.every(isSetOnly) ? 'set' : 'focus'
 }

@@ -10,7 +10,6 @@ export const IPC = {
   openCameraSettings: 'platform:open-camera-settings',
   openStartupSettings: 'platform:open-startup-settings',
   notify: 'platform:notify',
-  powerEvent: 'platform:power',
   historyList: 'history:list',
   historyAdd: 'history:add',
   historyAddMatch: 'history:add-match',

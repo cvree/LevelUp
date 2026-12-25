@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { exerciseById } from '@readyup/exercise'
-import { PLACEMENT_MATCHES, formatGymRank, gymRank, GEAR_LEVELS, MUSCLE_MEMORY, decayOf, peakOf, fighterState, newParts, formatClock, progressState, type FighterState, type MuscleGroup } from '@readyup/session'
+import { PLACEMENT_MATCHES, formatGymRank, gymRank, GEAR_LEVELS, MUSCLE_MEMORY, decayOf, peakOf, fighterState, newParts, progressState, type FighterState, type MuscleGroup } from '@readyup/session'
 import * as C from '../state/controller'
 import { useStore } from '../state/store'
 import { Fighter } from '../ui/Fighter'
@@ -8,7 +8,7 @@ import { LevelUpBurst } from '../ui/LevelUpBurst'
 import { RankEmblem, SrBar } from '../ui/RankEmblem'
 import { ShareCardSheet } from '../ui/ShareCardSheet'
 import { Kbd, ReadyCheck, Shell, useKeys } from '../ui/kit'
-import { moveSummary, slotsFor, taskWord } from './common'
+import { moveSummary, slotsFor } from './common'
 
 /** The completion moment: brief (≤ 1.1 s), never blocks Enter, with an equally deliberate reduced-motion version. */
 export function Ready(): React.JSX.Element {
@@ -25,18 +25,19 @@ export function Ready(): React.JSX.Element {
   }, [])
   if (!active) return <Shell title="Ready"><p className="lead">Loading…</p></Shell>
   const unit = exerciseById(active.move.exerciseId).copy.unit
+  const day = progressState(history, C.now(), settings.dailyQuota)
   const repsLine = active.move.override ? (active.move.override.choice === 'skip' ? 'set skipped' : 'override') : 'camera-counted'
   return (
     <Shell title="Ready">
       <section className={`ready ${reduced ? 'calm' : 'animate'}`}>
-        <ReadyCheck {...slotsFor(settings, active, C.now())} lockIn />
+        <ReadyCheck {...slotsFor(settings, active)} lockIn />
         <h1 className="readyword">READY<em>.</em></h1>
         <div className="ready-grid">
         <div>
         <dl className="summary">
-          <div><dt>{formatClock(active.focus.accumulatedMs)}</dt><dd>focused{active.focus.endedEarly ? ' (ended early)' : ''}</dd></div>
-          <div><dt>{active.task || 'Focus'}</dt><dd>{taskWord(active.taskResult)}</dd></div>
           <div><dt>{active.move.override ? 0 : active.move.cameraCounted}</dt><dd>{unit}, {repsLine}</dd></div>
+          <div><dt>{day.today.reps}/{day.quota}</dt><dd>reps today</dd></div>
+          {day.streak > 0 && <div><dt>{day.streak}</dt><dd>day streak</dd></div>}
         </dl>
         {(active.move.override || active.move.corrections.length > 0) && <p className="fine">{moveSummary(active.move)}</p>}
         <RankGain history={history} sessionId={active.id} quota={settings.dailyQuota} reduced={reduced} />

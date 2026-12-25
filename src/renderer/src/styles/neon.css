@@ -2,7 +2,7 @@
    Text, numerals and controls stay level; only slot edges slant (3°). */
 
 /* Display type: Chakra Petch, uppercase. */
-.display, .h1, .h2, .readyword, .wordmark, .rc-v, .summary dt, .fighter-level, .streak strong, .xp-gain, .timer, .big-count, .hud-n {
+.display, .h1, .h2, .readyword, .wordmark, .rc-v, .summary dt, .fighter-level, .streak strong, .xp-gain, .big-count, .hud-n {
   font-family: var(--display); text-transform: uppercase; font-weight: 700; letter-spacing: .01em; font-stretch: normal; font-variation-settings: normal;
 }
 .display { line-height: .95; letter-spacing: 0; }

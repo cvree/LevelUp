@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launch, toLobby } from './app'
+import { launch, startSet, toLobby } from './app'
 import { syntheticScreen } from '../packages/sim/src/screens'
 import { syntheticSound } from '../packages/sim/src/sounds'
 
@@ -104,13 +104,12 @@ test('VALORANT: never rings mid-match, rings when the match ends, and Home says 
   }
 })
 
-test('the alarm never interrupts a focus block', async () => {
+test('the alarm never rings over a set under way', async () => {
   const { app, win } = await launch({ env: { READYUP_E2E_WORK_MS: '3000' } })
   try {
     await toLobby(win)
-    // Focus first, then the work loop: its clock runs from launch, so on a slow start it could ring before Enter.
-    await win.keyboard.press('Enter')
-    await expect(win.locator('.focus')).toBeVisible()
+    // The set first, then the work loop: its clock runs from launch, so on a slow start it could ring before Enter.
+    await startSet(win)
     await win.evaluate((p) => (window as unknown as Ctl).__readyup.controller.updateSettings(p), coachRules({ ringWithoutGame: true }))
     await win.waitForTimeout(4000)
     await expect(win.locator('.alarm')).toHaveCount(0)

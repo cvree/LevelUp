@@ -177,6 +177,10 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
   sound: set time (a loss has its own), snooze, the camera seeing you, back to your game, a chat challenge, switches, changing screens, set start, each rep (the notes climb), five clean in a row, a rep that didn't count, set done, rank up, game launch,
   a skipped set and the quit hold (a heartbeat). LevelUp draws them all itself. On by default, one switch, one volume. The sound board in Settings plays
   each one and takes your own files for any moment (up to four take turns), or a whole pack (`.levelup-sounds`).
+- [~] **No more focus timer.** ([PR 44](https://github.com/cvree/LevelUp/pull/44)) cv (2026-12-24): "this focus stuff has to go. terrible. not intuitive." The study timer, the
+  "What are you studying?" field and the did-you-finish question are gone from the app, the widget, the phone page, Discord and the website. Home is one
+  big set; with a game picked it ends in Launch. Old study time, XP and SR stay in history; a study session left open by an older version opens at its
+  set. Setup asks to start with your PC, and "Only when I open it" sits under "Other ways to start".
 - [~] **Feels finished.** ([PR 41](https://github.com/cvree/LevelUp/pull/41)) cv (2026-12-24): "be a finished project that amazes me". A polish pass over the whole app.
   Settings is six short tabs (1 to 6) instead of one 4,300 px page. History is a match history: lifetime reps, twelve weeks of days, and each
   set with its Victory or Defeat, reps and SR. Rank is in the main navigation. Home leads with a set you owe, or with the set when your last three
@@ -224,7 +228,7 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
   anti-cheat isn't touched. Read and save the original value first; restore on completion, on app exit and at
   startup after a crash. Opt-in per game with a clear warning. (S)
 - [~] **One game per ready check.** (Overwatch first, with the FPS lock below) cv (2026-12-16): "after you play a game you should have to unlock the next
-  game." When the launched game closes, the ready check resets: the next launch needs a new Focus + Move.
+  game." When the launched game closes, the ready check resets: the next launch needs a new set.
   LevelUp notices the game exiting (process watch, no admin) and shows "Game over. Earn the next one." Skipping
   the set still lets you play, with the FPS cap once it exists. (M)
 - [~] **FPS lock, no-admin route, slice 1: settings-file editors.** ([PR 1](https://github.com/cvree/LevelUp/pull/1))

@@ -74,3 +74,18 @@ export async function waitForTracking(win: Page): Promise<void> {
     return /Inference\s*\d/.test(panel)
   }, undefined, { timeout: 60_000 })
 }
+
+/** Picks a game, so Home's set is a ready check: the set, then the Ready screen and its Launch button. */
+export async function pickGame(win: Page): Promise<void> {
+  await win.evaluate(() => {
+    const c = (window as unknown as { __readyup: { controller: { updateSettings(p: object): Promise<unknown> } } }).__readyup.controller
+    return c.updateSettings({ games: [{ id: 'ow', name: 'Overwatch 2', kind: 'url', target: 'battlenet://Pro' }], routine: { focusMinutes: 25, exerciseId: 'push_up', reps: 10, gameId: 'ow' } })
+  })
+}
+
+/** From Home, Enter starts the set. The first one goes through camera setup, which this passes by. */
+export async function startSet(win: Page): Promise<void> {
+  await win.keyboard.press('Enter')
+  await win.getByRole('button', { name: 'Continue anyway' }).click()
+  await win.getByTestId('move-total').waitFor()
+}

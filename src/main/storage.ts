@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  ActiveSessionSchema, HistorySchema, LaunchSchema, MatchSchema, SessionRecordSchema, recoverSession, pauseTimer,
+  ActiveSessionSchema, HistorySchema, LaunchSchema, MatchSchema, SessionRecordSchema, recoverSession,
   type ActiveSession, type History, type SessionRecord
 } from '@readyup/session'
 import { DEFAULT_SETTINGS, SettingsPatchSchema, SettingsSchema, migrateSettings, type Settings, type SettingsPatch } from '../shared/ipc'
@@ -156,7 +156,7 @@ export class ActiveSessionStore {
     this.path = join(dir, 'active-session.json')
   }
 
-  /** Loads the snapshot. A timer that was still running (crash) only counts time up to its last save. */
+  /** Loads the snapshot. One saved during the old study timer opens at its set. */
   load(): ActiveSession | null {
     const raw = readJson(this.path, this.onWarning)
     if (raw === undefined) return null
@@ -165,28 +165,12 @@ export class ActiveSessionStore {
       quarantine(this.path, this.onWarning, 'unrecognised format')
       return null
     }
-    const recovered = recoverSession(parsed.data)
-    // Persist the recovery so a second crash can't count the same stretch twice.
-    if (recovered !== parsed.data && recovered.focus.runningSince !== parsed.data.focus.runningSince) {
-      writeFileAtomic(this.path, JSON.stringify(recovered))
-    }
-    return recovered
+    return recoverSession(parsed.data)
   }
 
   save(active: unknown): void {
     const a = ActiveSessionSchema.parse(active)
     writeFileAtomic(this.path, JSON.stringify(a))
-  }
-
-  /** On a clean quit, pause a running focus timer at the moment of quitting. */
-  pauseForQuit(now: number): void {
-    const raw = readJson(this.path, this.onWarning)
-    const parsed = raw === undefined ? null : ActiveSessionSchema.safeParse(raw)
-    if (!parsed || !parsed.success) return
-    const a = parsed.data
-    if (a.phase === 'focus' && a.focus.runningSince !== null) {
-      writeFileAtomic(this.path, JSON.stringify({ ...a, focus: pauseTimer(a.focus, now, 'quit'), savedAt: now }))
-    }
   }
 
   clear(): void {

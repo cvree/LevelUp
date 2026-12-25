@@ -67,8 +67,7 @@ export function Onboarding(): React.JSX.Element {
           { key: 'time', title: 'On a timer', note: 'Waits for your match to end', on: rings('time'), pick: () => setCoach({ ringOn: 'time' }) }
         ]
         : step === 4 ? [
-            { key: 'auto', title: 'Start with my PC', note: 'Hidden. Nothing opens', on: settings.autoStart, pick: () => void C.updateSettings({ autoStart: true }) },
-            { key: 'manual', title: 'Only when I open it', note: 'No alarms until you do', on: !settings.autoStart, pick: () => void C.updateSettings({ autoStart: false }) }
+            { key: 'auto', title: 'Start with my PC', note: 'Hidden. Nothing opens', on: settings.autoStart, pick: () => void C.updateSettings({ autoStart: true }) }
           ]
           : step === 5 ? [
               { key: 'webcam', title: 'My webcam', note: 'If it can see your whole body', on: !settings.phoneCamera.enabled, pick: () => void C.updateSettings({ phoneCamera: { ...settings.phoneCamera, enabled: false } }) },
@@ -164,6 +163,11 @@ export function Onboarding(): React.JSX.Element {
               <p className="lead">LevelUp waits by the clock until it's set time. Can't see the icon? Click the small arrow next to the clock.</p>
               {cards('Starting LevelUp')}
               <p className="fine">Closing the window keeps it there. To really quit, right-click the icon, choose Quit and hold <span className="mono">Q</span>. It takes a moment on purpose.</p>
+              {/* Kept out of the way on purpose (cv, 2026-12-24): most people want the first one. Already picked, it stays in view. */}
+              <details className="onb-more quiet-choice" open={!settings.autoStart || undefined}>
+                <summary>Other ways to start</summary>
+                <label className="check"><input type="radio" name="onb-4" checked={!settings.autoStart} onChange={() => void C.updateSettings({ autoStart: false })} data-testid="only-when-opened" /> Only when I open it. No alarms until you do.</label>
+              </details>
             </>
           )}
           {step === 5 && (
@@ -172,7 +176,7 @@ export function Onboarding(): React.JSX.Element {
               <p className="lead">Stand the camera at your side, low, and step back until all of you is in the picture.</p>
               {cards('Camera')}
               <p className="fine" data-testid="safety-note">Clear some floor first. Stop if something hurts or you feel dizzy, and if you have an injury or a health condition, ask a doctor before you start.</p>
-              <p className="fine">Windows may ask to use the camera. Pictures are read on this PC and dropped right away. Studying instead? Home has a focus timer that ends in the same set.</p>
+              <p className="fine">Windows may ask to use the camera. Pictures are read on this PC and dropped right away.</p>
             </>
           )}
         </section>

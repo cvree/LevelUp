@@ -3,6 +3,7 @@ import { z } from 'zod'
 /** Single source of truth for session data, shared by the UI, the main process and storage. */
 
 export const RoutineSchema = z.object({
+  /** Unused since the study timer went (2026-12-24). Kept so saved settings and history still read. */
   focusMinutes: z.number().int().min(1).max(240),
   exerciseId: z.string().min(1).max(40),
   reps: z.number().int().min(1).max(200),
@@ -18,6 +19,7 @@ export const PauseSchema = z.object({
   reason: z.enum(['user', 'sleep', 'quit', 'crash'])
 })
 
+/** The study timer of older versions. New sessions carry a finished zero. */
 export const FocusTimerSchema = z.object({
   targetMs: z.number().min(0),
   /** Measured time from finished running stretches. */
@@ -29,7 +31,6 @@ export const FocusTimerSchema = z.object({
   endedEarly: z.boolean(),
   pauses: z.array(PauseSchema).max(500)
 })
-export type FocusTimerState = z.infer<typeof FocusTimerSchema>
 
 export const CorrectionSchema = z.object({ t: z.number(), delta: z.union([z.literal(1), z.literal(-1)]), cameraCountAtTime: z.number().int() })
 
@@ -73,6 +74,7 @@ export const ActiveSessionSchema = z.object({
   savedAt: z.number(),
   routine: RoutineSchema,
   task: z.string().max(200),
+  /** 'focus' and 'review' are only ever read, from a session an older version saved (see recoverSession). */
   phase: z.enum(['focus', 'review', 'move', 'ready']),
   focus: FocusTimerSchema,
   taskResult: TaskResultSchema,

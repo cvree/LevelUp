@@ -31,6 +31,8 @@ test('a set sounds like a set: the alarm, start, every rep, five clean in a row,
     await win.evaluate(async () => {
       const { controller, store } = (window as unknown as W).__readyup
       await controller.updateSettings({ lastSetupOkAt: Date.now(), voice: false, routine: { focusMinutes: 25, exerciseId: 'push_up', reps: 7, gameId: null } })
+      // The coach answers the settings change first; then the alarm screen stays put.
+      await new Promise((r) => setTimeout(r, 500))
       store.setState({ screen: 'alarm' })
     })
     await expect.poll(() => played(win)).toContain('alarm')

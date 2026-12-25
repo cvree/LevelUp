@@ -442,7 +442,7 @@ export function Move(): React.JSX.Element {
   const say = camera.status === 'live' || useApp.getState().source === 'sim' ? (recent ?? hint) : 'Waiting for the camera.'
 
   return (
-    <Shell title={`${total} of ${active.move.target} ${def.copy.unit}`} {...(isQuickSet(active) ? {} : { bar: <ReadyCheck {...slotsFor(settings, active, C.now())} size="slim" /> })}>
+    <Shell title={`${total} of ${active.move.target} ${def.copy.unit}`} {...(isQuickSet(active) ? {} : { bar: <ReadyCheck {...slotsFor(settings, active)} size="slim" /> })}>
       <section className="move">
         <div className="move-cam"><CameraView onSkip={() => setSkipOpen(true)} hud={{ count: total, target: active.move.target, unit: def.copy.unit, hint: say, clean }} /></div>
         <aside className="move-side" aria-label="Count">

@@ -10,7 +10,7 @@ test('auto-update is on by default: downloads quietly, then Restart now installs
     await expect(win.getByRole('heading', { name: 'Keep LevelUp up to date?' })).toHaveCount(0)
     // Home stays about the next action: the update is one calm line with its own button.
     await expect(win.getByTestId('update-banner')).toContainText('LevelUp 0.9.0 is ready', { timeout: 10_000 })
-    await expect(win.getByRole('button', { name: /Start focus/ })).toBeVisible()
+    await expect(win.getByTestId('just-a-set')).toBeVisible()
     await openSettings(win, 'App and data')
     await expect(win.getByTestId('autoupdate')).toBeChecked()
     await expect(win.getByTestId('update-status')).toContainText('LevelUp 0.9.0 is downloaded')

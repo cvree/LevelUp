@@ -4,8 +4,8 @@ How to work on this repo. Read this, `docs/TASTE.md` and `docs/ROADMAP.md` befor
 
 ## What this is
 
-**LevelUp** (being renamed from Ready Up) is a Windows desktop app that turns study and exercise into a
-**ready check** before gaming: **Focus** (measured timer) → **Move** (camera-counted reps) → **Play**
+**LevelUp** (being renamed from Ready Up) is a Windows desktop app that turns exercise into a
+**ready check** before gaming: **Move** (camera-counted reps) → **Play**
 (launch your game). The owner wants it to become their dream project: extremely tasteful, fun to use,
 connected (phone, Discord, Twitch, Arduino) without giving up privacy.
 
@@ -17,7 +17,8 @@ connected (phone, Discord, Twitch, Arduino) without giving up privacy.
 1. The next action is always the biggest thing on screen, reachable with Enter.
 2. Encourage, never scold. Feedback says what to change next.
 3. Every rep that doesn't count gets a reason.
-4. Calm during focus, energy during move, one brief moment at the end.
+4. Quiet until set time, energy during move, one brief moment at the end. There is no study or focus timer (cv, 2026-12-24:
+   "this focus stuff has to go"); old study time stays readable in history.
 5. Honest records: only the camera counts reps. There is no way to type, nudge or override a count (cv, 2026-12-21:
    "self input not allowed"); the only way past Move without the camera is "Skip this set", which claims 0 reps,
    costs gym SR, and leaves the set owed after the next game. Corrections and overrides saved by older versions stay in history, shown apart, and count for

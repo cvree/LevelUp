@@ -1,7 +1,7 @@
 /* LevelUp design tokens: "Neon" (cv's final look, 16 Dec 2026, docs/TASTE.md).
    Look code: LU1 hue113 hype180 punch98 glow71 motion47 space110 round6 slant3 Tech Tinted Hype Grain.
    Variable names are kept from the original Ready Check direction so every screen picks the new look up:
-   --gold is the brand accent (acid green), --moon / --ember / --gold are the Focus / Move / Play tints. */
+   --gold is the brand accent (acid green), --ember / --gold are the Move / Play tints. */
 :root {
   --ink: hsl(113 40% 6%);
   --ink-2: hsl(113 32% 9%);

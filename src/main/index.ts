@@ -1,4 +1,4 @@
-import { BrowserWindow, Menu, Notification, Tray, desktopCapturer, globalShortcut, nativeImage, app, clipboard, dialog, ipcMain, ClipboardItem, safeStorage, powerMonitor, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import { BrowserWindow, Menu, Notification, Tray, desktopCapturer, globalShortcut, nativeImage, app, clipboard, dialog, ipcMain, ClipboardItem, safeStorage, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { uptime } from 'node:os'
@@ -8,7 +8,7 @@ import { z } from 'zod'
 import { KNOWN_GAMES, MatchSchema, parseBattleTag, SessionRecordSchema, flexPlan, progressState, quotaNudge, type Frame, type GameKey } from '@readyup/session'
 import {
   ExportPayloadSchema, GameSchema, type CoachView, type DetectGamesResult, LogEventSchema, SettingsPatchSchema, WidgetStateSchema, FLEX_DELETE_ALL_PHRASE,
-  ManualRankSchema, PhoneCameraAnswerSchema, type RankView, type ChallengeView, type ExportResult, type FlexEntryView, type FlexSaveResult, type LaunchResult, type PowerEvent, type RuntimeConfig, type StartupMetrics, type SystemInfo
+  ManualRankSchema, PhoneCameraAnswerSchema, type RankView, type ChallengeView, type ExportResult, type FlexEntryView, type FlexSaveResult, type LaunchResult, type RuntimeConfig, type StartupMetrics, type SystemInfo
 } from '../shared/ipc'
 import { launchGame, pickShortcut, testLaunches, validateGame } from './launcher'
 import { EventLog, buildExport } from './log'
@@ -88,7 +88,6 @@ const e2eDistribution = E2E && process.env.READYUP_E2E_DISTRIBUTION === 'store' 
 const distribution = detectDistribution({ platform: process.platform, packaged: app.isPackaged, windowsStore: process.windowsStore, e2e: e2eDistribution })
 const runtime: RuntimeConfig = {
   distribution,
-  timeScale: E2E ? Math.max(1, Number(process.env.READYUP_E2E_TIME_SCALE ?? '1')) : 1,
   e2e: E2E,
   flexSlot: E2E && (process.env.READYUP_E2E_FLEX_SLOT === 'before' || process.env.READYUP_E2E_FLEX_SLOT === 'after') ? process.env.READYUP_E2E_FLEX_SLOT : undefined
 }
@@ -732,7 +731,7 @@ function registerIpc(): void {
     if (!parsed.success) return
     if (widget.status().running) widget.push(parsed.data)
     phone?.push(parsed.data)
-    if (store.get().discordPresence) discord.update(activityFor(parsed.data, Date.now()))
+    if (store.get().discordPresence) discord.update(activityFor(parsed.data))
   })
 
   ipcMain.on(IPC.log, (e, raw) => {
@@ -1043,13 +1042,6 @@ app.whenReady().then(() => {
     },
     onEvent: (type, data) => log.add({ type, data })
   })
-  // Sleep pauses the focus timer: the renderer applies it and records the pause.
-  const sendPower = (ev: PowerEvent) => (): void => {
-    log.add({ type: `power.${ev}`, data: {} })
-    mainWindow?.webContents.send(IPC.powerEvent, ev)
-  }
-  powerMonitor.on('suspend', sendPower('suspend'))
-  powerMonitor.on('resume', sendPower('resume'))
   const e2eUpdate = E2E ? process.env.READYUP_E2E_UPDATE : undefined
   updater = new UpdateRunner({
     current: app.getVersion(),
@@ -1115,7 +1107,6 @@ app.whenReady().then(() => {
 
 app.on('window-all-closed', () => app.quit())
 
-// A clean quit pauses a running focus timer, so time while the app was closed is never counted.
 app.on('before-quit', () => {
   quitting = true
   void widget.stop()
@@ -1129,11 +1120,6 @@ app.on('before-quit', () => {
   if (rankTimer) clearTimeout(rankTimer)
   globalShortcut.unregisterAll()
   twitch?.dispose()
-  try {
-    active?.pauseForQuit(Date.now())
-  } catch (e) {
-    log.add({ type: 'storage.warning', data: { message: (e as Error).message } })
-  }
 })
 
 // Packaged-build self-test (READYUP_E2E=1 and READYUP_SELFTEST_OUT set): after the app has run for
