@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as C from '../state/controller'
-import { startAlarm } from '../state/sound'
+import { play, startAlarm } from '../state/sound'
 import { speak } from '../state/voice'
 import { useStore } from '../state/store'
 import { useApp } from '../engine/store'
@@ -9,6 +9,8 @@ import { Kbd, Shell, useKeys } from '../ui/kit'
 import { HoldToStart, exerciseById, setupReady } from '@readyup/exercise'
 import { CameraView } from './Camera'
 
+/** The announcing hit has this long before the beeps start. */
+const STING_MS = 1300
 /** In position this long and the set starts. */
 const HOLD_MS = 1000
 /** Nobody there: the camera goes off again after this long. */
@@ -43,8 +45,15 @@ export function Alarm(): React.JSX.Element {
   })
   useEffect(() => {
     startRef.current?.focus()
-    const stop = settings.coach.sounds ? startAlarm() : null
-    return () => stop?.()
+    if (!settings.coach.sounds) return
+    // One hit to say what this is (a loss sounds like one), then the beeps that don't let go.
+    const hush = play(plan.verdict === 'loss' ? 'tilt' : 'alarm')
+    const stop = startAlarm(settings.sfx.on && settings.sfx.volume > 0 ? STING_MS : 0)
+    return () => {
+      hush()
+      stop()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- announced once per alarm
   }, [settings.coach.sounds])
 
   useEffect(() => {

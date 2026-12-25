@@ -17,7 +17,7 @@ Visual direction (approved): `docs/design/visual-direction.html`.
 | 6 | Games | **Overwatch 2** and **Marvel Rivals** first. You pick the installed shortcut or launcher during setup; the app assumes nothing about install locations. A launch counts as one *Ready Up game session*, not a match. Matches can be logged manually. |
 | 7 | Test data | You run real-camera tests from a short script; no video recording required. Development uses synthetic movement fixtures and footage with clear reuse rights. **Your video and pose data never go in the repository.** |
 | 8 | Visual | "The Ready Check" direction and mockups approved, including Diagnostics and error states. Dark theme only for v1. |
-| 9 | Sound | Completion sound off by default, optional setting to enable it. |
+| 9 | Sound | Completion sound off by default, optional setting to enable it. _Superseded 2026-12-24: cv asked for fun sound effects, so they are on by default with a switch and a volume._ |
 | 10 | Signing | No certificate. Unsigned installer for development; signing never blocks the prototype. Public-release requirements are listed in §11. |
 | 11 | Review | A commit at each completed milestone on the dedicated project branch. No pull requests, no merges, no releases. You review each milestone before the next starts. **Update 26 Nov 2026:** you approved a public early-preview build; the release workflow and download links for `v0.3.0` are in place, but no version tag has been pushed yet, so no GitHub Release exists and the download links don't work until one is published. **Update 16 Dec 2026:** a scheduled improvement agent now works through `docs/ROADMAP.md` and submits its work as pull requests for review. |
 

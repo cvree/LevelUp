@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useApp } from './engine/store'
 import * as C from './state/controller'
+import { play } from './state/sound'
 import { useStore } from './state/store'
 import { Alarm } from './screens/Alarm'
 import { CameraSetup, Move } from './screens/Camera'
@@ -27,8 +28,16 @@ export function App(): React.JSX.Element {
         C.go('diagnostics')
       }
     }
+    // Every switch, tab and plus or minus clicks, wherever it is.
+    const onClick = (e: MouseEvent): void => {
+      if (e.target instanceof Element && e.target.closest('[role="tab"], input[type="checkbox"], input[type="radio"], .btn.icon')) play('tap')
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('click', onClick)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('click', onClick)
+    }
   }, [])
   // Move focus to the new screen's heading for screen-reader and keyboard users, unless the screen
   // already put focus somewhere useful (the Launch button).

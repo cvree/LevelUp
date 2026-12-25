@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { DEFAULT_CHALLENGE_RULES, DEFAULT_COACH, DEFAULT_RESULT_REPS, DEFAULT_DAILY_QUOTA, DEFAULT_ROUTINE, OW_ROLES, OW_TIERS, RoutineSchema } from '@readyup/session'
 import type { ChallengeState, ChallengeVerdict, DueReason, FlexShotId, FlexSlot, GameKey, MatchPhase, MatchResult, RankChange, RankFile } from '@readyup/session'
 
+import { DEFAULT_SFX, SfxSchema } from './sounds'
+
 export { IPC } from './channels'
 
 
@@ -46,7 +48,7 @@ export const CoachSchema = z.object({
    * (off, and offered after a set). Added inside v4, so it has a default.
    */
   handsFree: z.boolean().nullable().default(null),
-  /** Strict alarm and the completion fanfare. */
+  /** The strict alarm. (Set-done and the rest are `sfx`.) */
   sounds: z.boolean(),
   /** Seconds to see the scoreboard after a match ends before LevelUp comes to the front. Added inside v4, so it has a default. */
   countdownSeconds: z.number().int().min(0).max(30).default(10),
@@ -116,7 +118,7 @@ export const SettingsV3Schema = z.object({
   discordPresence: z.boolean()
 })
 
-export const SettingsSchema = SettingsV3Schema.extend({
+export const SettingsSchema = SettingsV3Schema.omit({ sound: true }).extend({
   version: z.literal(4),
   /** BeReal-style daily body photo, stored encrypted on this PC only. Off by default. `salt` picks the daily time. */
   flexCheck: z.object({ enabled: z.boolean(), salt: z.number().int().min(0).max(2_147_483_647) }),
@@ -141,12 +143,14 @@ export const SettingsSchema = SettingsV3Schema.extend({
   /** Phone camera over your home Wi-Fi (WebRTC, paired by the same QR code, HTTPS on its own port). Off until asked for. Added inside v4 with a default. */
   phoneCamera: PhoneViewSchema.default({ enabled: false, port: 47822 }),
   /** Count reps and call out fixes with this PC's own voice during a set. On by default. Added inside v4 with a default. */
-  voice: z.boolean().default(true)
+  voice: z.boolean().default(true),
+  /** Sound effects. On by default (cv, 2026-12-24). Replaces `sound`, which was off by default. Added inside v4 with a default. */
+  sfx: SfxSchema.default({ ...DEFAULT_SFX })
 })
 export type Settings = z.infer<typeof SettingsSchema>
 
 export const DEFAULT_SETTINGS: Settings = {
-  version: 4, camera: null, mirror: true, onboarded: false, routine: { ...DEFAULT_ROUTINE }, games: [], motion: 'system', sound: false, lastSetupOkAt: null,
+  version: 4, camera: null, mirror: true, onboarded: false, routine: { ...DEFAULT_ROUTINE }, games: [], motion: 'system', lastSetupOkAt: null,
   dailyQuota: DEFAULT_DAILY_QUOTA,
   streamWidget: { enabled: false, port: 47820 },
   discordPresence: false,
@@ -161,17 +165,22 @@ export const DEFAULT_SETTINGS: Settings = {
   owRank: { ...DEFAULT_OW_RANK },
   phoneView: { enabled: false, port: 47821 },
   phoneCamera: { enabled: false, port: 47822 },
-  voice: true
+  voice: true,
+  sfx: { ...DEFAULT_SFX }
 }
 
 /** Upgrades older settings files without losing choices. */
 export function migrateSettings(raw: unknown): Settings | null {
   const v4 = SettingsSchema.safeParse(raw)
-  if (v4.success) return v4.data
+  if (v4.success) {
+    // Someone who had switched off the coach's alarm and finish sounds asked for quiet: the new effects start off too.
+    const quiet = !v4.data.coach.sounds && typeof raw === 'object' && raw !== null && !('sfx' in raw)
+    return quiet ? { ...v4.data, sfx: { ...DEFAULT_SFX, on: false } } : v4.data
+  }
   const v3 = SettingsV3Schema.safeParse(raw)
-  if (v3.success) return { ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true, owRank: { ...DEFAULT_OW_RANK }, phoneView: { ...DEFAULT_SETTINGS.phoneView }, phoneCamera: { ...DEFAULT_SETTINGS.phoneCamera }, voice: true }
+  if (v3.success) return SettingsSchema.parse({ ...v3.data, version: 4, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true, owRank: { ...DEFAULT_OW_RANK }, phoneView: { ...DEFAULT_SETTINGS.phoneView }, phoneCamera: { ...DEFAULT_SETTINGS.phoneCamera }, voice: true, sfx: { ...DEFAULT_SFX } })
   const v2 = SettingsV2Schema.safeParse(raw)
-  if (v2.success) return { ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true, owRank: { ...DEFAULT_OW_RANK }, phoneView: { ...DEFAULT_SETTINGS.phoneView }, phoneCamera: { ...DEFAULT_SETTINGS.phoneCamera }, voice: true }
+  if (v2.success) return SettingsSchema.parse({ ...v2.data, version: 4, dailyQuota: DEFAULT_DAILY_QUOTA, streamWidget: { ...DEFAULT_SETTINGS.streamWidget }, discordPresence: false, flexCheck: { ...DEFAULT_SETTINGS.flexCheck }, quotaNudge: { ...DEFAULT_SETTINGS.quotaNudge }, challenges: { ...DEFAULT_SETTINGS.challenges, allowed: [...DEFAULT_SETTINGS.challenges.allowed] }, fpsLock: { ...DEFAULT_SETTINGS.fpsLock }, autoStart: true, gamesScanned: false, coach: { ...DEFAULT_COACH }, autoUpdate: true, owRank: { ...DEFAULT_OW_RANK }, phoneView: { ...DEFAULT_SETTINGS.phoneView }, phoneCamera: { ...DEFAULT_SETTINGS.phoneCamera }, voice: true, sfx: { ...DEFAULT_SFX } })
   const v1 = SettingsV1Schema.safeParse(raw)
   if (v1.success) return { ...DEFAULT_SETTINGS, camera: v1.data.camera, mirror: v1.data.mirror }
   return null
@@ -180,7 +189,7 @@ export function migrateSettings(raw: unknown): Settings | null {
 // Fields with a .default() must not fill in their default when a patch leaves them out (that would silently switch
 // them off on every unrelated change), so the patch uses the plain schemas.
 export const SettingsPatchSchema = SettingsSchema.omit({ version: true })
-  .extend({ challenges: ChallengeRulesSchema, fpsLock: FpsLockSchema, autoStart: z.boolean(), gamesScanned: z.boolean(), coach: CoachSchema, autoUpdate: z.boolean(), owRank: OwRankSchema, phoneView: PhoneViewSchema, phoneCamera: PhoneViewSchema, voice: z.boolean() })
+  .extend({ challenges: ChallengeRulesSchema, fpsLock: FpsLockSchema, autoStart: z.boolean(), gamesScanned: z.boolean(), coach: CoachSchema, autoUpdate: z.boolean(), owRank: OwRankSchema, phoneView: PhoneViewSchema, phoneCamera: PhoneViewSchema, voice: z.boolean(), sfx: SfxSchema })
   .partial()
   .strict()
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>

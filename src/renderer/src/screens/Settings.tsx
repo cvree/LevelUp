@@ -5,11 +5,12 @@ import { RANKED_SET_REPS, OW_ROLES, OW_TIERS, ROLE_NAME, TIER_NAME, parseBattleT
 import * as C from '../state/controller'
 import { useStore, type SettingsTab } from '../state/store'
 import { HANDS_FREE_CAMERA_MINUTES } from './Alarm'
-import { playFanfare, playReadyChord, playRepTick, startAlarm } from '../state/sound'
+import { play, startAlarm } from '../state/sound'
 import { speak } from '../state/voice'
 import { Sheet, Shell, Stepper, useKeys } from '../ui/kit'
 import { PhoneHelp, QrCode } from './PhoneCamera'
 import { GamesEditor } from './Games'
+import { SoundBoard } from '../ui/SoundBoard'
 import { StartWithWindows, UpdateSettings } from '../ui/Updates'
 
 const TABS: ReadonlyArray<readonly [SettingsTab, string]> = [
@@ -135,12 +136,9 @@ export function Settings(): React.JSX.Element {
                 </fieldset>
                 <div className="row tight">
                   <label className="check"><input type="checkbox" checked={settings.voice} onChange={(e) => void C.updateSettings({ voice: e.target.checked })} data-testid="settings-voice" /> Count reps out loud and say what to fix, with this PC's own voice</label>
-                  <button className="btn small ghost" onClick={() => { if (!speak('7. Lower.')) playRepTick(7, 10) }}>Preview voice</button>
+                  <button className="btn small ghost" onClick={() => { if (!speak('7. Lower.')) play('rep', { rep: { n: 7, target: 10 }, always: true }) }}>Preview voice</button>
                 </div>
-                <div className="row tight">
-                  <label className="check"><input type="checkbox" checked={settings.sound} onChange={(e) => void C.updateSettings({ sound: e.target.checked })} /> Play sounds: a tick for each counted rep and a chord when you're ready</label>
-                  <button className="btn small ghost" onClick={() => playReadyChord()}>Preview sound</button>
-                </div>
+                <SoundBoard />
               </div>
               <div className="set-group" aria-labelledby="set-startup">
                 <h2 id="set-startup" className="h2">Start with Windows</h2>
@@ -628,9 +626,8 @@ function CoachSettings(): React.JSX.Element {
             </>
           )}
           <div className="row tight">
-            <label className="check"><input type="checkbox" checked={c.sounds} onChange={(e) => set({ sounds: e.target.checked })} /> Alarm and set-complete sounds</label>
+            <label className="check"><input type="checkbox" checked={c.sounds} onChange={(e) => set({ sounds: e.target.checked })} /> Alarm sound</label>
             <button className="btn small ghost" onClick={preview}>Hear the alarm</button>
-            <button className="btn small ghost" onClick={() => playFanfare()}>Hear the finish</button>
           </div>
         </>
       )}

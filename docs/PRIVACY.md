@@ -18,6 +18,8 @@ sold or shared, because nothing about you is collected.
   your PC's sound to notice when a match ends. Both stay in memory. The only thing kept is a short list of loudness
   numbers per game (no audio, no pictures). For VALORANT, LevelUp asks the Riot Client on your own PC whether you're in a
   match. Its answer also lists your friends' status; LevelUp uses only yours and keeps none of it.
+- **Your own sounds.** If you pick sound files for the sound board, LevelUp keeps a copy of them in its folder. They are only
+  ever played on your PC.
 - **Games.** LevelUp reads which games are installed (Steam's lists, shortcuts, Windows' installed apps), and
   checks the names of running programs to see when a game opens or closes. It never reads or changes a game's memory.
 - **FPS lock (off unless you switch it on).** It edits the frame-rate limit in Overwatch's own settings file. Your own limit

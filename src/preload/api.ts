@@ -1,3 +1,4 @@
+import type { CueId, SoundPack, SoundPackResult } from '../shared/sounds'
 import type { ActiveSession, GameKey, OwRole, OwTier, SessionRecord, SoundPrint } from '@readyup/session'
 import type {
   ChallengeView, CoachView, DetectGamesResult, ExportPayload, FpsLockEventView, FpsLockView, ExportResult, FlexListResult, FlexSaveResult, Game, TwitchStatusView, LaunchResult, PhoneCameraOffer, PhoneStatus, PickedShortcut, RankView, RuntimeConfig, Settings, SettingsPatch, StartupMetrics, SystemInfo, UpdateView, WidgetState
@@ -108,6 +109,12 @@ export interface ReadyUpApi {
   soundPrints(game: GameKey): Promise<SoundPrint[]>
   /** 2 s of band loudness (20 × 24 numbers), never audio. */
   soundPrintLearn(game: GameKey, sting: number[][]): Promise<SoundPrint[]>
+  /** Your own sounds, kept on this PC. Load and pick ask for the file themselves. */
+  soundPack(): Promise<SoundPack>
+  soundPackLoad(): Promise<SoundPackResult>
+  soundPick(cue: CueId): Promise<SoundPackResult>
+  /** Back to LevelUp's own sound, for one moment or (null) all of them. `lastOnly` takes back just the newest. */
+  soundClear(cue: CueId | null, lastOnly?: boolean): Promise<SoundPack>
   /** A set was finished (camera-counted or self-reported, not skipped). */
   coachSetDone(skipped: boolean): Promise<CoachView>
   /** The finish moment is over: LevelUp minimizes, so the game (or your work) comes back. */

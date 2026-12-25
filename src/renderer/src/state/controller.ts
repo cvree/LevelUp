@@ -8,7 +8,8 @@ import { EXERCISE_NAMES, exerciseById } from '@readyup/exercise'
 import type { CoachView, RankView, Settings, SettingsPatch } from '@shared/ipc'
 import { engine, type TallyView } from '../engine/engine'
 import { useApp } from '../engine/store'
-import { playFanfare, playReadyChord } from './sound'
+import { play, played, usePack as applyPack } from './sound'
+import { renderCue } from './cues'
 import { useStore, type Screen, type SettingsTab } from './store'
 import { startWidgetFeed } from './widget-feed'
 import { MatchListener } from '../engine/match-listen'
@@ -37,7 +38,11 @@ export async function boot(): Promise<void> {
   set({ settings, runtime, history, active, recovered: active !== null })
   applyMotion(settings)
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => applyMotion(get().settings))
-  api().onChallenge((challenges) => set({ challenges }))
+  api().onChallenge((challenges) => {
+    const before = get().challenges
+    if (before && challenges.state.queue.length > before.state.queue.length) play('chat')
+    set({ challenges })
+  })
   void api().challengeState().then((challenges) => set({ challenges }))
   api().onFpsLock((e) => {
     if (e.closed && e.status.state === 'locked') toast(`Overwatch closed. Your next game is locked at ${e.status.fps} FPS until you earn it: do a set.`)
@@ -53,6 +58,7 @@ export async function boot(): Promise<void> {
   void api().rankState().then((rank) => { set({ rank }); lastWorn = track()?.worn.length ?? null })
   useStore.subscribe((s, prev) => { if (s.history !== prev.history) checkNewGear() })
   if (settings.flexCheck.enabled) void refreshFlex()
+  void api().soundPack().then(applyPack)
   engine.onTally(onTally)
   // Phones that scan the camera QR code are answered from here on (only while Phone camera is switched on in main).
   engine.listenForPhone()
@@ -64,7 +70,7 @@ export async function boot(): Promise<void> {
   // plenty of time), so LevelUp sitting on the Lobby or in the tray stays light. Camera screens load it too.
   if (active && active.phase !== 'ready') warmSoon()
   startWidgetFeed(now)
-  if (runtime.e2e) Object.assign(window, { __readyup: { engine, store: useStore, engineStore: useApp, controller: exported, listener } })
+  if (runtime.e2e) Object.assign(window, { __readyup: { engine, store: useStore, engineStore: useApp, controller: exported, listener, played, renderCue } })
 }
 
 function applyMotion(s: Settings): void {
@@ -102,6 +108,7 @@ let lastWorn: number | null = null
 let momentKey = 0
 
 function moment(tag: string, title: string, gear: string | null): void {
+  play('rankup')
   // The toast carries the news (and reaches screen readers); full motion adds the brief takeover.
   toast(`${tag}: ${title}.${gear ? ` New gear: ${gear}.` : ''}`)
   if (!get().reducedMotion) set({ rankMoment: { tag, title, gear, key: ++momentKey } })
@@ -152,10 +159,15 @@ export async function newSeason(): Promise<void> {
 
 // ---------------------------------------------------------------- navigation and settings
 
+/** Screens you walk to yourself. The rest arrive with a sound of their own, or should stay quiet. */
+const SWOOSH: ReadonlySet<Screen> = new Set(['lobby', 'season', 'history', 'settings'])
+
 export function go(screen: Screen, returnTo: Screen | null = null): void {
   // An alarm that started where it couldn't take over (camera setup from Settings) is waiting at the next screen it can.
   const { coach, settings, screen: from } = get()
   const waited = coach?.ringing === true && settings.onboarded && from !== 'alarm' && !ALARM_OK.has(from) && ALARM_OK.has(screen)
+  if (screen === 'move') play('start')
+  else if (from !== screen && !waited && SWOOSH.has(screen)) play('swoosh')
   set({ screen: waited ? 'alarm' : screen, returnTo, toast: null })
 }
 
@@ -226,6 +238,7 @@ function onCoach(v: CoachView): void {
 export async function snoozeAlarm(): Promise<void> {
   const v = await api().coachSnooze()
   set({ coach: v })
+  play('snooze')
   go('lobby')
   if (v.snoozedUntil) toast(`Five minutes. ${v.snoozesLeft === 0 ? 'That was your last snooze.' : `${v.snoozesLeft} snooze${v.snoozesLeft === 1 ? '' : 's'} left.`}`)
 }
@@ -296,6 +309,7 @@ export async function startSet(): Promise<void> {
 /** The finish moment is over: LevelUp steps aside and your game (or your work) comes back. */
 export async function backFromSet(): Promise<void> {
   const back = get().finished?.backTo ?? null
+  if (back) play('back')
   set({ finished: null })
   go('lobby')
   if (back) await api().coachBack()
@@ -342,12 +356,6 @@ async function beginSet(s: ActiveSession): Promise<void> {
   const [to, returnTo]: [Screen, Screen | null] = last === null || now() - last > SETUP_VALID_MS ? ['setup', 'move'] : ['move', null]
   // Today's flex check may come first, just before the set.
   if (!flexInterrupt('before', to, returnTo)) go(to, returnTo)
-}
-
-function celebrate(): void {
-  const s = get().settings
-  if (s.coach.sounds) playFanfare()
-  else if (s.sound) playReadyChord()
 }
 
 // ---------------------------------------------------------------- flex check
@@ -460,7 +468,7 @@ async function goReady(): Promise<void> {
   // A finished set resets the coach. A skipped one only stops this alarm: the next game rings again. No fanfare either.
   const skipped = isSkipped(ready.move)
   set({ coach: await api().coachSetDone(skipped) })
-  if (!skipped) celebrate()
+  play(skipped ? 'skip' : 'done')
   if (isQuickSet(ready)) {
     await persist(null)
     const first = ready.task === FIRST_SET
@@ -510,6 +518,7 @@ export async function launch(): Promise<void> {
     toast(res.error, 'error')
     return
   }
+  play('launch')
   set({ history: await api().listHistory() })
   await persist(null)
   go('lobby')

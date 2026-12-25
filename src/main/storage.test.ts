@@ -35,7 +35,8 @@ describe('settings storage', () => {
       games: [{ id: 'g1', name: 'Overwatch 2', kind: 'url', target: 'battlenet://Pro' }], motion: 'reduced', sound: true, lastSetupOkAt: 5 }
     writeFileSync(join(d, 'settings.json'), JSON.stringify(v2))
     const s = new SettingsStore(d).get()
-    expect(s).toEqual({ ...v2, version: 4, dailyQuota: 30, streamWidget: { enabled: false, port: 47820 }, discordPresence: false, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 }, challenges: DEFAULT_SETTINGS.challenges, fpsLock: { overwatch: false, fps: 20 }, autoStart: true, gamesScanned: false, coach: DEFAULT_SETTINGS.coach, autoUpdate: true, owRank: DEFAULT_SETTINGS.owRank, phoneView: { enabled: false, port: 47821 }, phoneCamera: { enabled: false, port: 47822 }, voice: true })
+    const { sound: _s, ...kept } = v2
+    expect(s).toEqual({ ...kept, version: 4, dailyQuota: 30, streamWidget: { enabled: false, port: 47820 }, discordPresence: false, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 }, challenges: DEFAULT_SETTINGS.challenges, fpsLock: { overwatch: false, fps: 20 }, autoStart: true, gamesScanned: false, coach: DEFAULT_SETTINGS.coach, autoUpdate: true, owRank: DEFAULT_SETTINGS.owRank, phoneView: { enabled: false, port: 47821 }, phoneCamera: { enabled: false, port: 47822 }, voice: true, sfx: DEFAULT_SETTINGS.sfx })
     expect(JSON.parse(readFileSync(join(d, 'settings.json'), 'utf8')).dailyQuota).toBe(30)
   })
   it('migrates version 3 settings to 4 with flex check off', () => {
@@ -43,7 +44,8 @@ describe('settings storage', () => {
     const v3 = { version: 3, camera: null, mirror: true, onboarded: true, routine: { focusMinutes: 25, exerciseId: 'squat', reps: 10, gameId: null },
       games: [], motion: 'system', sound: false, lastSetupOkAt: null, dailyQuota: 50, streamWidget: { enabled: true, port: 47821 }, discordPresence: true }
     writeFileSync(join(d, 'settings.json'), JSON.stringify(v3))
-    expect(new SettingsStore(d).get()).toEqual({ ...v3, version: 4, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 }, challenges: DEFAULT_SETTINGS.challenges, fpsLock: { overwatch: false, fps: 20 }, autoStart: true, gamesScanned: false, coach: DEFAULT_SETTINGS.coach, autoUpdate: true, owRank: DEFAULT_SETTINGS.owRank, phoneView: { enabled: false, port: 47821 }, phoneCamera: { enabled: false, port: 47822 }, voice: true })
+    const { sound: _s, ...kept } = v3
+    expect(new SettingsStore(d).get()).toEqual({ ...kept, version: 4, flexCheck: { enabled: false, salt: 0 }, quotaNudge: { enabled: false, hour: 19 }, challenges: DEFAULT_SETTINGS.challenges, fpsLock: { overwatch: false, fps: 20 }, autoStart: true, gamesScanned: false, coach: DEFAULT_SETTINGS.coach, autoUpdate: true, owRank: DEFAULT_SETTINGS.owRank, phoneView: { enabled: false, port: 47821 }, phoneCamera: { enabled: false, port: 47822 }, voice: true, sfx: DEFAULT_SETTINGS.sfx })
   })
   it('a version 4 file from before auto-update gets it switched on, and a patch never resets the switch', () => {
     const d = dir()
@@ -63,6 +65,21 @@ describe('settings storage', () => {
     expect(s.get().voice).toBe(true)
     expect(s.update(SettingsPatchSchema.parse({ voice: false })).voice).toBe(false)
     expect(s.update(SettingsPatchSchema.parse({ dailyQuota: 45 })).voice).toBe(false)
+  })
+  it('a version 4 file from before sound effects gets them on, unless the coach sounds were switched off; a patch keeps the choice', () => {
+    const { sfx: _x, ...early } = DEFAULT_SETTINGS
+    const before = (sounds: boolean): SettingsStore => {
+      const d = dir()
+      writeFileSync(join(d, 'settings.json'), JSON.stringify({ ...early, sound: false, coach: { ...early.coach, sounds } }))
+      return new SettingsStore(d)
+    }
+    expect(before(true).get()).not.toHaveProperty('sound')
+    expect(before(true).get().sfx).toEqual({ on: true, volume: 60 })
+    const s = before(false)
+    expect(s.get().sfx.on).toBe(false)
+    s.update(SettingsPatchSchema.parse({ sfx: { on: false, volume: 30 } }))
+    expect(s.update(SettingsPatchSchema.parse({ dailyQuota: 45 })).sfx).toEqual({ on: false, volume: 30 })
+    expect(() => SettingsPatchSchema.parse({ sfx: { on: true, volume: 400 } })).toThrow()
   })
   it('fills in viewer challenges, switched off, for a version 4 file written before they existed', () => {
     const d = dir()

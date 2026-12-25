@@ -45,7 +45,9 @@ down"), Discord embeds. **Never on core app screens.**
 - Completion moment ≤ 1.1 s full motion, ≤ 0.4 s reduced motion, identical information in both.
 - Reduced motion follows Windows' setting and an in-app toggle. It is a designed version, not "animations off".
 - During a set the count and corrections are spoken, on by default (V switches it off): two or three words, always the next
-  thing to do. You can't read a screen from a push-up. Other sounds are off by default: crisp, short, musical.
+  thing to do. You can't read a screen from a push-up. Sound effects are on by default
+  (cv, 24 Dec 2026), with one switch and one volume: deep whooshes, bright notes that climb with the set, one big finish. What you hear
+  often is quiet. Nothing sounds over your game or while LevelUp is in the background, except the alarm and the set itself.
 
 ## Words
 
@@ -89,6 +91,7 @@ summaries of their taste from other chats; screenshots described in words._
 
 Lasting preferences from PR reviews, newest first. Format: `YYYY-MM-DD · rule · (PR link)`.
 
+- 2026-12-24 · Sound is part of the fun: "the site needs some audio effects that are fun. and enhance the user experience. add to my joy. add to the fun." Only sounds LevelUp made itself ship with it; anyone can swap in their own files. · ([PR 43](https://github.com/cvree/LevelUp/pull/43))
 - 2026-12-24 · No study or focus timer: "this focus stuff has to go. terrible. not intuitive." Home is about sets and games. And one clear choice
   per setup step: "make the only when i open it option more hidden". · ([PR 44](https://github.com/cvree/LevelUp/pull/44))
 - 2026-12-24 · First-time users get "utterly onboarded": every setup step has its own demo, "extremely short ... 2-8 seconds max each", paired with
