@@ -391,6 +391,8 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
   system requirements cover game-only alarms and the camera need (Store policy 10.1.1). The Store copy now honours
   "Only when I open it" at sign-in (Store policy 10.2.8: consent for startup), and Windows shutdown or a Store update
   closes LevelUp instead of hiding it in the tray.
+  Follow-up ([PR 45](https://github.com/cvree/LevelUp/pull/45)): certification notes point at the new Settings tabs (App and data → Diagnostics) and "Other ways
+  to start"; Store screenshots retaken after the focus timer was removed.
 - [ ] `needs-cv` **Store account and first submission** (`docs/STORE.md`, three sittings): register (free, ID + selfie),
   reserve the name, paste the Product identity page to Claude; then run Release, upload, paste the kit, submit. Then check
   on a real PC: starts in the tray at sign-in, camera prompt.
