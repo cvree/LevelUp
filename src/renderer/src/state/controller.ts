@@ -44,7 +44,11 @@ export async function boot(): Promise<void> {
   applyMotion(settings)
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => applyMotion(get().settings))
   api().onPower(onPower)
-  api().onChallenge((challenges) => set({ challenges }))
+  api().onChallenge((challenges) => {
+    const before = get().challenges
+    if (before && challenges.state.queue.length > before.state.queue.length) play('chat')
+    set({ challenges })
+  })
   void api().challengeState().then((challenges) => set({ challenges }))
   api().onFpsLock((e) => {
     if (e.closed && e.status.state === 'locked') toast(`Overwatch closed. Your next game is locked at ${e.status.fps} FPS until you earn it: start a ready check.`)
@@ -242,6 +246,7 @@ function onCoach(v: CoachView): void {
 export async function snoozeAlarm(): Promise<void> {
   const v = await api().coachSnooze()
   set({ coach: v })
+  play('snooze')
   go('lobby')
   if (v.snoozedUntil) toast(`Five minutes. ${v.snoozesLeft === 0 ? 'That was your last snooze.' : `${v.snoozesLeft} snooze${v.snoozesLeft === 1 ? '' : 's'} left.`}`)
 }
@@ -304,6 +309,7 @@ export async function startJustASet(): Promise<void> {
 /** The finish moment is over: LevelUp steps aside and your game (or your work) comes back. */
 export async function backFromSet(): Promise<void> {
   const back = get().finished?.backTo ?? null
+  if (back) play('back')
   set({ finished: null })
   go('lobby')
   if (back) await api().coachBack()

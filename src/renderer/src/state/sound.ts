@@ -30,7 +30,8 @@ function output(c: AudioContext): AudioNode {
 
 /** How loud each moment is at the usual volume. Things you hear often are quiet; the finish isn't. */
 const LEVEL: Record<CueId, number> = {
-  tap: 0.02, swoosh: 0.035, start: 0.11, rep: 0.09, streak: 0.12, miss: 0.07, done: 0.17, rankup: 0.17, launch: 0.11, skip: 0.07, hold: 0.12
+  tap: 0.02, swoosh: 0.035, start: 0.11, rep: 0.09, streak: 0.12, miss: 0.07, done: 0.17, rankup: 0.17, launch: 0.11, skip: 0.07, hold: 0.12,
+  alarm: 0.15, tilt: 0.16, snooze: 0.06, locked: 0.06, back: 0.07, chat: 0.08
 }
 /** The longest any of your own sounds plays. */
 const MAX_SECONDS = 8
@@ -38,21 +39,24 @@ const MAX_SECONDS = 8
 const BIG: ReadonlySet<CueId> = new Set(['done', 'rankup'])
 /** A sound for changing screens would only blur the one that took you there. */
 const SMALL: ReadonlySet<CueId> = new Set(['tap', 'swoosh'])
-/** Played during a set, so they sound even when you clicked on another window. */
-const IN_SET: ReadonlySet<CueId> = new Set(['start', 'rep', 'streak', 'miss', 'done'])
+/** The alarm and the set, so they sound even when you clicked on another window. */
+const IN_SET: ReadonlySet<CueId> = new Set(['alarm', 'tilt', 'start', 'locked', 'rep', 'streak', 'miss', 'done'])
 
 let pack: SoundPack = EMPTY_PACK
 interface Loaded { buffer: AudioBuffer; loud: number; own: boolean }
 const cache = new Map<string, Promise<Loaded>>()
+/** How often each moment has played: sounds that share one take turns. */
+const turns = new Map<CueId, number>()
 
 /** Uses these sounds from now on. Moments without one keep LevelUp's own. */
 export function usePack(next: SoundPack): void {
   pack = next
   cache.clear()
+  turns.clear()
 }
 
-async function load(cue: CueId, pitch: number, c: AudioContext): Promise<Loaded> {
-  const clip = pack.clips[cue]
+async function load(cue: CueId, pitch: number, c: AudioContext, turn: number): Promise<Loaded> {
+  const clip = pack.clips[cue]?.[turn]
   let buffer: AudioBuffer | null = null
   if (clip) {
     const bytes = Uint8Array.from(atob(clip.data), (ch) => ch.charCodeAt(0))
@@ -64,10 +68,10 @@ async function load(cue: CueId, pitch: number, c: AudioContext): Promise<Loaded>
   return { buffer, loud: loudest(buffer.getChannelData(0), buffer.sampleRate), own }
 }
 
-/** Whether this PC can really play your sound for a moment (a file can look right and still be broken). */
+/** Whether this PC can really play the newest of your sounds for a moment (a file can look right and still be broken). */
 export async function canPlay(cue: CueId): Promise<boolean> {
   try {
-    return (await load(cue, repNote(1, 2), audio(1000))).own
+    return (await load(cue, repNote(1, 2), audio(1000), (pack.clips[cue]?.length ?? 1) - 1)).own
   } catch {
     return false
   }
@@ -101,11 +105,14 @@ export function play(cue: CueId, { rep, soft = false, always = false }: PlayOpti
     last = { cue, at }
   }
   const pitch = rep ? repNote(rep.n, rep.target) : repNote(1, 2)
-  const key = cue === 'rep' ? `${cue}:${pack.clips.rep ? '' : pitch}` : cue
+  const count = turns.get(cue) ?? 0
+  turns.set(cue, count + 1)
+  const turn = count % (pack.clips[cue]?.length ?? 1)
+  const key = `${cue}:${cue === 'rep' && !pack.clips.rep ? pitch : turn}`
   void (async () => {
     const c = audio(MAX_SECONDS * 1000)
     let ready = cache.get(key)
-    if (!ready) cache.set(key, (ready = load(cue, pitch, c)))
+    if (!ready) cache.set(key, (ready = load(cue, pitch, c, turn)))
     const { buffer, loud, own } = await ready
     if (stopped) return
     played.push({ cue, own })
@@ -135,9 +142,9 @@ export function play(cue: CueId, { rep, soft = false, always = false }: PlayOpti
 
 /**
  * The strict alarm (cv: "strict noise for when its alarm time"): a hard square-wave double beep, three times, then a
- * short gap, repeating until stopped. Returns the stop function. It has its own switch and its own loudness.
+ * short gap, repeating until stopped. Returns the stop function. It has its own switch and its own loudness. `wait` leaves room for the sound that announces it.
  */
-export function startAlarm(): () => void {
+export function startAlarm(wait = 0): () => void {
   let stopped = false
   let timer: number | null = null
   const burst = (): void => {
@@ -155,7 +162,8 @@ export function startAlarm(): () => void {
     } catch { /* sound is optional */ }
     timer = window.setTimeout(burst, 1600)
   }
-  burst()
+  if (wait > 0) timer = window.setTimeout(burst, wait)
+  else burst()
   return () => {
     stopped = true
     if (timer !== null) clearTimeout(timer)

@@ -2,12 +2,14 @@ import { expect, test, type Page } from '@playwright/test'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { CUES } from '../src/shared/sounds'
 import { launch, openSettings, toLobby } from './app'
 
 type W = { __readyup: {
   played: Array<{ cue: string; own: boolean }>
   renderCue(cue: string): Promise<AudioBuffer>
   engine: { updateSim(p: object): void; setSource(s: string): Promise<void> }
+  store: { setState(p: object): void }
   controller: { updateSettings(p: object): Promise<unknown>; setupPassed(): Promise<void>; startCoachSet(): Promise<void> }
 } }
 const played = (win: Page): Promise<string[]> => win.evaluate(() => (window as unknown as W).__readyup.played.map((p) => p.cue + (p.own ? '*' : '')))
@@ -22,13 +24,18 @@ function wav(): Buffer {
   return b
 }
 
-test('a set sounds like a set: start, every rep, five clean in a row, done; switched off it is silent', async () => {
+test('a set sounds like a set: the alarm, start, every rep, five clean in a row, done; switched off it is silent', async () => {
   const { app, win } = await launch()
   try {
     await toLobby(win)
     await win.evaluate(async () => {
-      const { controller, engine } = (window as unknown as W).__readyup
+      const { controller, store } = (window as unknown as W).__readyup
       await controller.updateSettings({ lastSetupOkAt: Date.now(), voice: false, routine: { focusMinutes: 25, exerciseId: 'push_up', reps: 7, gameId: null } })
+      store.setState({ screen: 'alarm' })
+    })
+    await expect.poll(() => played(win)).toContain('alarm')
+    await win.evaluate(async () => {
+      const { controller, engine } = (window as unknown as W).__readyup
       await controller.startCoachSet()
       engine.updateSim({ presetId: 'full_normal' })
       await engine.setSource('sim')
@@ -36,7 +43,7 @@ test('a set sounds like a set: start, every rep, five clean in a row, done; swit
     await expect(win.getByTestId('set-done')).toBeVisible({ timeout: 40_000 })
     await expect.poll(() => played(win)).toContain('done')
     const set = (await played(win)).filter((c) => !['tap', 'swoosh'].includes(c))
-    expect(set.slice(0, set.indexOf('done') + 1)).toEqual(['start', 'rep', 'rep', 'rep', 'rep', 'streak', 'rep', 'rep', 'done'])
+    expect(set.slice(0, set.indexOf('done') + 1)).toEqual(['alarm', 'start', 'locked', 'rep', 'rep', 'rep', 'rep', 'streak', 'rep', 'rep', 'done'])
 
     await win.keyboard.press('Escape')
     await openSettings(win, 'App and data')
@@ -56,7 +63,7 @@ test("LevelUp's own sounds are all there: audible, clean at the end, never clipp
   const { app, win } = await launch()
   try {
     await toLobby(win)
-    const cues = ['tap', 'swoosh', 'start', 'rep', 'streak', 'miss', 'done', 'rankup', 'launch', 'skip', 'hold']
+    const cues = [...CUES]
     for (const cue of cues) {
       const m = await win.evaluate(async (c) => {
         const d = (await (window as unknown as W).__readyup.renderCue(c)).getChannelData(0)
@@ -102,6 +109,10 @@ test('your own sound: picked on the sound board, kept after a restart, and put b
     await expect(win.getByTestId('soundboard')).toContainText('My ding')
     await win.getByTestId('cue-rep').click()
     await expect.poll(() => played(win)).toContain('rep*')
+    // A second sound for the same moment takes turns with the first.
+    writeFileSync(file, wav())
+    await win.getByRole('button', { name: 'Add another sound: Counted rep' }).click()
+    await expect(win.getByTestId('soundboard')).toContainText('My ding, My ding')
     await win.getByRole('button', { name: "Put back LevelUp's sound: Counted rep" }).click()
     await expect(win.getByTestId('soundboard')).not.toContainText('My ding')
   } finally {

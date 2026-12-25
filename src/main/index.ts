@@ -580,9 +580,9 @@ function registerIpc(): void {
   handle(IPC.soundPackLoad, () => pickSound('Load a sound pack', 'LevelUp sound pack', ['levelup-sounds'], (p) => soundPack.load(p)))
   handle(IPC.soundPick, (_e, raw) => {
     const cue = CueSchema.parse(raw)
-    return pickSound('Choose a sound', 'Sounds', ['wav', 'mp3', 'ogg', 'flac'], (p) => soundPack.setClip(cue, p))
+    return pickSound('Choose a sound', 'Sounds', ['wav', 'mp3', 'ogg', 'flac'], (p) => soundPack.addClip(cue, p))
   })
-  handle(IPC.soundClear, (_e, raw) => soundPack.clear(CueSchema.nullable().parse(raw)))
+  handle(IPC.soundClear, (_e, raw, lastOnly) => soundPack.clear(CueSchema.nullable().parse(raw), lastOnly === true))
 
   handle(IPC.quitKeep, () => {
     log.add({ type: 'app.quit_kept', data: {} })

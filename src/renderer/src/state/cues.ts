@@ -150,6 +150,14 @@ export const RECIPES: Record<CueId, Recipe> = {
   },
   launch: { seconds: 1.8, draw: (c, out) => { whoosh(c, out, 0, 1.7, 0.75, 90, 1900, 0.9, 0.9); tone(c, out, 'triangle', C5 / 2, 0, 0.75, 0.2, C6) } },
   skip: { seconds: 0.9, draw: (c, out) => { tone(c, out, 'triangle', G5 / 2, 0, 0.75, 0.6, 70); whoosh(c, out, 0, 0.8, 0.08, 120, 700, 0.4) } },
+  // Distant thunder that rolls in: the beeps come after it.
+  alarm: { seconds: 1.7, draw: (c, out) => { whoosh(c, out, 0, 1.6, 0.35, 60, 420, 0.9); thump(c, out, 0.3, 110, 34, 1.3, 1); thump(c, out, 0.62, 80, 32, 1, 0.6) } },
+  // A loss: the same hit, falling.
+  tilt: { seconds: 1.5, draw: (c, out) => { whoosh(c, out, 0, 1.4, 0.05, 90, 1300, 0.7); thump(c, out, 0, 150, 30, 1.4, 1); tone(c, out, 'sawtooth', G5 / 4, 0.08, 1.1, 0.12, 49) } },
+  snooze: { seconds: 0.75, draw: (c, out) => [E5, C5, G5 / 2].forEach((f, i) => pluck(c, out, 'sine', f, i * 0.13, 0.42, 0.6)) },
+  locked: { seconds: 0.5, draw: (c, out) => { tone(c, out, 'sine', G5, 0, 0.07, 0.5); tone(c, out, 'sine', D6, 0.09, 0.07, 0.5); pluck(c, out, 'triangle', G6, 0.18, 0.28, 0.6) } },
+  back: { seconds: 1.3, draw: (c, out) => { pluck(c, out, 'sine', E6, 0, 0.9, 0.6); pluck(c, out, 'sine', C6, 0.28, 0.95, 0.6) } },
+  chat: { seconds: 0.55, draw: (c, out) => { tone(c, out, 'square', A5, 0, 0.05, 0.25); tone(c, out, 'square', D6, 0.07, 0.05, 0.25); pluck(c, out, 'square', A6, 0.14, 0.36, 0.25) } },
   hold: {
     seconds: 3.3,
     // A heartbeat that speeds up a little: letting go is always an option.

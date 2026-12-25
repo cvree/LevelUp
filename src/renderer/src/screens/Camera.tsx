@@ -5,6 +5,7 @@ import { CameraService, cameraDisplayName } from '../camera/CameraService'
 import { engine, type FrameView } from '../engine/engine'
 import { useApp } from '../engine/store'
 import * as C from '../state/controller'
+import { play } from '../state/sound'
 import { callRep, warmVoice } from '../state/voice'
 import { useStore } from '../state/store'
 import { BonesSmoother, containRect, drawPose } from '../ui/draw'
@@ -412,6 +413,18 @@ export function Move(): React.JSX.Element {
   const camera = useApp((s) => s.camera)
   const lastEvent = useApp((s) => s.repLog[0])
   const [skipOpen, setSkipOpen] = useState(false)
+
+  // The moment the camera has you, once per set: you hear it from the floor, without looking up.
+  const lock = useRef<'none' | 'waiting' | 'locked'>('none')
+  const waiting = snap === null || snap.phase === 'waiting'
+  useEffect(() => {
+    if (lock.current === 'locked') return
+    if (waiting) lock.current = 'waiting'
+    else {
+      if (lock.current === 'waiting') play('locked')
+      lock.current = 'locked'
+    }
+  }, [waiting])
 
   const voice = settings.voice
   const toggleVoice = (): void => void C.updateSettings({ voice: !voice })

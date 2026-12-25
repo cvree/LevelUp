@@ -115,8 +115,8 @@ export interface ReadyUpApi {
   soundPack(): Promise<SoundPack>
   soundPackLoad(): Promise<SoundPackResult>
   soundPick(cue: CueId): Promise<SoundPackResult>
-  /** Back to LevelUp's own sound, for one moment or (null) all of them. */
-  soundClear(cue: CueId | null): Promise<SoundPack>
+  /** Back to LevelUp's own sound, for one moment or (null) all of them. `lastOnly` takes back just the newest. */
+  soundClear(cue: CueId | null, lastOnly?: boolean): Promise<SoundPack>
   /** A set was finished (camera-counted or self-reported, not skipped). */
   coachSetDone(skipped: boolean): Promise<CoachView>
   /** The finish moment is over: LevelUp minimizes, so the game (or your work) comes back. */

@@ -173,10 +173,10 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
 - [x] **Chat sees the debt.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) The stream widget shows the set owed, how long it has waited and the snoozes, then PAID, FLAWLESS or DODGED.
   A viewer's challenge joins the set you owe: their exercise, the higher count.
 - [x] **Just a set.** ([PR 30](https://github.com/cvree/LevelUp/pull/30)) From Home (D) without a focus block; Home's main action while a game is open.
-- [~] **Sound effects.** ([PR 43](https://github.com/cvree/LevelUp/pull/43)) cv (2026-12-24): "the site needs some audio effects that are fun ... add to my joy. add to the fun." Eleven moments have a
-  sound: switches, changing screens, set start, each rep (the notes climb), five clean in a row, a rep that didn't count, set done, rank up, game launch,
+- [~] **Sound effects.** ([PR 43](https://github.com/cvree/LevelUp/pull/43)) cv (2026-12-24): "the site needs some audio effects that are fun ... add to my joy. add to the fun." Seventeen moments have a
+  sound: set time (a loss has its own), snooze, the camera seeing you, back to your game, a chat challenge, switches, changing screens, set start, each rep (the notes climb), five clean in a row, a rep that didn't count, set done, rank up, game launch,
   a skipped set and the quit hold (a heartbeat). LevelUp draws them all itself. On by default, one switch, one volume. The sound board in Settings plays
-  each one and takes your own file for any moment, or a whole pack (`.levelup-sounds`).
+  each one and takes your own files for any moment (up to four take turns), or a whole pack (`.levelup-sounds`).
 - [~] **Feels finished.** ([PR 41](https://github.com/cvree/LevelUp/pull/41)) cv (2026-12-24): "be a finished project that amazes me". A polish pass over the whole app.
   Settings is six short tabs (1 to 6) instead of one 4,300 px page. History is a match history: lifetime reps, twelve weeks of days, and each
   set with its Victory or Defeat, reps and SR. Rank is in the main navigation. Home leads with a set you owe, or with the set when your last three

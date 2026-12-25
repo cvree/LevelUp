@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
-import { CUES, EMPTY_PACK, MAX_CLIP_BYTES, MAX_PACK_BYTES, SoundPackSchema, type CueId, type SoundPack, type SoundPackResult } from '../shared/sounds'
+import { CUES, EMPTY_PACK, MAX_CLIP_BYTES, MAX_PACK_BYTES, MAX_TURNS, SoundPackSchema, type CueId, type SoundPack, type SoundPackResult } from '../shared/sounds'
 import { writeFileAtomic } from './storage'
 
 /** WAV, MP3, OGG or FLAC, by what the file holds and not by what it's called. */
@@ -36,23 +36,27 @@ export class SoundPackStore {
     return this.save(pack)
   }
 
-  /** One sound file for one moment. */
-  setClip(cue: CueId, file: string): SoundPackResult {
+  /** One more sound file for one moment. */
+  addClip(cue: CueId, file: string): SoundPackResult {
+    const have = this.pack.clips[cue] ?? []
+    if (have.length >= MAX_TURNS) return fail(`That moment has ${MAX_TURNS} sounds already.`)
     try {
       if (statSync(file).size > MAX_CLIP_BYTES) return fail('That file is too big. Pick one under 3 MB.')
       const bytes = readFileSync(file)
       if (!isAudio(bytes)) return fail('LevelUp can play WAV, MP3, OGG and FLAC files. Pick one of those.')
       const name = basename(file, extname(file)).trim().slice(0, 80) || 'My sound'
-      return this.save({ ...this.pack, clips: { ...this.pack.clips, [cue]: { name, data: bytes.toString('base64') } } })
+      return this.save({ ...this.pack, clips: { ...this.pack.clips, [cue]: [...have, { name, data: bytes.toString('base64') }] } })
     } catch {
       return fail("LevelUp couldn't open that file.")
     }
   }
 
-  /** Back to LevelUp's own sound for one moment, or for all of them. */
-  clear(cue: CueId | null): SoundPack {
+  /** Back to LevelUp's own sound for one moment, or for all of them. `lastOnly` takes back just the newest one. */
+  clear(cue: CueId | null, lastOnly = false): SoundPack {
     const clips = { ...this.pack.clips }
-    if (cue) delete clips[cue]
+    const left = cue && lastOnly ? (clips[cue] ?? []).slice(0, -1) : []
+    if (cue && left.length > 0) clips[cue] = left
+    else if (cue) delete clips[cue]
     if (cue && Object.keys(clips).length > 0) this.save({ ...this.pack, clips })
     else {
       this.pack = EMPTY_PACK
