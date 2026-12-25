@@ -154,7 +154,7 @@ cv recorded a full set with the phone camera on the floor and asked for these as
   fakes one. Sit-ups learn how the camera is tilted from how you lie down (`packages/exercise/src/floor.ts`), so a camera at an
   angle or up on a desk works; most angled clips still fail when part of you leaves the picture or a helper is nearer. Known
   leniency: a sit-up that stops with the shoulders just off the floor can count.
-- [~] **Fast reps no longer read as glitches.** ([PR NNN](https://github.com/cvree/LevelUp/pull/NNN)) A joint that was held back is now given as much
+- [~] **Fast reps no longer read as glitches.** ([PR 48](https://github.com/cvree/LevelUp/pull/48)) A joint that was held back is now given as much
   room as the time it was held, so quick real reps count; a pose that is still jumping can't teach your height or end a rep; and
   lifting one hand in a plank is not a push-up. Straight legs only count as standing with the back upright, so push-ups can't
   pass as squats. Same 130 clips, before and after: sit-ups at an angle 16% to 33%, push-ups at an
