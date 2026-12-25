@@ -92,6 +92,8 @@ export interface CoachState {
   phase: MatchPhase | null
   /** Play since the last counted game end that hasn't been counted yet (so closing the game counts it once). */
   uncounted: boolean
+  /** When the last match end was counted (screen, sound or hotkey), for games that only tell us by their end screen. */
+  endedAt: number | null
   /** Finished games (matches) since the last set. */
   gamesSinceSet: number
   /** What each of those games' end screens said, oldest first (null = unknown). */
@@ -116,6 +118,11 @@ export interface CoachState {
 export type CoachInput =
   | { type: 'tick'; now: number; game: GameKey | null; phase: MatchPhase | null }
   | { type: 'match_over'; now: number; result?: MatchResult | null }
+  /**
+   * The end screen showed the result of a match that was already counted without one (the end sound or the hotkey came
+   * a moment before the word). Fills it in, and rings if that result makes a set due.
+   */
+  | { type: 'match_result'; now: number; result: MatchResult }
   | { type: 'set_done'; now: number }
   /** Skipped: this alarm stops, but the set is still owed, so the next finished game rings again. */
   | { type: 'set_skipped'; now: number }
@@ -130,7 +137,7 @@ export type CoachInput =
  */
 export function newCoach(now: number, bootAt?: number, firstWorkMinutes = DEFAULT_COACH.firstWorkMinutes): CoachState {
   const first = bootAt !== undefined && bootAt <= now && now - bootAt < firstWorkMinutes * 60_000
-  return { game: null, phase: null, uncounted: false, gamesSinceSet: 0, results: [], openedAt: null, playedMs: 0, playedAt: null, loopFrom: first ? bootAt : now, firstLoop: first, due: null, snoozes: 0, snoozedUntil: null, busy: false }
+  return { game: null, phase: null, uncounted: false, endedAt: null, gamesSinceSet: 0, results: [], openedAt: null, playedMs: 0, playedAt: null, loopFrom: first ? bootAt : now, firstLoop: first, due: null, snoozes: 0, snoozedUntil: null, busy: false }
 }
 
 /** How long the work loop running now lasts, in minutes. */
@@ -157,8 +164,15 @@ function finishGame(s: CoachState, now: number, rules: CoachRules, reason: DueRe
   const results = [...s.results, result].slice(-6)
   const wait = reason === 'match' ? Math.max(0, rules.countdownSeconds ?? 0) * 1000 : 0
   const due = s.due ?? (enoughPlay(s.playedMs, gamesSinceSet, results, rules) ? { reason, since: now, ringsAt: now + wait } : null)
-  return { ...s, gamesSinceSet, results, due, uncounted: false }
+  return { ...s, gamesSinceSet, results, due, uncounted: false, endedAt: reason === 'match' ? now : s.endedAt }
 }
+
+/**
+ * For games read from their end screen: this long after a counted match end you're surely in another match, so that
+ * play counts again. If the screen misses that match's end, closing the game still counts it (as an unknown result).
+ * Long enough to cover the menus and the queue after a match, so closing the game then adds nothing.
+ */
+export const NEXT_MATCH_MS = 10 * 60_000
 
 export function coachStep(s: CoachState, input: CoachInput, rules: CoachRules): CoachState {
   if (!rules.enabled) return input.type === 'tick' ? { ...newCoach(input.now), game: input.game, phase: input.phase, openedAt: input.game ? input.now : null, busy: s.busy } : s
@@ -176,6 +190,14 @@ export function coachStep(s: CoachState, input: CoachInput, rules: CoachRules): 
     case 'snooze':
       if (!s.due || s.snoozes >= MAX_SNOOZES) return s
       return { ...s, snoozes: s.snoozes + 1, snoozedUntil: input.now + SNOOZE_MS }
+    case 'match_result': {
+      const last = s.results.length - 1
+      if (last < 0 || s.results[last] !== null) return s
+      const results = [...s.results.slice(0, last), input.result]
+      const wait = Math.max(0, rules.countdownSeconds ?? 0) * 1000
+      const due = s.due ?? (enoughPlay(s.playedMs, s.gamesSinceSet, results, rules) ? { reason: 'match' as const, since: input.now, ringsAt: input.now + wait } : null)
+      return { ...s, results, due }
+    }
     case 'match_over':
       return s.game ? finishGame({ ...s, phase: s.phase === 'ingame' ? null : s.phase }, input.now, rules, 'match', input.result ?? null) : s
     case 'tick': {
@@ -200,6 +222,7 @@ export function coachStep(s: CoachState, input: CoachInput, rules: CoachRules): 
       // Games without match data count from the moment they open; VALORANT counts once a match is actually under way.
       if (input.game && opened && knownGame(input.game).matchSource !== 'riot_local') n = { ...n, uncounted: true }
       if (input.game && input.phase === 'ingame' && s.phase !== 'ingame') n = { ...n, uncounted: true }
+      if (input.game && !opened && !n.uncounted && knownGame(input.game).matchSource === 'screen' && n.endedAt !== null && input.now - n.endedAt >= NEXT_MATCH_MS) n = { ...n, uncounted: true }
       if (s.game && input.game === s.game && s.phase === 'ingame' && input.phase !== 'ingame' && input.phase !== null) {
         n = finishGame(n, input.now, rules, 'match')
       }

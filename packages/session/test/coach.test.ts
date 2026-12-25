@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_COACH, DEFAULT_RESULT_REPS, LOSS_MODE_BACKSTOP, coachSet, coachStep, isRinging, loopMinutes, newCoach, nextWorkAlarm, playLeftMs, resultOfBanner, valorantPhase, type CoachInput, type CoachRules, type CoachState } from '../src/coach'
+import { DEFAULT_COACH, DEFAULT_RESULT_REPS, LOSS_MODE_BACKSTOP, NEXT_MATCH_MS, coachSet, coachStep, isRinging, loopMinutes, newCoach, nextWorkAlarm, playLeftMs, resultOfBanner, valorantPhase, type CoachInput, type CoachRules, type CoachState } from '../src/coach'
 
 const R: CoachRules = { enabled: true, everyGames: 1, ringWithoutGame: true, workMinutes: 45 }
 const MIN = 60_000
@@ -309,5 +309,43 @@ describe('play timer', () => {
     expect(s.due).toBeNull()
     s = run([...play(36, 40, 'valorant', 'ingame'), tick(41 * MIN, 'valorant', 'menus')], T, s)
     expect(s.due?.reason).toBe('match')
+  })
+})
+
+describe('results and matches the screen missed', () => {
+  const L: CoachRules = { ...R, ringOn: 'loss', ringWithoutGame: false, countdownSeconds: 10 }
+
+  it('a match counted by its sound gets its result from the end screen a moment later, and a loss then rings', () => {
+    let s = run([tick(0, 'overwatch2'), { type: 'match_over', now: 10 * MIN }], L)
+    expect(s.results).toEqual([null])
+    expect(s.due).toBeNull()
+    s = run([{ type: 'match_result', now: 10 * MIN + 2000, result: 'loss' }], L, s)
+    expect(s.results).toEqual(['loss'])
+    expect(s.gamesSinceSet).toBe(1)
+    expect(s.due).toEqual({ reason: 'match', since: 10 * MIN + 2000, ringsAt: 10 * MIN + 12_000 })
+  })
+
+  it('a late result never overwrites one the screen already gave, and needs a counted match', () => {
+    let s = run([tick(0, 'overwatch2'), { type: 'match_over', now: 10 * MIN, result: 'win' }], L)
+    s = run([{ type: 'match_result', now: 10 * MIN + 2000, result: 'loss' }], L, s)
+    expect(s.results).toEqual(['win'])
+    expect(run([tick(0, 'overwatch2'), { type: 'match_result', now: MIN, result: 'loss' }], L).results).toEqual([])
+  })
+
+  it('a later match the screen missed still counts when the game closes', () => {
+    const G: CoachRules = { ...R, ringWithoutGame: false, everyGames: 2 }
+    let s = run([tick(0, 'overwatch2'), { type: 'match_over', now: 10 * MIN, result: 'win' }], G)
+    s = run([tick(10 * MIN + NEXT_MATCH_MS, 'overwatch2'), tick(10 * MIN + NEXT_MATCH_MS + 12 * MIN)], G, s)
+    expect(s.gamesSinceSet).toBe(2)
+    expect(s.results).toEqual(['win', null])
+    expect(s.due?.reason).toBe('game_closed')
+  })
+
+  it('closing the game in the menus right after a counted match adds nothing', () => {
+    const G: CoachRules = { ...R, ringWithoutGame: false, everyGames: 2 }
+    let s = run([tick(0, 'overwatch2'), { type: 'match_over', now: 10 * MIN, result: 'win' }], G)
+    s = run([tick(15 * MIN, 'overwatch2'), tick(16 * MIN)], G, s)
+    expect(s.gamesSinceSet).toBe(1)
+    expect(s.due).toBeNull()
   })
 })

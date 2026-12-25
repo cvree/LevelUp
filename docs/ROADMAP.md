@@ -292,6 +292,13 @@ do them or rank up. Or it is for streamers, held accountable my chat ... All rep
   line after a defeat read as a win (the word must stand 5% of the screen; the real one is 11-13%); red trees on Kings Row
   read as red (red needs contrast, measured by its brightest channel). Real-size defeats: 72 of 72 runs counted once.
   Real OW2 defeats are still wanted.
+- [~] **Match end v5: no silent misses.** (PR link below) cv (2026-12-25): "UTTERLY NEED to fix any failure of detection."
+  Three gaps in the path around the reader, fixed: (1) when the end sound or Ctrl+Alt+M came a moment before the word, the
+  screen was blocked for 3 min, so the result stayed unknown and "after every loss" never rang for that defeat; now the
+  screen looks closely for 15 s and fills the result in. (2) After one match was read, a later match the screen missed
+  never counted, even when you closed the game; now play counts again 10 min after a counted end, so closing the game
+  counts it. (3) If screen capture only sees black (exclusive full screen on some PCs), LevelUp says so once, with the fix
+  (Borderless Windowed) or the hotkey. The glance is every 2 s (was 2.5 s): the word is up about 3.6 s.
 - [ ] `needs-cv` **Tune match end on real games:** record a few more Overwatch 2 / Marvel Rivals match endings (three victories received 12-23; still need defeats, and one with music off,
   the last ~20 s each, OBS or Win+Alt+R) and drop them in the project files; the agent runs the check script and tunes.
 - [~] **Rank-linked goals: "Gym rat to Grandmaster" (Overwatch).** ([PR 16](https://github.com/cvree/LevelUp/pull/16)) cv (2026-12-18): "is it okay to just

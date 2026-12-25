@@ -30,7 +30,7 @@ export function CoachLine(): React.JSX.Element | null {
     return (
       <p className="coach-line" data-testid="coach-line">
         Playing <b>{coach.game}</b>{coach.phase === 'ingame' ? ' · in a match' : ''} · set {when}
-        {coach.playLeft ? '' : coach.matchData === 'hotkey' ? ' · press Ctrl+Alt+M when a match ends' : coach.matchData === 'screen' ? ' · watching for the end screen' : ''}
+        {coach.screenBlind ? <> · <b>LevelUp can't see the game.</b> Set its Display Mode to Borderless Windowed, or press Ctrl+Alt+M when a match ends.</> : coach.playLeft ? '' : coach.matchData === 'hotkey' ? ' · press Ctrl+Alt+M when a match ends' : coach.matchData === 'screen' ? ' · watching for the end screen' : ''}
       </p>
     )
   }

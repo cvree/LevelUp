@@ -131,6 +131,8 @@ const e2eLines = (file: string | undefined): string[] => (file && existsSync(fil
 
 let hotkeyOn = false
 let alarmOnTop = false
+/** Told once per game session that the screen check sees only black. */
+let blindTold = false
 /** Reacts to the coach: the match-over hotkey only while a game runs; on ringing, LevelUp comes to the front. */
 function onCoachView(v: CoachView, startedRinging: boolean, startedCountdown: boolean): void {
   mainWindow?.webContents.send(IPC.coachEvent, v)
@@ -141,6 +143,15 @@ function onCoachView(v: CoachView, startedRinging: boolean, startedCountdown: bo
   const wantHotkey = v.mode === 'game' && !E2E
   if (wantHotkey && !hotkeyOn) hotkeyOn = globalShortcut.register(MATCH_OVER_HOTKEY, () => { log.add({ type: 'coach.match_over_hotkey', data: {} }); coach.input({ type: 'match_over' }) })
   if (!wantHotkey && hotkeyOn) { globalShortcut.unregister(MATCH_OVER_HOTKEY); hotkeyOn = false }
+  if (v.screenBlind && !blindTold) {
+    blindTold = true
+    if (Notification.isSupported() && !E2E) {
+      const n = new Notification({ title: `LevelUp can't see ${v.game ?? 'your game'}`, body: 'Set its Display Mode to Borderless Windowed so match ends count, or press Ctrl+Alt+M when a match ends.', silent: true })
+      n.on('click', focusMain)
+      n.show()
+    }
+  }
+  if (!v.game) blindTold = false
   if (startedCountdown && v.ringsAt !== null) {
     const secs = Math.round((v.ringsAt - Date.now()) / 1000)
     log.add({ type: 'coach.countdown', data: { seconds: secs } })
